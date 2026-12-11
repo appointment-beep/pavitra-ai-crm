@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PavitraAI — Intelligent Business Automation Agency</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --cherry-deep: #18040a;
+      --cherry-mid: #2f0915;
+      --cherry-glass: rgba(54, 11, 25, 0.54);
+      --lavender: #c4b5fd;
+      --pista: #a7f3d0;
+      --glacier: #bae6fd;
+    }
+    body {
+      background-color: var(--cherry-deep);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(196, 181, 253, 0.20), transparent 38%),
+        radial-gradient(circle at 86% 14%, rgba(186, 230, 253, 0.16), transparent 36%),
+        radial-gradient(circle at 50% 82%, rgba(167, 243, 208, 0.12), transparent 44%),
+        linear-gradient(155deg, #18040a 0%, #2a0712 48%, #150409 100%);
+      background-attachment: fixed;
+    }
+    .glass {
+      background: linear-gradient(135deg, rgba(64, 14, 30, 0.62), rgba(28, 6, 13, 0.68));
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(196, 181, 253, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .glass-hover {
+      transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .glass-hover:hover {
+      transform: translateY(-4px);
+      border-color: rgba(167, 243, 208, 0.48);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 28px rgba(196, 181, 253, 0.14);
+    }
+    .spotlight {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 181, 253, 0.10), transparent 70%);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .float-slow { animation: floatSlow 6s ease-in-out infinite; }
+  </style>
+</head>
+<body class="relative min-h-screen text-slate-100 antialiased selection:bg-[#c4b5fd] selection:text-[#18040a]">
+  <div class="spotlight" id="spotlight"></div>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 border-b border-purple-200/15 bg-[#1a050b]/75 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <a href="/" class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#1a050b] shadow-lg shadow-purple-400/20">P</div>
+        <div>
+          <span id="brandTitle" class="text-base font-extrabold tracking-tight text-white">PavitraAI</span>
+          <span class="ml-1.5 hidden rounded-full border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 px-2 py-0.5 text-[10px] font-semibold text-[#a7f3d0] sm:inline-block">AUTOPILOT SYSTEMS</span>
+        </div>
+      </a>
+
+      <nav class="hidden items-center gap-6 text-xs font-medium text-purple-100/80 md:flex">
+        <a href="#services" class="hover:text-[#a7f3d0] transition">Capabilities</a>
+        <a href="#industries" class="hover:text-[#bae6fd] transition">Industries</a>
+        <a href="#calculator" class="hover:text-[#c4b5fd] transition">ROI Calculator</a>
+        <a href="#process" class="hover:text-[#a7f3d0] transition">Process</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <button onclick="openAuditModal()" class="hidden rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-3.5 py-2 text-xs font-semibold text-[#a7f3d0] hover:bg-[#a7f3d0]/20 sm:inline-flex">
+          Book Free Audit
+        </button>
+        <button id="adminLoginNavBtn" onclick="handleAdminNavClick()" class="rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] px-4 py-2 text-xs font-extrabold text-[#18040a] shadow-lg shadow-purple-500/20 hover:opacity-95">
+          Admin Login
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-16">
+    <!-- Hero Section -->
+    <section class="grid items-center gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex items-center gap-2 rounded-full border border-[#c4b5fd]/30 bg-[#3a0c1b]/70 px-3.5 py-1.5 text-xs font-medium text-[#c4b5fd] backdrop-blur">
+          <span class="h-2 w-2 rounded-full bg-[#a7f3d0] animate-pulse"></span>
+          AI Agents • WhatsApp Workflows • Zero Manual Chasing
+        </div>
+
+        <h1 class="text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-6xl">
+          Your Business, <br />
+          <span class="bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] bg-clip-text text-transparent">On Autopilot.</span>
+        </h1>
+
+        <p class="max-w-xl text-sm leading-relaxed text-purple-100/80 sm:text-lg">
+          <strong class="text-white">PavitraAI</strong> builds custom AI WhatsApp agents, instant lead-scoring CRMs, automated appointment reminders, and document workflows for <span class="text-[#a7f3d0]">Clinics, Gyms, Restaurants, CAs &amp; Lawyers</span> — deployed in 72 hours.
+        </p>
+
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <button onclick="openAuditModal()" class="rounded-2xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] px-7 py-3.5 text-sm font-extrabold text-[#18040a] shadow-xl shadow-emerald-400/15 hover:opacity-95">
+            Book Free AI Automation Audit &rarr;
+          </button>
+          <a href="#calculator" class="glass rounded-2xl px-7 py-3.5 text-center text-sm font-semibold text-white hover:border-[#bae6fd]/60">
+            Calculate Saved Hours &amp; ROI
+          </a>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 pt-2 sm:max-w-lg">
+          <div class="glass rounded-2xl p-3 text-center">
+            <div class="text-lg font-extrabold text-[#a7f3d0]">&lt; 15 sec</div>
+            <div class="text-[11px] text-purple-100/70">WhatsApp Reply</div>
+          </div>
+          <div class="glass rounded-2xl p-3 text-center">
+            <div class="text-lg font-extrabold text-[#bae6fd]">72 Hours</div>
+            <div class="text-[11px] text-purple-100/70">Remote Go-Live</div>
+          </div>
+          <div class="glass rounded-2xl p-3 text-center">
+            <div class="text-lg font-extrabold text-[#c4b5fd]">24 / 7</div>
+            <div class="text-[11px] text-purple-100/70">Auto Follow-Ups</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Live Workflow Glass Simulator (Neuraxine Inspired) -->
+      <div class="lg:col-span-5 float-slow">
+        <div class="glass rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between border-b border-purple-200/15 pb-3.5">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-[#a7f3d0]"></span>
+              <span class="text-xs font-bold tracking-wide text-white">LIVE AI WORKFLOW ENGINE</span>
+            </div>
+            <span class="rounded-full bg-[#bae6fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#bae6fd]">REALTIME SIMULATOR</span>
+          </div>
+
+          <!-- Industry Simulator Switcher -->
+          <div class="mt-4 flex flex-wrap gap-1.5" id="simTabs"></div>
+
+          <!-- Dynamic Live Steps -->
+          <div id="simFeed" class="mt-4 space-y-2.5"></div>
+
+          <div class="mt-4 flex items-center justify-between rounded-2xl border border-[#a7f3d0]/25 bg-[#120307]/60 px-4 py-3 text-xs">
+            <span class="text-purple-100/75">Outcome: <strong id="simOutcome" class="text-[#a7f3d0]">Zero Missed Bookings</strong></span>
+            <button onclick="openAuditModal()" class="font-bold text-[#bae6fd] hover:underline">Deploy This &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Capabilities -->
+    <section id="services" class="mt-20 space-y-6">
+      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Core Architecture</span>
+          <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Everything Needed to Put Operations on Autopilot</h2>
+        </div>
+        <p class="text-xs text-purple-100/70 sm:text-sm">Custom n8n + AI + WhatsApp + Calendar systems tailored to your business.</p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="glass glass-hover rounded-3xl p-5 space-y-3">
+          <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#a7f3d0]/15 text-lg text-[#a7f3d0]">💬</div>
+          <h3 class="text-base font-bold text-white">WhatsApp AI Concierge</h3>
+          <p class="text-xs leading-relaxed text-purple-100/75">Replies in English &amp; Hinglish in under 15 seconds, answers FAQs, qualifies leads, and hands off hot buyers.</p>
+        </div>
+        <div class="glass glass-hover rounded-3xl p-5 space-y-3">
+          <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#bae6fd]/15 text-lg text-[#bae6fd]">📅</div>
+          <h3 class="text-base font-bold text-white">Smart Calendar &amp; Reminders</h3>
+          <p class="text-xs leading-relaxed text-purple-100/75">Auto-books Google Calendar slots and triggers 24h / 2h no-show reminders with 1-tap reschedule.</p>
+        </div>
+        <div class="glass glass-hover rounded-3xl p-5 space-y-3">
+          <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#c4b5fd]/15 text-lg text-[#c4b5fd]">⚡</div>
+          <h3 class="text-base font-bold text-white">CRM &amp; Drip Sequencer</h3>
+          <p class="text-xs leading-relaxed text-purple-100/75">Scores incoming enquiries 1–10, logs call dispositions, and executes Day 1/3/7 follow-ups automatically.</p>
+        </div>
+        <div class="glass glass-hover rounded-3xl p-5 space-y-3">
+          <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#a7f3d0]/15 text-lg text-[#a7f3d0]">⭐</div>
+          <h3 class="text-base font-bold text-white">Reviews &amp; Document Bots</h3>
+          <p class="text-xs leading-relaxed text-purple-100/75">Collects 5-star Google reviews post-visit and chases GST/ITR documents or renewals with zero staff effort.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Target Industries -->
+    <section id="industries" class="mt-20 space-y-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-widest text-[#bae6fd]">Who We Automate</span>
+        <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Purpose-Built Playbooks Across High-Touch Industries</h2>
+      </div>
+      <div id="industryGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+
+    <!-- Interactive ROI & Time-Saved Calculator -->
+    <section id="calculator" class="mt-20 glass rounded-3xl p-6 sm:p-10">
+      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-[#a7f3d0]">Interactive Estimator</span>
+          <h2 class="mt-1 text-2xl font-extrabold text-white">How Much Time &amp; Revenue Are Manual Follow-Ups Costing You?</h2>
+        </div>
+        <select id="calcIndustry" onchange="updateCalcDefaults()" class="rounded-xl border border-purple-200/25 bg-[#18040a]/80 px-3.5 py-2 text-xs font-semibold text-white">
+          <option value="clinic">Clinic / Healthcare</option>
+          <option value="gym">Gym &amp; Fitness Studio</option>
+          <option value="restaurant">Restaurant &amp; Café</option>
+          <option value="ca">Chartered Accountant (CA)</option>
+          <option value="lawyer">Lawyer / Law Firm</option>
+          <option value="other">Other Service Business</option>
+        </select>
+      </div>
+
+      <div class="mt-8 grid gap-8 md:grid-cols-2">
+        <div class="space-y-5">
+          <div>
+            <div class="flex justify-between text-xs font-semibold sm:text-sm">
+              <label class="text-purple-100/85">Monthly Leads / Appointments / Clients</label>
+              <span id="lblVolVal" class="text-[#bae6fd]">180</span>
+            </div>
+            <input id="calcVol" type="range" min="20" max="800" step="10" value="180" oninput="runCalc()" class="mt-2 w-full accent-[#bae6fd]" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold sm:text-sm">
+              <label class="text-purple-100/85">Average Client / Ticket Value (₹)</label>
+              <span id="lblValVal" class="text-[#c4b5fd]">₹3,000</span>
+            </div>
+            <input id="calcTicket" type="range" min="500" max="25000" step="250" value="3000" oninput="runCalc()" class="mt-2 w-full accent-[#c4b5fd]" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold sm:text-sm">
+              <label class="text-purple-100/85">Missed Follow-Up / Drop-Off Rate (%)</label>
+              <span id="lblDropVal" class="text-[#a7f3d0]">15%</span>
+            </div>
+            <input id="calcDrop" type="range" min="5" max="40" step="1" value="15" oninput="runCalc()" class="mt-2 w-full accent-[#a7f3d0]" />
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-2xl border border-[#c4b5fd]/25 bg-[#130308]/80 p-6">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-purple-200/70">Monthly Leakage</p>
+              <p id="outLeak" class="mt-1 text-2xl font-black text-rose-300 sm:text-3xl">₹81,000</p>
+            </div>
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-purple-200/70">Hours Saved / Month</p>
+              <p id="outHours" class="mt-1 text-2xl font-black text-[#bae6fd] sm:text-3xl">45 hrs</p>
+            </div>
+          </div>
+          <div class="mt-5 border-t border-purple-200/15 pt-4">
+            <p class="text-[11px] uppercase tracking-wider text-purple-200/70">Recoverable Monthly Value with PavitraAI</p>
+            <p id="outRecover" class="mt-1 text-3xl font-black text-[#a7f3d0]">₹48,600 / mo</p>
+          </div>
+          <button onclick="openAuditModal()" class="mt-5 w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-3 text-sm font-extrabold text-[#18040a] hover:opacity-95">
+            Get My Custom Automation Blueprint &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Step Process -->
+    <section id="process" class="mt-20 space-y-6">
+      <div class="text-center">
+        <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">From Audit to Autopilot</span>
+        <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">How PavitraAI Launches Your System in 72 Hours</h2>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="glass rounded-3xl p-5">
+          <span class="text-xs font-black text-[#c4b5fd]">01 / FREE AUDIT</span>
+          <h3 class="mt-2 text-base font-bold text-white">Bottleneck Mapping</h3>
+          <p class="mt-1 text-xs text-purple-100/75">15-minute call to map where leads, appointments, or documents are slipping.</p>
+        </div>
+        <div class="glass rounded-3xl p-5">
+          <span class="text-xs font-black text-[#bae6fd]">02 / BLUEPRINT</span>
+          <h3 class="mt-2 text-base font-bold text-white">Custom Architecture</h3>
+          <p class="mt-1 text-xs text-purple-100/75">We share a concise proposal &amp; itemized quotation tailored to your exact tools.</p>
+        </div>
+        <div class="glass rounded-3xl p-5">
+          <span class="text-xs font-black text-[#a7f3d0]">03 / BUILD &amp; SYNC</span>
+          <h3 class="mt-2 text-base font-bold text-white">Connect Everything</h3>
+          <p class="mt-1 text-xs text-purple-100/75">WhatsApp AI, CRM pipeline, Google Calendar &amp; Sheets connected seamlessly.</p>
+        </div>
+        <div class="glass rounded-3xl p-5">
+          <span class="text-xs font-black text-[#c4b5fd]">04 / AUTOPILOT</span>
+          <h3 class="mt-2 text-base font-bold text-white">Launch &amp; Monitor</h3>
+          <p class="mt-1 text-xs text-purple-100/75">Live error alerts, daily digests &amp; monthly ROI scorecards run automatically.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="relative z-10 border-t border-purple-200/15 bg-[#140308]/80 py-8 text-center text-xs text-purple-200/70">
+    <p>&copy; 2026 <strong class="text-white">PavitraAI</strong> • Built for Clinics, Gyms, Restaurants, CAs &amp; Law Firms across India.</p>
+  </footer>
+
+  <!-- Modal: Free Audit / Lead Capture -->
+  <div id="auditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+    <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">Book Your Free AI Audit</h3>
+          <p class="text-xs text-purple-100/70">We'll map your custom automation workflow within 24 hours.</p>
+        </div>
+        <button onclick="closeModal('auditModal')" class="text-xl text-purple-200 hover:text-white">&times;</button>
+      </div>
+      <form onsubmit="submitAudit(event)" class="mt-4 space-y-3 text-xs">
+        <input id="audBiz" required placeholder="Business / Firm / Clinic Name" class="w-full rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3.5 py-2.5 text-white" />
+        <input id="audContact" placeholder="Your Name" class="w-full rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3.5 py-2.5 text-white" />
+        <select id="audIndustry" class="w-full rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3.5 py-2.5 text-white">
+          <option value="clinic">Clinic / Healthcare</option>
+          <option value="gym">Gym &amp; Fitness Studio</option>
+          <option value="restaurant">Restaurant &amp; Café</option>
+          <option value="ca">Chartered Accountant (CA)</option>
+          <option value="lawyer">Lawyer / Law Firm</option>
+          <option value="other">Other Business</option>
+        </select>
+        <input id="audPhone" required placeholder="WhatsApp Number (e.g. 9820112233)" class="w-full rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3.5 py-2.5 text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="audEmail" type="email" placeholder="Email (optional)" class="rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3.5 py-2.5 text-white" />
+          <input id="audCity" placeholder="City" class="rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3.5 py-2.5 text-white" />
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] py-3 text-sm font-extrabold text-[#18040a]">
+          Request Custom Automation Plan
+        </button>
+      </form>
+      <p id="auditResult" class="mt-3 hidden rounded-xl border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 p-3 text-xs text-[#a7f3d0]"></p>
+    </div>
+  </div>
+
+  <!-- Modal: Admin CRM Login -->
+  <div id="loginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+    <div class="glass w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">PavitraAI Admin Login</h3>
+          <p class="text-xs text-purple-100/70">Sign in to access your private CRM &amp; Pipeline.</p>
+        </div>
+        <button onclick="closeModal('loginModal')" class="text-xl text-purple-200 hover:text-white">&times;</button>
+      </div>
+      <form onsubmit="submitLogin(event)" class="mt-5 space-y-3 text-xs">
+        <div>
+          <label class="text-purple-100/80">Admin Email</label>
+          <input id="loginEmail" type="email" required value="admin@pavitraai.in" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3.5 py-2.5 text-white" />
+        </div>
+        <div>
+          <label class="text-purple-100/80">Password</label>
+          <input id="loginPass" type="password" required placeholder="Enter admin password" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3.5 py-2.5 text-white" />
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] py-2.5 text-sm font-extrabold text-[#18040a]">
+          Sign In to CRM &rarr;
+        </button>
+      </form>
+      <p id="loginError" class="mt-3 hidden rounded-xl border border-rose-400/30 bg-rose-500/15 p-2.5 text-xs text-rose-200"></p>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PavitraAI CRM — Sales, Calls, Meetings &amp; Proposals</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    body {
+      background-color: #160409;
+      background-image:
+        radial-gradient(circle at 10% 10%, rgba(196, 181, 253, 0.16), transparent 38%),
+        radial-gradient(circle at 90% 15%, rgba(186, 230, 253, 0.13), transparent 36%),
+        radial-gradient(circle at 60% 90%, rgba(167, 243, 208, 0.10), transparent 42%),
+        linear-gradient(155deg, #160409 0%, #2a0713 55%, #140308 100%);
+      background-attachment: fixed;
+    }
+    .glass {
+      background: linear-gradient(135deg, rgba(58, 13, 27, 0.62), rgba(24, 5, 11, 0.72));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(196, 181, 253, 0.20);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 antialiased selection:bg-[#c4b5fd] selection:text-[#160409]">
+  <!-- Auth Gate Overlay -->
+  <div id="authGate" class="flex min-h-screen items-center justify-center p-4">
+    <div class="glass w-full max-w-sm rounded-3xl p-7 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</div>
+        <div>
+          <h1 class="text-lg font-extrabold text-white">PavitraAI Admin CRM</h1>
+          <p class="text-xs text-purple-200/70">Sign in to manage leads, calls &amp; quotes</p>
+        </div>
+      </div>
+      <form onsubmit="submitGateLogin(event)" class="mt-6 space-y-3 text-xs">
+        <div>
+          <label class="text-purple-100/80">Admin Email</label>
+          <input id="gateEmail" type="email" required value="admin@pavitraai.in" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3.5 py-2.5 text-white" />
+        </div>
+        <div>
+          <label class="text-purple-100/80">Password</label>
+          <input id="gatePass" type="password" required placeholder="Enter admin password" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3.5 py-2.5 text-white" />
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] py-2.5 text-sm font-extrabold text-[#160409]">
+          Sign In &rarr;
+        </button>
+      </form>
+      <p id="gateErr" class="mt-3 hidden rounded-xl border border-rose-400/30 bg-rose-500/15 p-2.5 text-xs text-rose-200"></p>
+      <a href="/" class="mt-4 block text-center text-xs text-purple-200/70 hover:text-[#a7f3d0]">&larr; Back to PavitraAI Landing Page</a>
+    </div>
+  </div>
+
+  <!-- Main CRM App Shell -->
+  <div id="crmShell" class="hidden min-h-screen">
+    <div class="flex min-h-screen">
+      <!-- Sidebar -->
+      <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-purple-200/15 bg-[#19050b]/95 backdrop-blur-xl transition-transform lg:static lg:translate-x-0">
+        <div class="flex items-center justify-between border-b border-purple-200/15 px-5 py-4">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</div>
+            <div>
+              <p id="sideBrand" class="text-sm font-extrabold text-white">PavitraAI CRM</p>
+              <p class="text-[10px] font-semibold text-[#a7f3d0]">ADMIN WORKSPACE</p>
+            </div>
+          </div>
+          <button onclick="toggleSidebar()" class="text-lg text-purple-200 lg:hidden">&times;</button>
+        </div>
+
+        <nav class="flex-1 space-y-1 p-3 text-xs sm:text-sm">
+          <button onclick="switchView('overview')" id="nav-overview" class="nav-btn flex w-full items-center gap-3 rounded-xl bg-white/10 px-3.5 py-2.5 font-bold text-[#a7f3d0]">📊 Overview</button>
+          <button onclick="switchView('crm')" id="nav-crm" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">🎯 Leads &amp; Pipeline</button>
+          <button onclick="switchView('meetings')" id="nav-meetings" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">📅 Meetings &amp; Follow-Ups</button>
+          <button onclick="switchView('proposals')" id="nav-proposals" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">📄 Proposals &amp; Quotes</button>
+          <button onclick="switchView('outreach')" id="nav-outreach" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">⚡ Outreach Sequencer</button>
+          <button onclick="switchView('clients')" id="nav-clients" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">🏢 Clients &amp; Delivery</button>
+          <button onclick="switchView('integrations')" id="nav-integrations" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">🔌 Integrations &amp; Digest</button>
+        </nav>
+
+        <div class="border-t border-purple-200/15 p-4 space-y-2">
+          <a href="/" target="_blank" class="flex w-full items-center justify-center rounded-xl border border-purple-200/20 bg-black/30 py-2 text-xs font-semibold text-white hover:border-[#bae6fd]/60">
+            Landing Page &nearr;
+          </a>
+          <button onclick="logoutAdmin()" class="w-full rounded-xl bg-rose-500/15 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25">
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Area -->
+      <div class="flex flex-1 flex-col min-w-0">
+        <header class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-purple-200/15 bg-[#18040a]/80 px-4 py-3 backdrop-blur-xl sm:px-6">
+          <div class="flex items-center gap-3">
+            <button onclick="toggleSidebar()" class="rounded-lg border border-purple-200/20 bg-black/30 px-2.5 py-1.5 text-sm lg:hidden">☰</button>
+            <div>
+              <h1 id="pageTitle" class="text-base font-extrabold text-white sm:text-lg">Overview &amp; Sales Pipeline</h1>
+              <p class="text-[11px] text-purple-200/70">Manual Punch &bull; Direct Call &bull; Disposition &bull; Meeting Card &bull; Proposal</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openPunchLeadModal()" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] px-3.5 py-2 text-xs font-extrabold text-[#160409] shadow-lg">
+              + Punch Lead
+            </button>
+            <button onclick="openBulkModal()" class="rounded-xl border border-[#c4b5fd]/35 bg-[#c4b5fd]/10 px-3 py-2 text-xs font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/20">
+              Bulk Upload
+            </button>
+            <button onclick="loadOverview()" class="rounded-xl border border-purple-200/20 bg-black/30 px-3 py-2 text-xs font-semibold text-white hover:border-[#bae6fd]/50">
+              Refresh
+            </button>
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 sm:p-6 space-y-6">
+          <div id="toast" class="hidden rounded-2xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 px-4 py-3 text-xs sm:text-sm text-[#a7f3d0]"></div>
+
+          <!-- VIEW: OVERVIEW -->
+          <section id="view-overview" class="space-y-6">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <div class="glass rounded-2xl p-4">
+                <p class="text-xs text-purple-200/70">Total Leads</p>
+                <p id="kpiLeads" class="mt-1 text-2xl font-black text-white">0</p>
+              </div>
+              <div class="glass rounded-2xl p-4">
+                <p class="text-xs text-[#a7f3d0]">Follow-Ups Due</p>
+                <p id="kpiDue" class="mt-1 text-2xl font-black text-[#a7f3d0]">0</p>
+              </div>
+              <div class="glass rounded-2xl p-4">
+                <p class="text-xs text-[#bae6fd]">Meetings Scheduled</p>
+                <p id="kpiMeetings" class="mt-1 text-2xl font-black text-[#bae6fd]">0</p>
+              </div>
+              <div class="glass rounded-2xl p-4">
+                <p class="text-xs text-[#c4b5fd]">Open Quotes Value</p>
+                <p id="kpiQuotes" class="mt-1 text-2xl font-black text-[#c4b5fd]">₹0</p>
+              </div>
+              <div class="col-span-2 glass rounded-2xl p-4 sm:col-span-1">
+                <p class="text-xs text-[#a7f3d0]">Active Client MRR</p>
+                <p id="kpiMrr" class="mt-1 text-2xl font-black text-white">₹0</p>
+              </div>
+            </div>
+
+            <div class="glass rounded-3xl p-5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-white">8-Stage Sales Pipeline</h2>
+                <button onclick="switchView('crm')" class="text-xs font-bold text-[#bae6fd] hover:underline">Open Kanban &rarr;</button>
+              </div>
+              <div id="stageGrid" class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8"></div>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+              <div class="glass rounded-3xl p-5 space-y-3">
+                <h3 class="text-sm font-bold text-white">Quick Start Actions</h3>
+                <div class="grid gap-2.5 sm:grid-cols-2 text-xs">
+                  <button onclick="openPunchLeadModal()" class="rounded-2xl border border-purple-200/20 bg-black/30 p-3 text-left font-semibold text-white hover:border-[#a7f3d0]/60">➕ Punch Lead Manually</button>
+                  <button onclick="loadSampleLeads()" class="rounded-2xl border border-purple-200/20 bg-black/30 p-3 text-left font-semibold text-white hover:border-[#bae6fd]/60">📥 Load Multi-Industry Samples</button>
+                  <button onclick="switchView('meetings')" class="rounded-2xl border border-purple-200/20 bg-black/30 p-3 text-left font-semibold text-white hover:border-[#c4b5fd]/60">📅 Today's Follow-Ups &amp; Meetings</button>
+                  <button onclick="openProposalBuilder()" class="rounded-2xl border border-purple-200/20 bg-black/30 p-3 text-left font-semibold text-white hover:border-[#a7f3d0]/60">📄 New Proposal &amp; Quotation</button>
+                </div>
+              </div>
+
+              <div class="glass rounded-3xl p-5">
+                <h3 class="text-sm font-bold text-white">8:00 PM IST Digest Preview</h3>
+                <pre id="overviewDigest" class="mt-3 max-h-44 overflow-y-auto whitespace-pre-wrap rounded-2xl bg-black/40 p-3 font-mono text-xs text-[#a7f3d0]">Loading...</pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: LEADS & PIPELINE -->
+          <section id="view-crm" class="hidden space-y-4">
+            <div class="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="crmSearch" oninput="renderCrmView()" placeholder="Search name, phone, city..." class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-3 py-1.5 text-xs text-white sm:w-60" />
+                <select id="crmIndustryFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
+                  <option value="all">All Industries</option>
+                  <option value="clinic">Clinics</option>
+                  <option value="gym">Gyms</option>
+                  <option value="restaurant">Restaurants</option>
+                  <option value="ca">CAs</option>
+                  <option value="lawyer">Lawyers</option>
+                  <option value="other">Other</option>
+                </select>
+                <select id="crmStageFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
+                  <option value="all">All Stages</option>
+                </select>
+              </div>
+              <div class="inline-flex rounded-xl border border-purple-200/20 bg-black/30 p-0.5 text-xs">
+                <button id="btnTableMode" onclick="setCrmMode('table')" class="rounded-lg bg-[#c4b5fd] px-3 py-1 font-bold text-[#160409]">Table</button>
+                <button id="btnKanbanMode" onclick="setCrmMode('kanban')" class="rounded-lg px-3 py-1 font-semibold text-purple-100">Kanban</button>
+              </div>
+            </div>
+
+            <div id="crmTableWrap" class="glass overflow-hidden rounded-3xl">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs sm:text-sm">
+                  <thead class="bg-black/35 text-[11px] uppercase text-purple-200/70">
+                    <tr>
+                      <th class="px-4 py-3">Lead &amp; Industry</th>
+                      <th class="px-4 py-3">Contact</th>
+                      <th class="px-4 py-3">Stage &amp; Disposition</th>
+                      <th class="px-4 py-3">Next Follow-Up</th>
+                      <th class="px-4 py-3">Call / Quote / Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="crmTableBody" class="divide-y divide-purple-200/10"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="crmKanbanWrap" class="hidden grid gap-3 overflow-x-auto pb-2 md:grid-cols-4 xl:grid-cols-8"></div>
+          </section>
+
+          <!-- VIEW: MEETINGS & FOLLOW-UPS -->
+          <section id="view-meetings" class="hidden space-y-5">
+            <div class="grid gap-5 lg:grid-cols-2">
+              <div class="glass rounded-3xl p-5 space-y-3">
+                <h2 class="text-base font-bold text-[#a7f3d0]">Due &amp; Upcoming Follow-Ups</h2>
+                <div id="followupsList" class="space-y-2.5"></div>
+              </div>
+              <div class="glass rounded-3xl p-5 space-y-3">
+                <h2 class="text-base font-bold text-[#bae6fd]">Meeting Cards (Google Calendar Synced)</h2>
+                <div id="meetingsList" class="space-y-2.5"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW: PROPOSALS & QUOTES -->
+          <section id="view-proposals" class="hidden space-y-5">
+            <div class="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
+              <div>
+                <h2 class="text-base font-bold text-white">Proposals &amp; Itemized Quotations (No Payment/UPI Links)</h2>
+                <p class="text-xs text-purple-200/70">Share hosted interactive links (`/proposal/&lt;id&gt;`) or download branded PavitraAI PDFs.</p>
+              </div>
+              <button onclick="openProposalBuilder()" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-4 py-2 text-xs font-extrabold text-[#160409]">
+                + Create Proposal &amp; Quote
+              </button>
+            </div>
+            <div id="proposalsGrid" class="grid gap-4 md:grid-cols-2"></div>
+          </section>
+
+          <!-- VIEW: OUTREACH SEQUENCER -->
+          <section id="view-outreach" class="hidden space-y-5">
+            <div class="glass rounded-3xl p-6 space-y-4">
+              <h2 class="text-base font-bold text-white">Automated Day 1 &rarr; Day 3 &rarr; Day 7 Sequencer</h2>
+              <p class="text-xs text-purple-200/75">Dispatches personalized WhatsApp &amp; Email follow-ups via your connected n8n webhook (also runs automatically at 10:00 AM IST daily). Automatically pauses once a lead reaches Demo Scheduled, Proposal Sent, Negotiation, Closed Won, or Lost.</p>
+              <label class="flex items-center gap-2 text-xs text-purple-100">
+                <input id="dryRunCheck" type="checkbox" checked class="h-4 w-4 accent-[#a7f3d0]" />
+                Test Mode (Dry Run — safe simulation)
+              </label>
+              <button onclick="runOutreachSequence()" class="rounded-xl bg-gradient-to-r from-[#c4b5fd] to-[#a7f3d0] px-6 py-2.5 text-sm font-extrabold text-[#160409]">
+                Run Outreach Sequence Now
+              </button>
+              <div id="outreachLog" class="hidden space-y-2 rounded-2xl bg-black/35 p-4 text-xs"></div>
+            </div>
+          </section>
+
+          <!-- VIEW: CLIENTS & DELIVERY -->
+          <section id="view-clients" class="hidden space-y-4">
+            <div id="clientsGrid" class="grid gap-4 md:grid-cols-2"></div>
+          </section>
+
+          <!-- VIEW: INTEGRATIONS & DIGEST -->
+          <section id="view-integrations" class="hidden space-y-5">
+            <div class="glass rounded-3xl p-5 space-y-3">
+              <h2 class="text-base font-bold text-white">Google Sheets / CSV One-Click Exports</h2>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <a href="/api/crm/export/leads" class="rounded-xl border border-purple-200/20 bg-black/30 px-4 py-2 font-semibold text-[#a7f3d0] hover:border-[#a7f3d0]">Export Leads CSV</a>
+                <a href="/api/crm/export/meetings" class="rounded-xl border border-purple-200/20 bg-black/30 px-4 py-2 font-semibold text-[#bae6fd] hover:border-[#bae6fd]">Export Meetings CSV</a>
+                <a href="/api/crm/export/proposals" class="rounded-xl border border-purple-200/20 bg-black/30 px-4 py-2 font-semibold text-[#c4b5fd] hover:border-[#c4b5fd]">Export Proposals CSV</a>
+                <a href="/api/crm/export/clients" class="rounded-xl border border-purple-200/20 bg-black/30 px-4 py-2 font-semibold text-white hover:border-white">Export Clients CSV</a>
+              </div>
+            </div>
+
+            <form onsubmit="saveIntegrations(event)" class="glass rounded-3xl p-6 space-y-4">
+              <h2 class="text-base font-bold text-white">Agency, n8n Webhooks &amp; Google Integration Settings</h2>
+              <div class="grid gap-3 sm:grid-cols-2 text-xs">
+                <input id="setBrand" placeholder="Brand Name (PavitraAI)" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                <input id="setPhone" placeholder="Admin WhatsApp (+91...)" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                <input id="setSetupFee" type="number" placeholder="Default Setup Fee (INR)" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                <input id="setRetainer" type="number" placeholder="Default Monthly Retainer (INR)" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                <input id="setCalUrl" placeholder="Cal.com / Google Booking URL" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white sm:col-span-2" />
+                <input id="setN8nInbound" placeholder="n8n Inbound Lead Webhook URL" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                <input id="setN8nOutreach" placeholder="n8n Outreach Drip Webhook URL" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                <input id="setN8nMeeting" placeholder="n8n Meeting Scheduled Webhook URL" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                <input id="setN8nProposal" placeholder="n8n Proposal Webhook URL" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                <input id="setN8nDigest" placeholder="n8n Daily Digest Webhook URL" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                <input id="setSheetSync" placeholder="Google Sheet Sync Webhook URL" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+              </div>
+              <button type="submit" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-6 py-2.5 text-xs font-extrabold text-[#160409]">Save All Settings</button>
+            </form>
+
+            <div class="glass rounded-3xl p-5">
+              <h3 class="text-sm font-bold text-white">Recent Integration &amp; Webhook Events</h3>
+              <div id="webhookEventsList" class="mt-3 space-y-1.5 text-xs text-purple-100/80"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Manual Punch Lead -->
+  <div id="punchLeadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+    <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Punch New Lead Manually</h3>
+        <button onclick="closeModal('punchLeadModal')" class="text-xl text-purple-200">&times;</button>
+      </div>
+      <form onsubmit="submitPunchLead(event)" class="mt-4 space-y-3 text-xs">
+        <input id="pName" required placeholder="Business / Clinic / Firm Name" class="w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="pContact" placeholder="Contact Person Name" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <select id="pCat" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white">
+            <option value="clinic">Clinic / Healthcare</option>
+            <option value="gym">Gym &amp; Fitness</option>
+            <option value="restaurant">Restaurant &amp; Café</option>
+            <option value="ca">Chartered Accountant (CA)</option>
+            <option value="lawyer">Lawyer / Law Firm</option>
+            <option value="other">Other Business</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="pPhone" required placeholder="Phone (10 digits / +91)" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <input id="pCity" placeholder="City" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="pEmail" type="email" placeholder="Email (optional)" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <input id="pSource" placeholder="Source (e.g. Cold Call)" value="Manual" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+        </div>
+        <textarea id="pNotes" rows="2" placeholder="Initial notes or pain point..." class="w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white"></textarea>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-2.5 text-sm font-extrabold text-[#160409]">Save Lead &amp; Score</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Bulk Upload -->
+  <div id="bulkModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+    <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Bulk Upload Leads (CSV / JSON)</h3>
+        <button onclick="closeModal('bulkModal')" class="text-xl text-purple-200">&times;</button>
+      </div>
+      <p class="text-xs text-purple-200/75">Columns supported: Name, Category (Clinic/Gym/Restaurant/CA/Lawyer), Phone, Email, City, Google Rating, Review Count, Website.</p>
+      <input id="bulkFileInput" type="file" accept=".csv,.json" class="block w-full text-xs text-purple-100 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white" />
+      <div class="flex flex-col gap-2">
+        <button onclick="submitBulkUpload()" class="w-full rounded-xl bg-white py-2.5 text-xs font-extrabold text-[#160409]">Upload &amp; Enrich Leads</button>
+        <button onclick="loadSampleLeads(); closeModal('bulkModal');" class="w-full rounded-xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 py-2.5 text-xs font-bold text-[#a7f3d0]">Load 5 Sample Multi-Industry Leads</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Post-Call Disposition, Stage Update & Meeting Card -->
+  <div id="callDispositionModal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+    <div class="glass w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">POST-CALL WORKFLOW</span>
+          <h3 id="cdBizName" class="mt-1 text-lg font-extrabold text-white">Business Name</h3>
+          <p id="cdPhone" class="text-xs text-[#bae6fd]"></p>
+        </div>
+        <button onclick="closeModal('callDispositionModal')" class="text-xl text-purple-200">&times;</button>
+      </div>
+
+      <form onsubmit="submitCallDisposition(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-purple-200/80">Call Disposition</label>
+            <select id="cdDisposition" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white"></select>
+          </div>
+          <div>
+            <label class="text-purple-200/80">Update CRM Stage</label>
+            <select id="cdStage" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-purple-200/80">Next Follow-Up Date &amp; Time (IST)</label>
+          <div class="mt-1 flex flex-wrap gap-1.5">
+            <input id="cdFollowup" type="datetime-local" class="flex-1 rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+            <button type="button" onclick="setFollowupOffset(1)" class="rounded-lg border border-purple-200/20 bg-white/5 px-2.5 py-1 text-[11px]">+1 Day</button>
+            <button type="button" onclick="setFollowupOffset(3)" class="rounded-lg border border-purple-200/20 bg-white/5 px-2.5 py-1 text-[11px]">+3 Days</button>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 rounded-xl border border-[#bae6fd]/25 bg-[#bae6fd]/10 px-3 py-2 text-xs font-semibold text-[#bae6fd]">
+          <input id="cdAddMeeting" type="checkbox" onchange="toggleMeetingFields()" class="h-4 w-4 accent-[#bae6fd]" />
+          Create Meeting Card &amp; Google Calendar Invite
+        </label>
+
+        <div id="cdMeetingBox" class="hidden space-y-2.5 rounded-2xl border border-[#bae6fd]/25 bg-black/35 p-3">
+          <input id="cdMtgTitle" placeholder="Meeting Title" class="w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="cdMtgTime" type="datetime-local" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+            <select id="cdMtgMode" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white">
+              <option value="Google Meet">Google Meet</option>
+              <option value="Zoom">Zoom</option>
+              <option value="WhatsApp Video">WhatsApp Video</option>
+              <option value="Phone Call">Phone Call</option>
+            </select>
+          </div>
+          <input id="cdMtgAgenda" placeholder="Meeting Agenda / Demo Focus" class="w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+        </div>
+
+        <textarea id="cdNotes" rows="2" placeholder="Call summary notes (requirements, objections, pricing discussed)..." class="w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white"></textarea>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="submit" class="flex-1 rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-2.5 text-xs font-extrabold text-[#160409]">
+            Save Call &amp; Disposition
+          </button>
+          <button type="button" onclick="saveCallAndOpenProposal()" class="rounded-xl bg-[#c4b5fd] px-4 py-2.5 text-xs font-extrabold text-[#160409]">
+            Client Agreed &rarr; Create Proposal
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Proposal & Quotation Builder (Zero Payment/UPI Links) -->
+  <div id="proposalModal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+    <div class="glass w-full max-w-2xl rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="rounded-full bg-[#c4b5fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#c4b5fd]">PROPOSAL &amp; QUOTATION BUILDER</span>
+          <h3 class="mt-1 text-lg font-extrabold text-white">Short, Branded PavitraAI Quotation</h3>
+        </div>
+        <button onclick="closeModal('proposalModal')" class="text-xl text-purple-200">&times;</button>
+      </div>
+
+      <form onsubmit="submitProposal(event)" class="space-y-3 text-xs">
+        <div class="grid gap-2.5 sm:grid-cols-3">
+          <input id="qBiz" required placeholder="Business Name" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <input id="qContact" placeholder="Contact Person" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <select id="qCat" onchange="loadProposalBlueprint()" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white">
+            <option value="clinic">Clinic</option>
+            <option value="gym">Gym</option>
+            <option value="restaurant">Restaurant</option>
+            <option value="ca">CA Firm</option>
+            <option value="lawyer">Lawyer</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="grid gap-2.5 sm:grid-cols-3">
+          <input id="qPhone" placeholder="WhatsApp Phone" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <input id="qEmail" placeholder="Email" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <input id="qTimeline" value="72 Hours Go-Live" placeholder="Delivery Timeline" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+        </div>
+        <textarea id="qScope" rows="2" placeholder="Short scope summary..." class="w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white"></textarea>
+
+        <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#bae6fd]">Quotation Line Items (INR)</span>
+            <button type="button" onclick="addQuoteLineItem()" class="rounded bg-white/10 px-2 py-1 text-[11px] font-bold text-white">+ Add Line</button>
+          </div>
+          <div id="qItemsWrap" class="space-y-2"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 items-center">
+          <div>
+            <label class="text-purple-200/75">Discount (₹)</label>
+            <input id="qDiscount" type="number" value="0" oninput="recalcQuotePreview()" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-1.5 text-white" />
+          </div>
+          <div>
+            <label class="text-purple-200/75">GST (%)</label>
+            <select id="qGst" onchange="recalcQuotePreview()" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-1.5 text-white">
+              <option value="0">0% (No GST)</option>
+              <option value="18">18% GST</option>
+            </select>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] text-purple-200/70">Total Quoted</div>
+            <div id="qTotalPreview" class="text-lg font-black text-[#a7f3d0]">₹0</div>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] py-2.5 text-sm font-extrabold text-[#160409]">
+          Generate Proposal &amp; Shareable Link
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Lead 360 Inspector -->
+  <div id="lead360Modal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+    <div class="glass w-full max-w-2xl rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 id="l360Name" class="text-lg font-extrabold text-white">Lead</h3>
+          <p id="l360Meta" class="text-xs text-[#bae6fd]"></p>
+        </div>
+        <button onclick="closeModal('lead360Modal')" class="text-xl text-purple-200">&times;</button>
+      </div>
+      <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-[#a7f3d0]">Personalized WhatsApp Opener</span>
+          <button onclick="copyElText('l360Wa')" class="rounded bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white">Copy</button>
+        </div>
+        <textarea id="l360Wa" rows="3" readonly class="mt-1.5 w-full rounded-lg bg-transparent text-xs text-slate-200 focus:outline-none"></textarea>
+      </div>
+      <div>
+        <h4 class="text-xs font-bold uppercase tracking-wider text-[#c4b5fd]">Call History &amp; Disposition Timeline</h4>
+        <div id="l360CallHistory" class="mt-2 max-h-44 space-y-2 overflow-y-auto text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/dashboard.js"></script>
+</body>
+</html>

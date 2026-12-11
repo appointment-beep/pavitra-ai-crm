@@ -1,0 +1,1155 @@
+/** PavitraAI Cloudflare Worker: Auth, Public Landing APIs, Full CRM APIs, Hosted Proposals & Cron Triggers. */
+
+import {
+  buildSessionCookie,
+  createSessionToken,
+  getCookie,
+  SESSION_COOKIE_NAME,
+  timingSafeMatch,
+  verifySessionToken,
+} from "./auth";
+import {
+  buildClientN8nWorkflow,
+  buildGoogleCalendarUrl,
+  CALL_DISPOSITIONS,
+  CRM_STAGES,
+  currentIstYm,
+  defaultProposalBlueprint,
+  generateIcebreakers,
+  industryLabel,
+  normalizeIndianPhone,
+  normalizeIndustry,
+  nowIstIso,
+  OUTREACH_HALT_STAGES,
+  parseCsvRows,
+  rowsToCsv,
+  SAMPLE_MULTI_LEADS,
+  scoreLead,
+  slugify,
+  todayIstYmd,
+} from "./helpers";
+
+interface SettingsRow {
+  brand_name: string;
+  tagline: string;
+  admin_phone: string;
+  admin_email: string;
+  default_setup_fee_inr: number;
+  default_monthly_retainer_inr: number;
+  cal_booking_url: string;
+  n8n_inbound_webhook_url: string;
+  n8n_outreach_webhook_url: string;
+  n8n_meeting_webhook_url: string;
+  n8n_proposal_webhook_url: string;
+  n8n_digest_webhook_url: string;
+  google_sheet_sync_url: string;
+}
+
+interface LeadRow {
+  lead_id: string;
+  name: string;
+  contact_person: string;
+  category: string;
+  phone: string;
+  email: string;
+  city: string;
+  source: string;
+  google_rating: number | null;
+  review_count: number;
+  website: string;
+  score: number;
+  pain_point: string;
+  icebreaker_whatsapp: string;
+  icebreaker_email: string;
+  status: string;
+  last_disposition: string;
+  next_followup_at: string;
+  followup_stage: number;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+  last_called_at: string | null;
+  closed_at: string | null;
+}
+
+function json(data: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...extraHeaders },
+  });
+}
+
+function err(message: string, status = 400): Response {
+  return json({ error: true, detail: message }, status);
+}
+
+function getSecret(env: Env, key: string): string {
+  return (env as unknown as Record<string, string | undefined>)[key] || "";
+}
+
+async function readSettings(db: D1Database): Promise<SettingsRow> {
+  const row = await db.prepare("SELECT * FROM agency_settings WHERE id = 1").first<SettingsRow>();
+  if (row) return row;
+  return {
+    brand_name: "PavitraAI",
+    tagline: "Your Business, On Autopilot",
+    admin_phone: "+919800000000",
+    admin_email: "admin@pavitraai.in",
+    default_setup_fee_inr: 9500,
+    default_monthly_retainer_inr: 4999,
+    cal_booking_url: "https://cal.com/pavitraai/audit",
+    n8n_inbound_webhook_url: "",
+    n8n_outreach_webhook_url: "",
+    n8n_meeting_webhook_url: "",
+    n8n_proposal_webhook_url: "",
+    n8n_digest_webhook_url: "",
+    google_sheet_sync_url: "",
+  };
+}
+
+async function logWebhook(
+  db: D1Database,
+  eventType: string,
+  status: "ok" | "failed" | "dry_run",
+  target: string,
+  details: string,
+  clientName = ""
+): Promise<void> {
+  await db
+    .prepare("INSERT INTO webhook_events (event_type, status, target, client_name, details, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(eventType, status, target, clientName, details, nowIstIso())
+    .run();
+}
+
+async function dispatchWebhook(
+  env: Env,
+  url: string,
+  eventType: string,
+  payload: Record<string, unknown>,
+  clientName = ""
+): Promise<"sent" | "dry_run" | "failed"> {
+  if (!url) {
+    await logWebhook(env.DB, eventType, "dry_run", "unconfigured_webhook", `Ready: ${eventType}`, clientName);
+    return "dry_run";
+  }
+  const secret = getSecret(env, "N8N_WEBHOOK_SECRET");
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (secret) headers["X-Webhook-Secret"] = secret;
+
+  try {
+    const resp = await fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    await logWebhook(env.DB, eventType, "ok", url, `HTTP ${resp.status}`, clientName);
+    return "sent";
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error(JSON.stringify({ message: "webhook dispatch failed", eventType, error: msg }));
+    await logWebhook(env.DB, eventType, "failed", url, msg, clientName);
+    return "failed";
+  }
+}
+
+async function upsertLead(
+  db: D1Database,
+  input: {
+    name: string;
+    contactPerson?: string;
+    category: string;
+    phone: string;
+    email?: string;
+    city?: string;
+    source?: string;
+    googleRating?: number | null;
+    reviewCount?: number;
+    website?: string;
+    score?: number;
+    painPoint?: string;
+    icebreakerWhatsapp?: string;
+    icebreakerEmail?: string;
+    notes?: string;
+    nextFollowupAt?: string;
+  }
+): Promise<{ lead: LeadRow; created: boolean }> {
+  const normPhone = normalizeIndianPhone(input.phone);
+  const existing = await db.prepare("SELECT * FROM leads WHERE phone = ?").bind(normPhone).first<LeadRow>();
+  const ts = nowIstIso();
+
+  if (existing) {
+    await db
+      .prepare(
+        `UPDATE leads SET
+          name = COALESCE(NULLIF(?, ''), name),
+          contact_person = COALESCE(NULLIF(?, ''), contact_person),
+          category = COALESCE(NULLIF(?, ''), category),
+          email = COALESCE(NULLIF(?, ''), email),
+          city = COALESCE(NULLIF(?, ''), city),
+          source = COALESCE(NULLIF(?, ''), source),
+          google_rating = COALESCE(?, google_rating),
+          review_count = CASE WHEN ? > 0 THEN ? ELSE review_count END,
+          website = COALESCE(NULLIF(?, ''), website),
+          score = COALESCE(?, score),
+          pain_point = COALESCE(NULLIF(?, ''), pain_point),
+          icebreaker_whatsapp = COALESCE(NULLIF(?, ''), icebreaker_whatsapp),
+          icebreaker_email = COALESCE(NULLIF(?, ''), icebreaker_email),
+          notes = COALESCE(NULLIF(?, ''), notes),
+          updated_at = ?
+        WHERE lead_id = ?`
+      )
+      .bind(
+        input.name,
+        input.contactPerson || "",
+        input.category,
+        input.email || "",
+        input.city || "",
+        input.source || "",
+        input.googleRating ?? null,
+        input.reviewCount ?? 0,
+        input.reviewCount ?? 0,
+        input.website || "",
+        input.score ?? null,
+        input.painPoint || "",
+        input.icebreakerWhatsapp || "",
+        input.icebreakerEmail || "",
+        input.notes || "",
+        ts,
+        existing.lead_id
+      )
+      .run();
+    const updated = await db.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(existing.lead_id).first<LeadRow>();
+    return { lead: updated!, created: false };
+  }
+
+  const leadId = `lead_${crypto.randomUUID().slice(0, 8)}`;
+  await db
+    .prepare(
+      `INSERT INTO leads (
+        lead_id, name, contact_person, category, phone, email, city, source, google_rating, review_count, website,
+        score, pain_point, icebreaker_whatsapp, icebreaker_email, status, last_disposition, next_followup_at,
+        followup_stage, notes, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NEW', '', ?, 0, ?, ?, ?)`
+    )
+    .bind(
+      leadId,
+      input.name.trim(),
+      (input.contactPerson || "").trim(),
+      input.category,
+      normPhone,
+      (input.email || "").trim(),
+      (input.city || "").trim(),
+      input.source || "Manual",
+      input.googleRating ?? null,
+      input.reviewCount ?? 0,
+      (input.website || "").trim(),
+      input.score ?? 6,
+      input.painPoint || "",
+      input.icebreakerWhatsapp || "",
+      input.icebreakerEmail || "",
+      input.nextFollowupAt || "",
+      input.notes || "",
+      ts,
+      ts
+    )
+    .run();
+  const createdRow = await db.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
+  return { lead: createdRow!, created: true };
+}
+
+async function runOutreachDrip(env: Env, dryRun: boolean, originUrl: string) {
+  const settings = await readSettings(env.DB);
+  const { results: leads } = await env.DB.prepare("SELECT * FROM leads ORDER BY score DESC").all<LeadRow>();
+  const ts = nowIstIso();
+  const nowMs = Date.now();
+  let sent = 0;
+  let halted = 0;
+  const items: Array<Record<string, unknown>> = [];
+
+  for (const lead of leads) {
+    if (OUTREACH_HALT_STAGES.has(lead.status)) {
+      halted++;
+      continue;
+    }
+    let stage: number | null = null;
+    if (lead.status === "NEW" && lead.followup_stage === 0) stage = 1;
+    else if (lead.followup_stage > 0 && lead.followup_stage < 7) {
+      const elapsedHrs = (nowMs - Date.parse(lead.updated_at)) / 3600000;
+      if (lead.followup_stage === 1 && elapsedHrs >= 48) stage = 3;
+      else if (lead.followup_stage === 3 && elapsedHrs >= 96) stage = 7;
+    }
+    if (!stage) continue;
+
+    const payload = {
+      event: "outreach_drip",
+      stage_day: stage,
+      lead_id: lead.lead_id,
+      business_name: lead.name,
+      category: lead.category,
+      phone: lead.phone,
+      email: lead.email,
+      whatsapp_message: lead.icebreaker_whatsapp || `Hi ${lead.name}, check out ${settings.brand_name}: ${originUrl}`,
+      email_message: lead.icebreaker_email,
+    };
+
+    if (!dryRun && settings.n8n_outreach_webhook_url) {
+      const res = await dispatchWebhook(env, settings.n8n_outreach_webhook_url, `outreach_day_${stage}`, payload);
+      if (res === "failed") continue;
+    } else {
+      await logWebhook(env.DB, `outreach_day_${stage}`, "dry_run", "crm_drip", `${lead.name} (${lead.phone})`);
+    }
+
+    const nextStatus = lead.status === "NEW" ? "ATTEMPTED" : lead.status;
+    await env.DB.prepare("UPDATE leads SET status = ?, followup_stage = ?, updated_at = ? WHERE lead_id = ?")
+      .bind(nextStatus, stage, ts, lead.lead_id)
+      .run();
+    sent++;
+    items.push(payload);
+  }
+
+  return { checked: leads.length, sent, halted, items };
+}
+
+async function buildDigest(env: Env, sendWebhook = false) {
+  const settings = await readSettings(env.DB);
+  const today = todayIstYmd();
+
+  const { results: dueFollowups } = await env.DB.prepare(
+    "SELECT lead_id, name, category, phone, next_followup_at, last_disposition FROM leads WHERE next_followup_at != '' AND substr(next_followup_at, 1, 10) <= ? AND status NOT IN ('CLOSED_WON', 'LOST')"
+  )
+    .bind(today)
+    .all<Record<string, unknown>>();
+
+  const { results: upcomingMeetings } = await env.DB.prepare(
+    "SELECT meeting_id, business_name, title, scheduled_at, meeting_mode FROM meetings WHERE status = 'SCHEDULED' ORDER BY scheduled_at ASC LIMIT 10"
+  ).all<Record<string, unknown>>();
+
+  const { results: failedWebhooks } = await env.DB.prepare(
+    "SELECT event_type, client_name, details, created_at FROM webhook_events WHERE status = 'failed' ORDER BY id DESC LIMIT 10"
+  ).all<Record<string, unknown>>();
+
+  const lines = [
+    `=== ${settings.brand_name} | 8:00 PM IST Daily Digest (${today}) ===`,
+    "",
+    `1. FOLLOW-UPS DUE TODAY / OVERDUE: ${dueFollowups.length}`,
+    ...(dueFollowups.length
+      ? dueFollowups.map((f) => `   - ${f.name} (${f.category}) | ${f.phone} | Due: ${f.next_followup_at}`)
+      : ["   - Zero pending follow-ups."]),
+    "",
+    `2. UPCOMING SCHEDULED MEETINGS: ${upcomingMeetings.length}`,
+    ...(upcomingMeetings.length
+      ? upcomingMeetings.map((m) => `   - ${m.business_name}: ${m.title} @ ${m.scheduled_at} (${m.meeting_mode})`)
+      : ["   - No upcoming meetings."]),
+    "",
+    `3. WEBHOOK HEALTH ALERTS: ${failedWebhooks.length}`,
+    ...(failedWebhooks.length
+      ? failedWebhooks.map((w) => `   - [${w.event_type}] ${w.client_name}: ${w.details}`)
+      : ["   - All integrations healthy (0 errors)."]),
+  ];
+
+  const summaryText = lines.join("\n");
+  if (sendWebhook && settings.n8n_digest_webhook_url) {
+    await dispatchWebhook(env, settings.n8n_digest_webhook_url, "daily_digest", {
+      event: "daily_digest",
+      admin_phone: settings.admin_phone,
+      text: summaryText,
+      due_followups: dueFollowups,
+      upcoming_meetings: upcomingMeetings,
+    });
+  }
+
+  return { today, due_followups: dueFollowups, upcoming_meetings: upcomingMeetings, failed_webhooks: failedWebhooks, summary_text: summaryText };
+}
+
+function renderPublicProposalHtml(p: Record<string, unknown>, brandName: string): string {
+  const items = JSON.parse(String(p.line_items_json || "[]")) as Array<{
+    title: string;
+    description: string;
+    qty: number;
+    unit_price_inr: number;
+  }>;
+  const esc = (s: unknown) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  const inr = (n: unknown) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
+  const isAccepted = p.status === "ACCEPTED";
+
+  const rowsHtml = items
+    .map(
+      (it) => `
+      <tr class="border-b border-purple-200/10">
+        <td class="py-3 pr-4">
+          <div class="font-semibold text-white">${esc(it.title)}</div>
+          <div class="text-xs text-purple-200/70">${esc(it.description)}</div>
+        </td>
+        <td class="py-3 px-3 text-center text-sky-200">${esc(it.qty)}</td>
+        <td class="py-3 pl-3 text-right font-semibold text-emerald-200">${inr(Number(it.qty || 1) * Number(it.unit_price_inr || 0))}</td>
+      </tr>`
+    )
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${esc(brandName)} Proposal — ${esc(p.business_name)}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#1f060d] text-white antialiased p-4 sm:p-10" style="background-image: radial-gradient(circle at 15% 15%, rgba(167,139,250,0.2), transparent 40%), radial-gradient(circle at 85% 80%, rgba(125,211,252,0.16), transparent 45%);">
+  <div class="mx-auto max-w-2xl rounded-3xl border border-purple-300/20 bg-[#320a16]/75 p-6 sm:p-10 backdrop-blur-xl shadow-2xl">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-purple-200/15 pb-5">
+      <div>
+        <span class="rounded-full border border-emerald-300/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">${esc(brandName)} • AI Automation Proposal</span>
+        <h1 class="mt-3 text-2xl font-extrabold text-white">${esc(p.title)}</h1>
+        <p class="mt-1 text-sm text-purple-200/80">Prepared for <strong>${esc(p.business_name)}</strong> (${esc(p.contact_person)}) • ${esc(p.city)}</p>
+      </div>
+      <div class="text-right text-xs text-sky-200/80">
+        <div>Proposal ID: <span class="font-mono text-white">${esc(p.proposal_id)}</span></div>
+        <div>Timeline: <strong class="text-emerald-200">${esc(p.timeline)}</strong></div>
+        <div>Valid Until: ${esc(p.valid_until)}</div>
+      </div>
+    </div>
+
+    <div class="mt-6 rounded-2xl border border-sky-300/15 bg-black/25 p-4">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">Automation Scope</h2>
+      <p class="mt-1.5 text-sm leading-relaxed text-slate-200">${esc(p.scope_summary)}</p>
+    </div>
+
+    <div class="mt-6">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">Commercial Quotation (INR)</h2>
+      <table class="mt-3 w-full text-left text-sm">
+        <thead class="border-b border-purple-200/20 text-xs uppercase text-sky-200/70">
+          <tr>
+            <th class="pb-2">Deliverable</th>
+            <th class="pb-2 px-3 text-center">Qty</th>
+            <th class="pb-2 text-right">Amount</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+
+      <div class="mt-4 space-y-1.5 border-t border-purple-200/15 pt-4 text-sm">
+        <div class="flex justify-between text-purple-200/80"><span>Subtotal</span><span>${inr(p.subtotal_inr)}</span></div>
+        ${Number(p.discount_inr) > 0 ? `<div class="flex justify-between text-emerald-300"><span>Discount</span><span>-${inr(p.discount_inr)}</span></div>` : ""}
+        ${Number(p.gst_inr) > 0 ? `<div class="flex justify-between text-sky-200/80"><span>GST (${esc(p.gst_percent)}%)</span><span>${inr(p.gst_inr)}</span></div>` : ""}
+        <div class="flex justify-between pt-2 text-lg font-extrabold text-emerald-300"><span>Total Quoted Investment</span><span>${inr(p.total_inr)}</span></div>
+      </div>
+    </div>
+
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-purple-200/15 pt-6">
+      <p class="text-xs text-purple-200/70">Zero hidden fees • Remote deployment by ${esc(brandName)}</p>
+      ${
+        isAccepted
+          ? `<span class="rounded-xl bg-emerald-400/20 border border-emerald-300/40 px-5 py-2.5 text-sm font-bold text-emerald-200">✓ Proposal Accepted</span>`
+          : `<button id="acceptBtn" onclick="acceptProposal()" class="rounded-xl bg-gradient-to-r from-emerald-300 via-sky-300 to-purple-300 px-6 py-2.5 text-sm font-extrabold text-[#1f060d] shadow-lg hover:opacity-95">Approve &amp; Accept Proposal</button>`
+      }
+    </div>
+  </div>
+  <script>
+    async function acceptProposal() {
+      const btn = document.getElementById('acceptBtn');
+      btn.disabled = true;
+      btn.textContent = 'Confirming...';
+      const r = await fetch('/api/proposals/public/${esc(p.proposal_id)}/accept', { method: 'POST' });
+      if (r.ok) {
+        btn.outerHTML = '<span class="rounded-xl bg-emerald-400/20 border border-emerald-300/40 px-5 py-2.5 text-sm font-bold text-emerald-200">✓ Proposal Accepted — Team Notified!</span>';
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Approve & Accept Proposal';
+      }
+    }
+  </script>
+</body>
+</html>`;
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const { pathname } = url;
+    const method = request.method.toUpperCase();
+    const origin = url.origin;
+
+    console.log(JSON.stringify({ message: "pavitra-ai request", method, pathname }));
+
+    try {
+      // --- Public Routes ---
+      if (pathname === "/api/health" && method === "GET") {
+        return json({ status: "ok", brand: "PavitraAI", runtime: "cloudflare-workers-d1", timestamp_ist: nowIstIso() });
+      }
+
+      if (pathname === "/api/public/config" && method === "GET") {
+        const s = await readSettings(env.DB);
+        return json({
+          brand_name: s.brand_name,
+          tagline: s.tagline,
+          default_setup_fee_inr: s.default_setup_fee_inr,
+          default_monthly_retainer_inr: s.default_monthly_retainer_inr,
+          cal_booking_url: s.cal_booking_url,
+        });
+      }
+
+      if (pathname === "/api/public/lead-capture" && method === "POST") {
+        const body = (await request.json()) as Record<string, unknown>;
+        const name = String(body.business_name || "").trim();
+        const phone = normalizeIndianPhone(String(body.phone || ""));
+        if (!name || !phone) return err("Business name and valid WhatsApp phone number are required.", 400);
+
+        const settings = await readSettings(env.DB);
+        const category = normalizeIndustry(String(body.category || "clinic"));
+        const city = String(body.city || "").trim();
+        const { score, painPoint } = scoreLead({ category, googleRating: null, reviewCount: 50, website: "" });
+        const ice = generateIcebreakers({ name, city, category, reviewCount: 50, googleRating: null }, origin, settings.brand_name);
+
+        const { lead } = await upsertLead(env.DB, {
+          name,
+          contactPerson: String(body.contact_person || ""),
+          category,
+          phone,
+          email: String(body.email || ""),
+          city,
+          source: String(body.source || "Landing Page"),
+          score,
+          painPoint,
+          icebreakerWhatsapp: ice.whatsapp,
+          icebreakerEmail: ice.email,
+          notes: String(body.notes || "Requested AI Automation Audit from Landing Page"),
+        });
+
+        await dispatchWebhook(env, settings.n8n_inbound_webhook_url, "landing_page_audit_request", {
+          event: "landing_page_audit_request",
+          lead_id: lead.lead_id,
+          business_name: lead.name,
+          category: lead.category,
+          phone: lead.phone,
+          city: lead.city,
+        });
+
+        return json({
+          status: "ok",
+          lead_id: lead.lead_id,
+          message: `Audit booked! ${settings.brand_name} has logged ${lead.name} and queued your automation blueprint.`,
+        });
+      }
+
+      // Public Hosted Proposal Page & Acceptance
+      const pubPropPage = pathname.match(/^\/proposal\/([^/]+)$/);
+      if (pubPropPage && method === "GET") {
+        const p = await env.DB.prepare("SELECT * FROM proposals WHERE proposal_id = ?").bind(pubPropPage[1]).first<Record<string, unknown>>();
+        if (!p) return new Response("Proposal not found", { status: 404 });
+        const settings = await readSettings(env.DB);
+        return new Response(renderPublicProposalHtml(p, settings.brand_name), {
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        });
+      }
+
+      const pubPropAccept = pathname.match(/^\/api\/proposals\/public\/([^/]+)\/accept$/);
+      if (pubPropAccept && method === "POST") {
+        const pid = pubPropAccept[1];
+        const p = await env.DB.prepare("SELECT * FROM proposals WHERE proposal_id = ?").bind(pid).first<Record<string, unknown>>();
+        if (!p) return err("Proposal not found", 404);
+        const ts = nowIstIso();
+        await env.DB.prepare("UPDATE proposals SET status = 'ACCEPTED', accepted_at = ? WHERE proposal_id = ?").bind(ts, pid).run();
+        if (p.lead_id) {
+          await env.DB.prepare("UPDATE leads SET status = 'CLOSED_WON', closed_at = ?, updated_at = ? WHERE lead_id = ?")
+            .bind(ts, ts, String(p.lead_id))
+            .run();
+        }
+        const settings = await readSettings(env.DB);
+        await dispatchWebhook(env, settings.n8n_proposal_webhook_url, "proposal_accepted", {
+          event: "proposal_accepted",
+          proposal_id: pid,
+          business_name: p.business_name,
+          total_inr: p.total_inr,
+        });
+        return json({ status: "accepted" });
+      }
+
+      if (pathname === "/api/webhooks/n8n-status" && method === "POST") {
+        const body = (await request.json()) as Record<string, unknown>;
+        await logWebhook(
+          env.DB,
+          String(body.workflow_name || "client-automation"),
+          body.status === "ok" ? "ok" : "failed",
+          "n8n",
+          String(body.details || ""),
+          String(body.client_name || "")
+        );
+        return json({ status: "logged" });
+      }
+
+      // --- Admin Auth Endpoints ---
+      if (pathname === "/api/auth/login" && method === "POST") {
+        const body = (await request.json()) as Record<string, unknown>;
+        const email = String(body.email || "").trim().toLowerCase();
+        const password = String(body.password || "");
+        const expectedEmail = (env.ADMIN_EMAIL || "admin@pavitraai.in").toLowerCase();
+        const expectedPass = getSecret(env, "ADMIN_PASSWORD");
+        const authSecret = getSecret(env, "AUTH_SECRET");
+
+        if (!expectedPass || !authSecret) {
+          return err("Server admin secrets are not configured.", 500);
+        }
+        const emailOk = email === expectedEmail;
+        const passOk = await timingSafeMatch(password, expectedPass);
+        if (!emailOk || !passOk) {
+          return err("Invalid admin email or password.", 401);
+        }
+
+        const token = await createSessionToken(email, authSecret);
+        return json(
+          { status: "ok", user: { email, role: "admin" } },
+          200,
+          { "Set-Cookie": buildSessionCookie(token, request.url) }
+        );
+      }
+
+      if (pathname === "/api/auth/logout" && method === "POST") {
+        return json({ status: "ok" }, 200, { "Set-Cookie": buildSessionCookie("", request.url, 0) });
+      }
+
+      if (pathname === "/api/auth/me" && method === "GET") {
+        const token = getCookie(request, SESSION_COOKIE_NAME);
+        const session = await verifySessionToken(token, getSecret(env, "AUTH_SECRET"));
+        if (!session) return json({ authenticated: false }, 200);
+        return json({ authenticated: true, user: session }, 200);
+      }
+
+      // --- Protected Admin CRM Routes (/api/crm/*) ---
+      if (pathname.startsWith("/api/crm/")) {
+        const token = getCookie(request, SESSION_COOKIE_NAME);
+        const session = await verifySessionToken(token, getSecret(env, "AUTH_SECRET"));
+        if (!session) return err("Unauthorized — please log in as Admin.", 401);
+
+        if (pathname === "/api/crm/overview" && method === "GET") {
+          const settings = await readSettings(env.DB);
+          const { results: leads } = await env.DB.prepare("SELECT * FROM leads ORDER BY updated_at DESC, score DESC").all<LeadRow>();
+          const { results: meetings } = await env.DB.prepare("SELECT * FROM meetings ORDER BY scheduled_at ASC").all<Record<string, unknown>>();
+          const { results: proposals } = await env.DB.prepare("SELECT * FROM proposals ORDER BY created_at DESC LIMIT 40").all<Record<string, unknown>>();
+          const { results: clients } = await env.DB.prepare("SELECT * FROM clients ORDER BY onboarded_at DESC").all<Record<string, unknown>>();
+          const { results: metrics } = await env.DB.prepare(
+            "SELECT client_slug, month_ym, SUM(leads_automated) AS leads_automated, SUM(bookings_recovered) AS bookings_recovered, SUM(hours_saved) AS hours_saved, SUM(revenue_impact_inr) AS revenue_impact_inr FROM client_metrics GROUP BY client_slug, month_ym"
+          ).all<Record<string, unknown>>();
+          const { results: recentWebhooks } = await env.DB.prepare("SELECT * FROM webhook_events ORDER BY id DESC LIMIT 25").all<Record<string, unknown>>();
+
+          const digest = await buildDigest(env, false);
+          const stageCounts: Record<string, number> = {};
+          for (const st of CRM_STAGES) stageCounts[st] = 0;
+          for (const l of leads) stageCounts[l.status] = (stageCounts[l.status] || 0) + 1;
+
+          const pipelineQuoteInr = proposals
+            .filter((p) => p.status === "SENT" || p.status === "DRAFT")
+            .reduce((acc, p) => acc + Number(p.total_inr || 0), 0);
+          const mrrInr = clients.reduce((acc, c) => acc + Number(c.monthly_retainer_inr || 0), 0);
+
+          return json({
+            brand_name: settings.brand_name,
+            leads,
+            meetings,
+            proposals,
+            clients,
+            client_metrics: metrics,
+            recent_webhooks: recentWebhooks,
+            digest,
+            dispositions: CALL_DISPOSITIONS,
+            stages: CRM_STAGES,
+            stats: {
+              total_leads: leads.length,
+              due_followups: digest.due_followups.length,
+              scheduled_meetings: meetings.filter((m) => m.status === "SCHEDULED").length,
+              open_proposals_inr: pipelineQuoteInr,
+              active_clients: clients.length,
+              mrr_inr: mrrInr,
+              stage_counts: stageCounts,
+            },
+          });
+        }
+
+        if (pathname === "/api/crm/leads" && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          const name = String(body.name || "").trim();
+          const phone = normalizeIndianPhone(String(body.phone || ""));
+          if (!name || !phone) return err("Business name and valid phone are required.", 400);
+
+          const settings = await readSettings(env.DB);
+          const category = normalizeIndustry(String(body.category || "clinic"));
+          const rating = body.google_rating ? Number(body.google_rating) : null;
+          const reviews = Number(body.review_count || 0);
+          const website = String(body.website || "");
+          const city = String(body.city || "");
+          const { score, painPoint } = scoreLead({ category, googleRating: rating, reviewCount: reviews, website });
+          const ice = generateIcebreakers({ name, city, category, reviewCount: reviews, googleRating: rating }, origin, settings.brand_name);
+
+          const res = await upsertLead(env.DB, {
+            name,
+            contactPerson: String(body.contact_person || ""),
+            category,
+            phone,
+            email: String(body.email || ""),
+            city,
+            source: String(body.source || "Manual"),
+            googleRating: rating,
+            reviewCount: reviews,
+            website,
+            score,
+            painPoint,
+            icebreakerWhatsapp: ice.whatsapp,
+            icebreakerEmail: ice.email,
+            notes: String(body.notes || ""),
+          });
+          return json({ status: "ok", ...res });
+        }
+
+        if (pathname === "/api/crm/leads/bulk" && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          const settings = await readSettings(env.DB);
+          let rows: Record<string, unknown>[] = [];
+          if (body.use_sample) {
+            rows = SAMPLE_MULTI_LEADS;
+          } else {
+            const content = String(body.content || "").trim();
+            const filename = String(body.filename || "leads.csv").toLowerCase();
+            if (!content) return err("Uploaded file is empty.", 400);
+            if (filename.endsWith(".json")) {
+              const parsed = JSON.parse(content) as unknown;
+              rows = Array.isArray(parsed) ? parsed : ((parsed as { leads?: Record<string, unknown>[] }).leads || []);
+            } else {
+              rows = parseCsvRows(content);
+            }
+          }
+
+          let created = 0;
+          let updated = 0;
+          let skipped = 0;
+          for (const row of rows) {
+            const pick = (...keys: string[]) => {
+              for (const k of keys) {
+                const v = row[k] ?? row[k.toLowerCase()] ?? row[k.replace(/ /g, "_")];
+                if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim();
+              }
+              return "";
+            };
+            const name = pick("name", "business name");
+            const phone = normalizeIndianPhone(pick("phone", "mobile", "whatsapp"));
+            if (!name || !phone) {
+              skipped++;
+              continue;
+            }
+            const category = normalizeIndustry(pick("category", "industry", "niche") || "clinic");
+            const city = pick("city", "location");
+            const ratingStr = pick("google rating", "rating", "google_rating");
+            const rating = ratingStr ? Number(ratingStr) : null;
+            const reviews = Number(pick("review count", "reviews", "review_count") || 0);
+            const website = pick("website", "url");
+            const { score, painPoint } = scoreLead({ category, googleRating: rating, reviewCount: reviews, website });
+            const ice = generateIcebreakers({ name, city, category, reviewCount: reviews, googleRating: rating }, origin, settings.brand_name);
+
+            const r = await upsertLead(env.DB, {
+              name,
+              contactPerson: pick("contact person", "owner name", "owner", "contact_person"),
+              category,
+              phone,
+              email: pick("email"),
+              city,
+              source: pick("source") || "Bulk Upload",
+              googleRating: Number.isNaN(rating as number) ? null : rating,
+              reviewCount: Number.isNaN(reviews) ? 0 : reviews,
+              website,
+              score,
+              painPoint,
+              icebreakerWhatsapp: ice.whatsapp,
+              icebreakerEmail: ice.email,
+            });
+            if (r.created) created++;
+            else updated++;
+          }
+          return json({ status: "ok", total: rows.length, created, updated, skipped });
+        }
+
+        const leadDetailMatch = pathname.match(/^\/api\/crm\/leads\/([^/]+)$/);
+        if (leadDetailMatch && method === "GET") {
+          const leadId = leadDetailMatch[1];
+          const lead = await env.DB.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
+          if (!lead) return err("Lead not found", 404);
+          const { results: callLogs } = await env.DB.prepare("SELECT * FROM call_logs WHERE lead_id = ? ORDER BY id DESC").bind(leadId).all();
+          const { results: meetings } = await env.DB.prepare("SELECT * FROM meetings WHERE lead_id = ? ORDER BY scheduled_at DESC").bind(leadId).all();
+          const { results: proposals } = await env.DB.prepare("SELECT * FROM proposals WHERE lead_id = ? ORDER BY created_at DESC").bind(leadId).all();
+          return json({ lead, call_logs: callLogs, meetings, proposals });
+        }
+
+        if (leadDetailMatch && method === "PATCH") {
+          const leadId = leadDetailMatch[1];
+          const body = (await request.json()) as Record<string, unknown>;
+          const existing = await env.DB.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
+          if (!existing) return err("Lead not found", 404);
+
+          const nextStatus = body.status ? String(body.status) : existing.status;
+          if (!(CRM_STAGES as readonly string[]).includes(nextStatus)) return err("Invalid CRM stage", 400);
+          const ts = nowIstIso();
+          const closedTs = nextStatus === "CLOSED_WON" && !existing.closed_at ? ts : existing.closed_at;
+
+          await env.DB.prepare(
+            "UPDATE leads SET status = ?, notes = COALESCE(?, notes), next_followup_at = COALESCE(?, next_followup_at), closed_at = ?, updated_at = ? WHERE lead_id = ?"
+          )
+            .bind(
+              nextStatus,
+              body.notes !== undefined ? String(body.notes) : null,
+              body.next_followup_at !== undefined ? String(body.next_followup_at) : null,
+              closedTs,
+              ts,
+              leadId
+            )
+            .run();
+          const updated = await env.DB.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
+          return json({ status: "ok", lead: updated });
+        }
+
+        if (leadDetailMatch && method === "DELETE") {
+          await env.DB.prepare("DELETE FROM leads WHERE lead_id = ?").bind(leadDetailMatch[1]).run();
+          return json({ status: "deleted" });
+        }
+
+        // Post-Call Disposition, Stage Update & Meeting Card Logger
+        const callLogMatch = pathname.match(/^\/api\/crm\/leads\/([^/]+)\/call-log$/);
+        if (callLogMatch && method === "POST") {
+          const leadId = callLogMatch[1];
+          const body = (await request.json()) as Record<string, unknown>;
+          const lead = await env.DB.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
+          if (!lead) return err("Lead not found", 404);
+
+          const disposition = String(body.disposition || "Connected");
+          const stageAfter = String(body.stage || lead.status);
+          const notes = String(body.notes || "");
+          const nextFollowup = String(body.next_followup_at || "");
+          const ts = nowIstIso();
+
+          await env.DB.prepare(
+            "INSERT INTO call_logs (lead_id, disposition, stage_after, notes, next_followup_at, logged_at) VALUES (?, ?, ?, ?, ?, ?)"
+          )
+            .bind(leadId, disposition, stageAfter, notes, nextFollowup, ts)
+            .run();
+
+          const mergedNotes = notes ? (lead.notes ? `${lead.notes}\n[${ts.slice(0, 16)}] ${disposition}: ${notes}` : `[${ts.slice(0, 16)}] ${disposition}: ${notes}`) : lead.notes;
+          await env.DB.prepare(
+            "UPDATE leads SET status = ?, last_disposition = ?, next_followup_at = ?, notes = ?, last_called_at = ?, updated_at = ? WHERE lead_id = ?"
+          )
+            .bind(stageAfter, disposition, nextFollowup, mergedNotes, ts, ts, leadId)
+            .run();
+
+          let meetingRecord: Record<string, unknown> | null = null;
+          const m = body.meeting as Record<string, unknown> | undefined;
+          if (m && m.scheduled_at) {
+            const settings = await readSettings(env.DB);
+            const meetingId = `mtg_${crypto.randomUUID().slice(0, 8)}`;
+            const title = String(m.title || `${settings.brand_name} AI Audit - ${lead.name}`);
+            const scheduledAt = String(m.scheduled_at);
+            const mode = String(m.meeting_mode || "Google Meet");
+            const agenda = String(m.agenda || notes || `AI Automation Blueprint for ${lead.name}`);
+            const gcalUrl = buildGoogleCalendarUrl({
+              title,
+              scheduledAtIso: scheduledAt,
+              details: `${agenda}\nContact: ${lead.contact_person || lead.name} (${lead.phone})`,
+              location: mode,
+            });
+
+            await env.DB.prepare(
+              "INSERT INTO meetings (meeting_id, lead_id, business_name, contact_person, phone, title, scheduled_at, meeting_mode, agenda, status, gcal_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'SCHEDULED', ?, ?)"
+            )
+              .bind(meetingId, leadId, lead.name, lead.contact_person, lead.phone, title, scheduledAt, mode, agenda, gcalUrl, ts)
+              .run();
+
+            meetingRecord = { meeting_id: meetingId, title, scheduled_at: scheduledAt, meeting_mode: mode, gcal_url: gcalUrl };
+            await dispatchWebhook(env, settings.n8n_meeting_webhook_url, "meeting_scheduled", {
+              event: "meeting_scheduled",
+              ...meetingRecord,
+              business_name: lead.name,
+              phone: lead.phone,
+            });
+          }
+
+          return json({ status: "ok", meeting: meetingRecord });
+        }
+
+        const mtgMatch = pathname.match(/^\/api\/crm\/meetings\/([^/]+)$/);
+        if (mtgMatch && method === "PATCH") {
+          const body = (await request.json()) as Record<string, unknown>;
+          await env.DB.prepare("UPDATE meetings SET status = ? WHERE meeting_id = ?")
+            .bind(String(body.status || "COMPLETED"), mtgMatch[1])
+            .run();
+          return json({ status: "ok" });
+        }
+
+        // Proposal & Quotation Builder (NO Payment Links / NO UPI)
+        if (pathname === "/api/crm/proposals" && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          const settings = await readSettings(env.DB);
+          const leadId = String(body.lead_id || "");
+          const bizName = String(body.business_name || "").trim();
+          if (!bizName) return err("Business name is required for proposal.", 400);
+
+          const category = normalizeIndustry(String(body.category || "clinic"));
+          const blueprint = defaultProposalBlueprint(category, settings.default_setup_fee_inr, settings.default_monthly_retainer_inr);
+          const items = Array.isArray(body.line_items) && body.line_items.length
+            ? (body.line_items as Array<{ title: string; description: string; qty: number; unit_price_inr: number }>)
+            : blueprint.items;
+
+          const subtotal = items.reduce((s, it) => s + Number(it.qty || 1) * Number(it.unit_price_inr || 0), 0);
+          const discount = Math.max(0, Number(body.discount_inr || 0));
+          const taxable = Math.max(0, subtotal - discount);
+          const gstPct = Math.max(0, Number(body.gst_percent || 0));
+          const gstInr = Math.round((taxable * gstPct) / 100);
+          const totalInr = taxable + gstInr;
+
+          const proposalId = `PAV-${slugify(bizName).slice(0, 8).toUpperCase()}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
+          const validDate = new Date(Date.now() + 7 * 86400000 + 330 * 60000).toISOString().slice(0, 10);
+          const ts = nowIstIso();
+
+          await env.DB.prepare(
+            `INSERT INTO proposals (
+              proposal_id, lead_id, business_name, contact_person, category, phone, email, city,
+              title, scope_summary, line_items_json, subtotal_inr, discount_inr, gst_percent, gst_inr, total_inr,
+              timeline, valid_until, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SENT', ?)`
+          )
+            .bind(
+              proposalId,
+              leadId,
+              bizName,
+              String(body.contact_person || "Owner"),
+              category,
+              normalizeIndianPhone(String(body.phone || "")),
+              String(body.email || ""),
+              String(body.city || "India"),
+              String(body.title || `AI Automation Proposal — ${bizName}`),
+              String(body.scope_summary || blueprint.scopeSummary),
+              JSON.stringify(items),
+              subtotal,
+              discount,
+              gstPct,
+              gstInr,
+              totalInr,
+              String(body.timeline || "72 Hours Go-Live"),
+              String(body.valid_until || validDate),
+              ts
+            )
+            .run();
+
+          if (leadId) {
+            await env.DB.prepare("UPDATE leads SET status = 'PROPOSAL_SENT', updated_at = ? WHERE lead_id = ? AND status NOT IN ('CLOSED_WON')")
+              .bind(ts, leadId)
+              .run();
+          }
+
+          const shareUrl = `${origin}/proposal/${proposalId}`;
+          await dispatchWebhook(env, settings.n8n_proposal_webhook_url, "proposal_created", {
+            event: "proposal_created",
+            proposal_id: proposalId,
+            business_name: bizName,
+            total_inr: totalInr,
+            share_url: shareUrl,
+          });
+
+          const createdProp = await env.DB.prepare("SELECT * FROM proposals WHERE proposal_id = ?").bind(proposalId).first();
+          return json({ status: "ok", proposal: createdProp, share_url: shareUrl, brand_name: settings.brand_name });
+        }
+
+        if (pathname === "/api/crm/proposal-blueprint" && method === "GET") {
+          const cat = url.searchParams.get("category") || "clinic";
+          const settings = await readSettings(env.DB);
+          return json(defaultProposalBlueprint(cat, settings.default_setup_fee_inr, settings.default_monthly_retainer_inr));
+        }
+
+        if (pathname === "/api/crm/outreach/run" && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          return json(await runOutreachDrip(env, body.dry_run !== false, origin));
+        }
+
+        if (pathname === "/api/crm/clients/onboard" && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          const settings = await readSettings(env.DB);
+          const leadId = String(body.lead_id || "");
+          let bizName = String(body.business_name || "").trim();
+          let category = String(body.category || "clinic");
+          let city = String(body.city || "India");
+          let contact = String(body.contact_person || "");
+          let phone = normalizeIndianPhone(String(body.phone || ""));
+          let email = String(body.email || "");
+
+          if (leadId) {
+            const lead = await env.DB.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
+            if (!lead) return err("Lead not found", 404);
+            bizName = bizName || lead.name;
+            category = lead.category || category;
+            city = lead.city || city;
+            contact = contact || lead.contact_person;
+            phone = phone || lead.phone;
+            email = email || lead.email;
+            const ts = nowIstIso();
+            await env.DB.prepare("UPDATE leads SET status = 'CLOSED_WON', closed_at = COALESCE(closed_at, ?), updated_at = ? WHERE lead_id = ?")
+              .bind(ts, ts, leadId)
+              .run();
+          }
+          if (!bizName) return err("Provide lead_id or business_name.", 400);
+
+          const slug = slugify(bizName);
+          const normCat = normalizeIndustry(category);
+          const retainer = Number(body.monthly_retainer_inr ?? settings.default_monthly_retainer_inr);
+          const ts = nowIstIso();
+
+          await env.DB.prepare(
+            `INSERT INTO clients (
+              client_slug, client_name, lead_id, category, city, contact_person, phone, email,
+              monthly_retainer_inr, google_sheet_url, whatsapp_phone_id, status, onboarded_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)
+            ON CONFLICT(client_slug) DO UPDATE SET monthly_retainer_inr = excluded.monthly_retainer_inr`
+          )
+            .bind(
+              slug,
+              bizName,
+              leadId,
+              normCat,
+              city,
+              contact,
+              phone,
+              email,
+              retainer,
+              String(body.google_sheet_url || ""),
+              String(body.whatsapp_phone_id || "YOUR_WHATSAPP_PHONE_NUMBER_ID"),
+              ts
+            )
+            .run();
+
+          const existingMetric = await env.DB.prepare("SELECT id FROM client_metrics WHERE client_slug = ? LIMIT 1").bind(slug).first();
+          if (!existingMetric) {
+            await env.DB.prepare(
+              "INSERT INTO client_metrics (client_slug, month_ym, leads_automated, bookings_recovered, hours_saved, revenue_impact_inr, notes, created_at) VALUES (?, ?, 42, 7, 18, 24500, 'Initial 72-hr deployment batch', ?)"
+            )
+              .bind(slug, currentIstYm(), ts)
+              .run();
+          }
+          return json({ status: "ok", client_slug: slug, client_name: bizName, category: normCat });
+        }
+
+        const wfMatch = pathname.match(/^\/api\/crm\/clients\/([^/]+)\/workflow$/);
+        if (wfMatch && method === "GET") {
+          const client = await env.DB.prepare("SELECT * FROM clients WHERE client_slug = ?").bind(wfMatch[1]).first<Record<string, unknown>>();
+          if (!client) return err("Client not found", 404);
+          const wf = buildClientN8nWorkflow({
+            clientName: String(client.client_name),
+            clientSlug: wfMatch[1],
+            category: String(client.category),
+            whatsappPhoneId: String(client.whatsapp_phone_id),
+            statusCallbackUrl: `${origin}/api/webhooks/n8n-status`,
+          });
+          return new Response(JSON.stringify(wf, null, 2), {
+            headers: {
+              "Content-Type": "application/json",
+              "Content-Disposition": `attachment; filename="${wfMatch[1]}_pavitra_ai_n8n.json"`,
+            },
+          });
+        }
+
+        const metMatch = pathname.match(/^\/api\/crm\/clients\/([^/]+)\/metrics$/);
+        if (metMatch && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          await env.DB.prepare(
+            "INSERT INTO client_metrics (client_slug, month_ym, leads_automated, bookings_recovered, hours_saved, revenue_impact_inr, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+          )
+            .bind(
+              metMatch[1],
+              String(body.month_ym || currentIstYm()),
+              Number(body.leads_automated || 0),
+              Number(body.bookings_recovered || 0),
+              Number(body.hours_saved || 0),
+              Number(body.revenue_impact_inr || 0),
+              String(body.notes || ""),
+              nowIstIso()
+            )
+            .run();
+          return json({ status: "ok" });
+        }
+
+        const expMatch = pathname.match(/^\/api\/crm\/export\/(leads|meetings|proposals|clients)$/);
+        if (expMatch && method === "GET") {
+          const table = expMatch[1];
+          const { results } = await env.DB.prepare(`SELECT * FROM ${table}`).all<Record<string, unknown>>();
+          const csv = rowsToCsv(results);
+          return new Response(csv, {
+            headers: {
+              "Content-Type": "text/csv; charset=utf-8",
+              "Content-Disposition": `attachment; filename="pavitra_ai_${table}_${todayIstYmd()}.csv"`,
+            },
+          });
+        }
+
+        if (pathname === "/api/crm/settings" && method === "GET") {
+          return json(await readSettings(env.DB));
+        }
+
+        if (pathname === "/api/crm/settings" && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          await env.DB.prepare(
+            `UPDATE agency_settings SET
+              brand_name = ?, tagline = ?, admin_phone = ?, admin_email = ?,
+              default_setup_fee_inr = ?, default_monthly_retainer_inr = ?, cal_booking_url = ?,
+              n8n_inbound_webhook_url = ?, n8n_outreach_webhook_url = ?, n8n_meeting_webhook_url = ?,
+              n8n_proposal_webhook_url = ?, n8n_digest_webhook_url = ?, google_sheet_sync_url = ?, updated_at = ?
+            WHERE id = 1`
+          )
+            .bind(
+              String(body.brand_name || "PavitraAI"),
+              String(body.tagline || "Your Business, On Autopilot"),
+              String(body.admin_phone || "+919800000000"),
+              String(body.admin_email || "admin@pavitraai.in"),
+              Number(body.default_setup_fee_inr ?? 9500),
+              Number(body.default_monthly_retainer_inr ?? 4999),
+              String(body.cal_booking_url || ""),
+              String(body.n8n_inbound_webhook_url || ""),
+              String(body.n8n_outreach_webhook_url || ""),
+              String(body.n8n_meeting_webhook_url || ""),
+              String(body.n8n_proposal_webhook_url || ""),
+              String(body.n8n_digest_webhook_url || ""),
+              String(body.google_sheet_sync_url || ""),
+              nowIstIso()
+            )
+            .run();
+          return json({ status: "saved" });
+        }
+
+        return err("CRM endpoint not found", 404);
+      }
+
+      if (pathname.startsWith("/api/")) {
+        return err("API route not found", 404);
+      }
+
+      return env.ASSETS.fetch(request);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      console.error(JSON.stringify({ message: "pavitra-ai error", pathname, error: msg }));
+      return err(msg, 500);
+    }
+  },
+
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    console.log(JSON.stringify({ message: "pavitra-ai cron", cron: controller.cron }));
+    const task = (async () => {
+      if (controller.cron === "30 4 * * *") {
+        const settings = await readSettings(env.DB);
+        await runOutreachDrip(env, !settings.n8n_outreach_webhook_url, "https://pavitra-ai.appointment01community.workers.dev");
+      } else if (controller.cron === "30 14 * * *") {
+        await buildDigest(env, true);
+      } else if (controller.cron === "30 3 1 * *") {
+        const settings = await readSettings(env.DB);
+        if (settings.n8n_digest_webhook_url) {
+          await dispatchWebhook(env, settings.n8n_digest_webhook_url, "monthly_roi_cron", {
+            event: "monthly_roi_cron",
+            month: currentIstYm(),
+          });
+        }
+      }
+    })();
+    ctx.waitUntil(task);
+  },
+} satisfies ExportedHandler<Env>;
