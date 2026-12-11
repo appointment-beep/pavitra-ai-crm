@@ -152,49 +152,120 @@ export function defaultProposalBlueprint(
   retainerInr: number
 ): {
   scopeSummary: string;
+  problemStatement: string;
+  expectedRoi: string;
+  deliverables: string[];
+  roadmap: Array<{ phase: string; title: string; detail: string }>;
+  termsText: string;
   items: Array<{ title: string; description: string; qty: number; unit_price_inr: number }>;
 } {
   const ind = normalizeIndustry(category);
-  const scopes: Record<IndustrySlug, { scope: string; coreTitle: string; coreDesc: string }> = {
+  const scopes: Record<
+    IndustrySlug,
+    { scope: string; problem: string; roi: string; coreTitle: string; coreDesc: string; deliverables: string[] }
+  > = {
     clinic: {
       scope: "End-to-end WhatsApp Appointment Confirmation, 24h/2h No-Show Prevention, 6-Month Patient Recall & Automated Google Review Booster.",
+      problem: "Busy reception teams lose 15-22% of daily chair capacity to last-minute no-shows, unconfirmed bookings, and forgotten 6-month scaling/follow-up recalls.",
+      roi: "50-65% reduction in appointment no-shows + 15-25 new 5-star Google Reviews within 45 days.",
       coreTitle: "Clinic AI WhatsApp & Review Workflow Setup",
       coreDesc: "Appointment reminders, smart rescheduling & 5-star review routing",
+      deliverables: [
+        "24/7 AI WhatsApp Enquiry & Appointment Booking Concierge (English + Hinglish)",
+        "Automated 24-Hour & 2-Hour Patient Confirmation + 1-Tap Rescheduling",
+        "6-Month Preventive Scaling / Ortho / Post-Treatment Follow-Up Drip",
+        "Smart Google Review Filter (happy patients routed to Google Maps; feedback captured privately)",
+        "Live Google Calendar + Google Sheets + PavitraAI CRM Sync",
+      ],
     },
     gym: {
       scope: "Automated Membership Renewal Reminders (7d/2d/expiry), Walk-In Trial Drip Sequence & 14-Day Absentee Win-Back Automation.",
+      problem: "Trainers focus on the floor while 12-18% of monthly renewals and walk-in trial prospects drop off due to delayed or forgotten WhatsApp follow-ups.",
+      roi: "10-20 recovered renewals per month + 30+ staff hours saved from manual fee chasing.",
       coreTitle: "Gym Renewal & Trial Follow-Up AI Engine",
       coreDesc: "Automated member retention, trial follow-ups & reactivation bots",
+      deliverables: [
+        "Instant Walk-In & Meta Ad Lead Reply Bot (< 15 seconds WhatsApp response)",
+        "Automated Day 1, Day 3 & Day 7 Trial-to-Paid Conversion Drip",
+        "7-Day, 2-Day & Expiry Date Membership Renewal Reminder Flows",
+        "14-Day Absentee Member Check-In & Win-Back Campaign Engine",
+        "Google Sheets Member Tracker + Monthly Performance Scorecard",
+      ],
     },
     restaurant: {
       scope: "24/7 WhatsApp Table Reservation Concierge, Menu/Catering Enquiry Bot, Post-Dining Feedback Filter & Repeat Offer Broadcasts.",
+      problem: "Peak dinner & weekend rush causes missed reservation calls, slow catering replies, and zero systematic capture of happy diners onto Google Reviews.",
+      roi: "Zero missed table/catering enquiries + 3x higher repeat weekend dining visits.",
       coreTitle: "Restaurant AI Table & Repeat Diner Bot",
       coreDesc: "Instant reservation replies, catering capture & Google review automation",
+      deliverables: [
+        "24/7 WhatsApp Table Reservation & Group/Catering Quote Assistant",
+        "Automated Booking Confirmation + 2-Hour Dining Reminder",
+        "Post-Visit Feedback Capture & 5-Star Google Maps Review Booster",
+        "VIP Birthday/Anniversary & Weekday Offer Reactivation Flows",
+        "Google Sheets Guest Database + Live CRM Dashboard Sync",
+      ],
     },
     ca: {
       scope: "Automated Monthly GST/ITR Document Checklist Chaser on WhatsApp, Client Onboarding Portal & Deadline Alert Workflows.",
+      problem: "CA staff spend 35-50 hours every month manually calling and WhatsApping clients for GSTR-1/3B bills, bank statements, and ITR proofs.",
+      roi: "40+ partner/staff hours saved monthly + 100% on-time filing compliance tracking.",
       coreTitle: "CA Firm Document Chaser & Compliance Bot",
       coreDesc: "Automated WhatsApp document reminders & Google Drive/Sheet tracking",
+      deliverables: [
+        "Scheduled Monthly GST (GSTR-1 / 3B) & TDS WhatsApp Document Chaser",
+        "Client-Wise Pending Checklist Tracker Synced to Google Sheets",
+        "Automated Deadline Escalation Alerts for Non-Responsive Clients",
+        "New Retainer Client Onboarding & KYC Collection Workflow",
+        "Partner Daily Summary Digest + Audit-Ready Activity Logs",
+      ],
     },
     lawyer: {
       scope: "24/7 AI Legal Intake Assistant on WhatsApp, Case Type Qualification, Google Calendar Consultation Booking & Automated Case Status Updates.",
+      problem: "Advocates waste billable hours filtering unqualified calls while serious high-value legal consultations slip during court appearances.",
+      roi: "100% pre-qualified consultation calls + zero double-booked court/client calendars.",
       coreTitle: "Law Firm AI Client Intake & Booking Agent",
       coreDesc: "Lead qualification, consultation scheduling & pre-call brief generation",
+      deliverables: [
+        "24/7 AI Legal Intake Bot (captures matter type, city, urgency & documents)",
+        "Automated Lead Scoring & Instant Pre-Call Case Brief Summary",
+        "Direct Google Calendar Consultation Booking + Reminder Sequence",
+        "Automated Client Case Milestone & Hearing Date Notifications",
+        "Private CRM Pipeline & Secure Google Sheets Matter Log",
+      ],
     },
     other: {
       scope: "Custom AI WhatsApp Lead Qualifier, 60-Second Auto-Responder, Google Calendar Sync & Automated Day 1/3/7 Follow-Up Pipeline.",
+      problem: "Slow response times and inconsistent manual follow-ups cause high-intent leads to go cold before your team even speaks to them.",
+      roi: "Under 15-second lead response + 2x higher demo/consultation booking rate.",
       coreTitle: "Custom AI Automation Architecture Setup",
       coreDesc: "End-to-end WhatsApp AI agent, CRM sync & automated follow-up flows",
+      deliverables: [
+        "Custom AI WhatsApp & Web Enquiry Auto-Responder (< 15 sec reply)",
+        "Automated Lead Scoring (1-10) & Pain-Point Tagging",
+        "Day 1 / Day 3 / Day 7 Multi-Touch Follow-Up Drip Sequencer",
+        "Google Calendar Meeting Sync & Automated Reminders",
+        "Real-Time CRM Pipeline + Monthly ROI Scorecard",
+      ],
     },
   };
 
   const cfg = scopes[ind];
   return {
     scopeSummary: cfg.scope,
+    problemStatement: cfg.problem,
+    expectedRoi: cfg.roi,
+    deliverables: cfg.deliverables,
+    roadmap: [
+      { phase: "Day 1", title: "Discovery & Architecture", detail: "Finalize WhatsApp templates, brand tone (Hinglish/English), and connect Google Calendar/Sheets." },
+      { phase: "Day 2", title: "AI & Workflow Build", detail: "Deploy custom n8n workflows, CRM lead scoring, reminder sequences, and failure alerts." },
+      { phase: "Day 3", title: "QA Testing & Go-Live", detail: "Run live end-to-end simulation with your team, verify message delivery, and switch live." },
+    ],
+    termsText: "72-Hour Remote Go-Live SLA • 14 Days Post-Launch Prompt & Flow Tuning Included • 100% Client Ownership of Data & Templates • Cancel Retainer Anytime with 15 Days Notice.",
     items: [
       { title: cfg.coreTitle, description: cfg.coreDesc, qty: 1, unit_price_inr: setupFeeInr },
-      { title: "CRM & Google Calendar / Sheets Sync", description: "Real-time lead tracking, call dispositions & automated reports", qty: 1, unit_price_inr: 0 },
-      { title: "Monthly Managed AI Hosting & Optimization", description: "24/7 uptime monitoring, prompt tuning & monthly ROI report", qty: 1, unit_price_inr: retainerInr },
+      { title: "CRM, Google Calendar & Sheets Integration", description: "Real-time lead tracking, call dispositions, meeting cards & CSV sync", qty: 1, unit_price_inr: 0 },
+      { title: "Monthly Managed AI Hosting & Optimization", description: "24/7 uptime monitoring, error alerts, prompt tuning & ROI report", qty: 1, unit_price_inr: retainerInr },
     ],
   };
 }

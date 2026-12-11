@@ -8,8 +8,6 @@
   <style>
     :root {
       --cherry-deep: #18040a;
-      --cherry-mid: #2f0915;
-      --cherry-glass: rgba(54, 11, 25, 0.54);
       --lavender: #c4b5fd;
       --pista: #a7f3d0;
       --glacier: #bae6fd;
@@ -17,37 +15,37 @@
     body {
       background-color: var(--cherry-deep);
       background-image:
-        radial-gradient(circle at 12% 10%, rgba(196, 181, 253, 0.20), transparent 38%),
-        radial-gradient(circle at 86% 14%, rgba(186, 230, 253, 0.16), transparent 36%),
-        radial-gradient(circle at 50% 82%, rgba(167, 243, 208, 0.12), transparent 44%),
-        linear-gradient(155deg, #18040a 0%, #2a0712 48%, #150409 100%);
+        radial-gradient(circle at 12% 10%, rgba(196, 181, 253, 0.22), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(186, 230, 253, 0.18), transparent 36%),
+        radial-gradient(circle at 50% 80%, rgba(167, 243, 208, 0.14), transparent 44%),
+        linear-gradient(155deg, #18040a 0%, #2d0814 50%, #140308 100%);
       background-attachment: fixed;
     }
     .glass {
-      background: linear-gradient(135deg, rgba(64, 14, 30, 0.62), rgba(28, 6, 13, 0.68));
+      background: linear-gradient(135deg, rgba(66, 15, 32, 0.64), rgba(26, 5, 12, 0.72));
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
       border: 1px solid rgba(196, 181, 253, 0.22);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .glass-hover {
-      transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
     .glass-hover:hover {
       transform: translateY(-4px);
-      border-color: rgba(167, 243, 208, 0.48);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 28px rgba(196, 181, 253, 0.14);
+      border-color: rgba(167, 243, 208, 0.5);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 28px rgba(196, 181, 253, 0.16);
     }
     .spotlight {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 181, 253, 0.10), transparent 70%);
+      background: radial-gradient(540px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 181, 253, 0.11), transparent 70%);
     }
     @keyframes floatSlow {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-8px); }
+      50% { transform: translateY(-7px); }
     }
     .float-slow { animation: floatSlow 6s ease-in-out infinite; }
   </style>
@@ -56,41 +54,43 @@
   <div class="spotlight" id="spotlight"></div>
 
   <!-- Navbar -->
-  <header class="sticky top-0 z-40 border-b border-purple-200/15 bg-[#1a050b]/75 backdrop-blur-xl">
+  <header class="sticky top-0 z-40 border-b border-purple-200/15 bg-[#1a050b]/80 backdrop-blur-xl">
     <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
       <a href="/" class="flex items-center gap-3">
         <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#1a050b] shadow-lg shadow-purple-400/20">P</div>
         <div>
-          <span id="brandTitle" class="text-base font-extrabold tracking-tight text-white">PavitraAI</span>
+          <span class="text-base font-extrabold tracking-tight text-white">PavitraAI</span>
           <span class="ml-1.5 hidden rounded-full border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 px-2 py-0.5 text-[10px] font-semibold text-[#a7f3d0] sm:inline-block">AUTOPILOT SYSTEMS</span>
         </div>
       </a>
 
-      <nav class="hidden items-center gap-6 text-xs font-medium text-purple-100/80 md:flex">
+      <nav class="hidden items-center gap-5 text-xs font-medium text-purple-100/80 md:flex">
         <a href="#services" class="hover:text-[#a7f3d0] transition">Capabilities</a>
         <a href="#industries" class="hover:text-[#bae6fd] transition">Industries</a>
-        <a href="#calculator" class="hover:text-[#c4b5fd] transition">ROI Calculator</a>
-        <a href="#process" class="hover:text-[#a7f3d0] transition">Process</a>
+        <a href="#compare" class="hover:text-[#c4b5fd] transition">Before vs After</a>
+        <a href="#calculator" class="hover:text-[#a7f3d0] transition">ROI Calculator</a>
+        <a href="#plans" class="hover:text-[#bae6fd] transition">Plans</a>
+        <a href="#faq" class="hover:text-[#c4b5fd] transition">FAQ</a>
       </nav>
 
       <div class="flex items-center gap-2.5">
         <button onclick="openAuditModal()" class="hidden rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-3.5 py-2 text-xs font-semibold text-[#a7f3d0] hover:bg-[#a7f3d0]/20 sm:inline-flex">
           Book Free Audit
         </button>
-        <button id="adminLoginNavBtn" onclick="handleAdminNavClick()" class="rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] px-4 py-2 text-xs font-extrabold text-[#18040a] shadow-lg shadow-purple-500/20 hover:opacity-95">
+        <button id="adminLoginNavBtn" onclick="handleAdminNavClick()" class="rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] px-4 py-2 text-xs font-extrabold text-[#18040a] shadow-lg hover:opacity-95">
           Admin Login
         </button>
       </div>
     </div>
   </header>
 
-  <main class="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-16">
+  <main class="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
     <!-- Hero Section -->
     <section class="grid items-center gap-10 lg:grid-cols-12">
       <div class="lg:col-span-7 space-y-6">
         <div class="inline-flex items-center gap-2 rounded-full border border-[#c4b5fd]/30 bg-[#3a0c1b]/70 px-3.5 py-1.5 text-xs font-medium text-[#c4b5fd] backdrop-blur">
           <span class="h-2 w-2 rounded-full bg-[#a7f3d0] animate-pulse"></span>
-          AI Agents • WhatsApp Workflows • Zero Manual Chasing
+          AI Agents • WhatsApp Cloud API • n8n Workflows • CRM Autopilot
         </div>
 
         <h1 class="text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-6xl">
@@ -99,100 +99,132 @@
         </h1>
 
         <p class="max-w-xl text-sm leading-relaxed text-purple-100/80 sm:text-lg">
-          <strong class="text-white">PavitraAI</strong> builds custom AI WhatsApp agents, instant lead-scoring CRMs, automated appointment reminders, and document workflows for <span class="text-[#a7f3d0]">Clinics, Gyms, Restaurants, CAs &amp; Lawyers</span> — deployed in 72 hours.
+          <strong class="text-white">PavitraAI</strong> engineers custom AI WhatsApp concierges, instant lead-scoring CRMs, automated appointment reminders, and document workflows for <span class="text-[#a7f3d0] font-semibold">Clinics, Gyms, Restaurants, CAs, Lawyers</span> &amp; growing local brands — deployed remotely in 72 hours.
         </p>
 
         <div class="flex flex-col gap-3 sm:flex-row">
-          <button onclick="openAuditModal()" class="rounded-2xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] px-7 py-3.5 text-sm font-extrabold text-[#18040a] shadow-xl shadow-emerald-400/15 hover:opacity-95">
+          <button onclick="openAuditModal()" class="rounded-2xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] px-7 py-3.5 text-sm font-extrabold text-[#18040a] shadow-xl hover:opacity-95">
             Book Free AI Automation Audit &rarr;
           </button>
-          <a href="#calculator" class="glass rounded-2xl px-7 py-3.5 text-center text-sm font-semibold text-white hover:border-[#bae6fd]/60">
-            Calculate Saved Hours &amp; ROI
+          <a href="#industries" class="glass rounded-2xl px-7 py-3.5 text-center text-sm font-semibold text-white hover:border-[#bae6fd]/60">
+            Explore Industry Playbooks
           </a>
         </div>
 
-        <div class="grid grid-cols-3 gap-3 pt-2 sm:max-w-lg">
+        <div class="grid grid-cols-3 gap-3 pt-1 sm:max-w-lg">
           <div class="glass rounded-2xl p-3 text-center">
-            <div class="text-lg font-extrabold text-[#a7f3d0]">&lt; 15 sec</div>
+            <div class="text-lg font-extrabold text-[#a7f3d0]">&lt; 12 sec</div>
             <div class="text-[11px] text-purple-100/70">WhatsApp Reply</div>
           </div>
           <div class="glass rounded-2xl p-3 text-center">
             <div class="text-lg font-extrabold text-[#bae6fd]">72 Hours</div>
-            <div class="text-[11px] text-purple-100/70">Remote Go-Live</div>
+            <div class="text-[11px] text-purple-100/70">Zero-Visit Launch</div>
           </div>
           <div class="glass rounded-2xl p-3 text-center">
-            <div class="text-lg font-extrabold text-[#c4b5fd]">24 / 7</div>
-            <div class="text-[11px] text-purple-100/70">Auto Follow-Ups</div>
+            <div class="text-lg font-extrabold text-[#c4b5fd]">35–60h</div>
+            <div class="text-[11px] text-purple-100/70">Saved Monthly</div>
           </div>
         </div>
       </div>
 
-      <!-- Interactive Live Workflow Glass Simulator (Neuraxine Inspired) -->
+      <!-- Interactive Live Workflow Glass Simulator -->
       <div class="lg:col-span-5 float-slow">
         <div class="glass rounded-3xl p-5 sm:p-6">
           <div class="flex items-center justify-between border-b border-purple-200/15 pb-3.5">
             <div class="flex items-center gap-2">
-              <span class="h-2.5 w-2.5 rounded-full bg-[#a7f3d0]"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-[#a7f3d0] animate-ping"></span>
               <span class="text-xs font-bold tracking-wide text-white">LIVE AI WORKFLOW ENGINE</span>
             </div>
-            <span class="rounded-full bg-[#bae6fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#bae6fd]">REALTIME SIMULATOR</span>
+            <button onclick="replaySimulator()" class="rounded-full bg-[#bae6fd]/15 px-2.5 py-1 text-[10px] font-bold text-[#bae6fd] hover:bg-[#bae6fd]/25">
+              ▶ Replay Live Flow
+            </button>
           </div>
 
-          <!-- Industry Simulator Switcher -->
           <div class="mt-4 flex flex-wrap gap-1.5" id="simTabs"></div>
-
-          <!-- Dynamic Live Steps -->
           <div id="simFeed" class="mt-4 space-y-2.5"></div>
 
           <div class="mt-4 flex items-center justify-between rounded-2xl border border-[#a7f3d0]/25 bg-[#120307]/60 px-4 py-3 text-xs">
-            <span class="text-purple-100/75">Outcome: <strong id="simOutcome" class="text-[#a7f3d0]">Zero Missed Bookings</strong></span>
-            <button onclick="openAuditModal()" class="font-bold text-[#bae6fd] hover:underline">Deploy This &rarr;</button>
+            <span class="text-purple-100/75">Impact: <strong id="simOutcome" class="text-[#a7f3d0]">No-Shows Cut by 62%</strong></span>
+            <button onclick="openAuditModal()" class="font-bold text-[#bae6fd] hover:underline">Build This &rarr;</button>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- Connected Stack Strip -->
+    <section class="mt-14 glass rounded-2xl px-5 py-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <span class="font-bold uppercase tracking-wider text-[#c4b5fd]">Powered &amp; Connected With:</span>
+        <div class="flex flex-wrap gap-2">
+          <span class="rounded-full border border-[#a7f3d0]/25 bg-[#a7f3d0]/10 px-3 py-1 font-semibold text-[#a7f3d0]">Meta WhatsApp Cloud API</span>
+          <span class="rounded-full border border-[#bae6fd]/25 bg-[#bae6fd]/10 px-3 py-1 font-semibold text-[#bae6fd]">n8n Workflow Engine</span>
+          <span class="rounded-full border border-[#c4b5fd]/25 bg-[#c4b5fd]/10 px-3 py-1 font-semibold text-[#c4b5fd]">Google Calendar</span>
+          <span class="rounded-full border border-[#a7f3d0]/25 bg-[#a7f3d0]/10 px-3 py-1 font-semibold text-[#a7f3d0]">Google Sheets</span>
+          <span class="rounded-full border border-[#bae6fd]/25 bg-[#bae6fd]/10 px-3 py-1 font-semibold text-[#bae6fd]">Gemini / OpenAI Agents</span>
+          <span class="rounded-full border border-[#c4b5fd]/25 bg-[#c4b5fd]/10 px-3 py-1 font-semibold text-[#c4b5fd]">Cloudflare Edge CRM</span>
+        </div>
+      </div>
+    </section>
+
     <!-- Core Capabilities -->
-    <section id="services" class="mt-20 space-y-6">
+    <section id="services" class="mt-16 space-y-6">
       <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
           <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Core Architecture</span>
           <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Everything Needed to Put Operations on Autopilot</h2>
         </div>
-        <p class="text-xs text-purple-100/70 sm:text-sm">Custom n8n + AI + WhatsApp + Calendar systems tailored to your business.</p>
+        <p class="text-xs text-purple-100/70 sm:text-sm">Zero extra staff training. Zero complex apps for your customers.</p>
       </div>
 
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="glass glass-hover rounded-3xl p-5 space-y-3">
           <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#a7f3d0]/15 text-lg text-[#a7f3d0]">💬</div>
           <h3 class="text-base font-bold text-white">WhatsApp AI Concierge</h3>
-          <p class="text-xs leading-relaxed text-purple-100/75">Replies in English &amp; Hinglish in under 15 seconds, answers FAQs, qualifies leads, and hands off hot buyers.</p>
+          <p class="text-xs leading-relaxed text-purple-100/75">Instant English &amp; Hinglish replies 24/7. Captures requirements, answers FAQs, and qualifies hot buyers automatically.</p>
         </div>
         <div class="glass glass-hover rounded-3xl p-5 space-y-3">
           <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#bae6fd]/15 text-lg text-[#bae6fd]">📅</div>
           <h3 class="text-base font-bold text-white">Smart Calendar &amp; Reminders</h3>
-          <p class="text-xs leading-relaxed text-purple-100/75">Auto-books Google Calendar slots and triggers 24h / 2h no-show reminders with 1-tap reschedule.</p>
+          <p class="text-xs leading-relaxed text-purple-100/75">Books Google Calendar slots automatically and sends 24h &amp; 2h WhatsApp reminders to slash no-shows by 60%.</p>
         </div>
         <div class="glass glass-hover rounded-3xl p-5 space-y-3">
           <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#c4b5fd]/15 text-lg text-[#c4b5fd]">⚡</div>
           <h3 class="text-base font-bold text-white">CRM &amp; Drip Sequencer</h3>
-          <p class="text-xs leading-relaxed text-purple-100/75">Scores incoming enquiries 1–10, logs call dispositions, and executes Day 1/3/7 follow-ups automatically.</p>
+          <p class="text-xs leading-relaxed text-purple-100/75">Scores every lead 1–10, tracks call dispositions, schedules meeting cards, and runs Day 1/3/7 follow-ups automatically.</p>
         </div>
         <div class="glass glass-hover rounded-3xl p-5 space-y-3">
           <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#a7f3d0]/15 text-lg text-[#a7f3d0]">⭐</div>
           <h3 class="text-base font-bold text-white">Reviews &amp; Document Bots</h3>
-          <p class="text-xs leading-relaxed text-purple-100/75">Collects 5-star Google reviews post-visit and chases GST/ITR documents or renewals with zero staff effort.</p>
+          <p class="text-xs leading-relaxed text-purple-100/75">Filters post-visit feedback to grow 5-star Google reviews and chases GST/ITR documents or renewals automatically.</p>
         </div>
       </div>
     </section>
 
-    <!-- Target Industries -->
+    <!-- Target Industries + Interactive Playbook Viewer -->
     <section id="industries" class="mt-20 space-y-6">
       <div>
-        <span class="text-xs font-bold uppercase tracking-widest text-[#bae6fd]">Who We Automate</span>
-        <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Purpose-Built Playbooks Across High-Touch Industries</h2>
+        <span class="text-xs font-bold uppercase tracking-widest text-[#bae6fd]">Interactive Industry Playbooks</span>
+        <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Click Your Industry to Inspect Exact Workflows</h2>
       </div>
       <div id="industryGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+      <!-- Dynamic Selected Industry Playbook Drawer -->
+      <div id="playbookDetail" class="glass rounded-3xl p-6 sm:p-8 border border-[#a7f3d0]/30"></div>
+    </section>
+
+    <!-- Before vs After Interactive Toggle -->
+    <section id="compare" class="mt-20 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Operational Transformation</span>
+          <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Manual Chaos vs. PavitraAI Autopilot</h2>
+        </div>
+        <div class="inline-flex rounded-xl border border-purple-200/20 bg-black/30 p-1 text-xs">
+          <button id="cmpBeforeBtn" onclick="setCompareMode('before')" class="rounded-lg px-4 py-1.5 font-bold text-rose-200">Manual (Before)</button>
+          <button id="cmpAfterBtn" onclick="setCompareMode('after')" class="rounded-lg bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-4 py-1.5 font-extrabold text-[#18040a]">PavitraAI (After)</button>
+        </div>
+      </div>
+      <div id="compareGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
     </section>
 
     <!-- Interactive ROI & Time-Saved Calculator -->
@@ -200,9 +232,9 @@
       <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
         <div>
           <span class="text-xs font-bold uppercase tracking-widest text-[#a7f3d0]">Interactive Estimator</span>
-          <h2 class="mt-1 text-2xl font-extrabold text-white">How Much Time &amp; Revenue Are Manual Follow-Ups Costing You?</h2>
+          <h2 class="mt-1 text-2xl font-extrabold text-white">Calculate Monthly Leakage &amp; Staff Hours Saved</h2>
         </div>
-        <select id="calcIndustry" onchange="updateCalcDefaults()" class="rounded-xl border border-purple-200/25 bg-[#18040a]/80 px-3.5 py-2 text-xs font-semibold text-white">
+        <select id="calcIndustry" onchange="updateCalcDefaults()" class="rounded-xl border border-purple-200/25 bg-[#18040a]/85 px-3.5 py-2 text-xs font-semibold text-white">
           <option value="clinic">Clinic / Healthcare</option>
           <option value="gym">Gym &amp; Fitness Studio</option>
           <option value="restaurant">Restaurant &amp; Café</option>
@@ -253,8 +285,61 @@
             <p id="outRecover" class="mt-1 text-3xl font-black text-[#a7f3d0]">₹48,600 / mo</p>
           </div>
           <button onclick="openAuditModal()" class="mt-5 w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-3 text-sm font-extrabold text-[#18040a] hover:opacity-95">
-            Get My Custom Automation Blueprint &rarr;
+            Get My Custom Automation Proposal &rarr;
           </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Service Tiers (No payment links / UPI) -->
+    <section id="plans" class="mt-20 space-y-6">
+      <div class="text-center">
+        <span class="text-xs font-bold uppercase tracking-widest text-[#bae6fd]">Engagement Models</span>
+        <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Simple, Transparent Automation Packages</h2>
+        <p class="mt-1 text-xs text-purple-100/70 sm:text-sm">Receive an itemized proposal &amp; quotation after your free 15-minute workflow audit.</p>
+      </div>
+      <div class="grid gap-5 md:grid-cols-3">
+        <div class="glass rounded-3xl p-6 flex flex-col justify-between space-y-5">
+          <div>
+            <span class="rounded-full bg-[#bae6fd]/15 px-3 py-1 text-[10px] font-bold text-[#bae6fd]">STARTER FLOW</span>
+            <h3 class="mt-3 text-xl font-extrabold text-white">Single-Workflow Pilot</h3>
+            <p class="mt-1 text-xs text-purple-100/75">Ideal for automating your #1 bottleneck (No-shows, Renewals, or Google Reviews) in 72 hours.</p>
+            <ul class="mt-4 space-y-2 text-xs text-slate-200">
+              <li>✓ 1 Core WhatsApp AI Workflow</li>
+              <li>✓ Google Calendar / Sheets Sync</li>
+              <li>✓ Automated Reminder Sequences</li>
+            </ul>
+          </div>
+          <button onclick="openAuditModal()" class="w-full rounded-xl border border-[#bae6fd]/40 py-2.5 text-xs font-bold text-[#bae6fd] hover:bg-[#bae6fd]/10">Request Quotation</button>
+        </div>
+
+        <div class="glass rounded-3xl p-6 border-2 border-[#a7f3d0]/50 flex flex-col justify-between space-y-5 shadow-2xl">
+          <div>
+            <span class="rounded-full bg-[#a7f3d0]/20 px-3 py-1 text-[10px] font-bold text-[#a7f3d0]">MOST POPULAR • FULL AUTOPILOT</span>
+            <h3 class="mt-3 text-xl font-extrabold text-white">Growth AI Suite</h3>
+            <p class="mt-1 text-xs text-purple-100/75">Complete multi-workflow AI concierge, CRM pipeline, follow-ups, and review booster.</p>
+            <ul class="mt-4 space-y-2 text-xs text-slate-200">
+              <li>✓ 3–5 Connected AI &amp; n8n Workflows</li>
+              <li>✓ 24/7 Hinglish + English AI Concierge</li>
+              <li>✓ Google Calendar + CRM + Sheets Sync</li>
+              <li>✓ Monthly ROI Scorecard &amp; Monitoring</li>
+            </ul>
+          </div>
+          <button onclick="openAuditModal()" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] py-2.5 text-xs font-extrabold text-[#18040a]">Book Free Audit &amp; Quote</button>
+        </div>
+
+        <div class="glass rounded-3xl p-6 flex flex-col justify-between space-y-5">
+          <div>
+            <span class="rounded-full bg-[#c4b5fd]/15 px-3 py-1 text-[10px] font-bold text-[#c4b5fd]">MULTI-BRANCH</span>
+            <h3 class="mt-3 text-xl font-extrabold text-white">Custom Enterprise</h3>
+            <p class="mt-1 text-xs text-purple-100/75">Multi-location clinics, gym chains, CA/Law partnerships with custom APIs &amp; voice agents.</p>
+            <ul class="mt-4 space-y-2 text-xs text-slate-200">
+              <li>✓ Unlimited Branch Workflows</li>
+              <li>✓ Custom API &amp; Legacy ERP Sync</li>
+              <li>✓ Dedicated SLA &amp; Priority Tuning</li>
+            </ul>
+          </div>
+          <button onclick="openAuditModal()" class="w-full rounded-xl border border-[#c4b5fd]/40 py-2.5 text-xs font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/10">Discuss Custom Scope</button>
         </div>
       </div>
     </section>
@@ -266,32 +351,25 @@
         <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">How PavitraAI Launches Your System in 72 Hours</h2>
       </div>
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="glass rounded-3xl p-5">
-          <span class="text-xs font-black text-[#c4b5fd]">01 / FREE AUDIT</span>
-          <h3 class="mt-2 text-base font-bold text-white">Bottleneck Mapping</h3>
-          <p class="mt-1 text-xs text-purple-100/75">15-minute call to map where leads, appointments, or documents are slipping.</p>
-        </div>
-        <div class="glass rounded-3xl p-5">
-          <span class="text-xs font-black text-[#bae6fd]">02 / BLUEPRINT</span>
-          <h3 class="mt-2 text-base font-bold text-white">Custom Architecture</h3>
-          <p class="mt-1 text-xs text-purple-100/75">We share a concise proposal &amp; itemized quotation tailored to your exact tools.</p>
-        </div>
-        <div class="glass rounded-3xl p-5">
-          <span class="text-xs font-black text-[#a7f3d0]">03 / BUILD &amp; SYNC</span>
-          <h3 class="mt-2 text-base font-bold text-white">Connect Everything</h3>
-          <p class="mt-1 text-xs text-purple-100/75">WhatsApp AI, CRM pipeline, Google Calendar &amp; Sheets connected seamlessly.</p>
-        </div>
-        <div class="glass rounded-3xl p-5">
-          <span class="text-xs font-black text-[#c4b5fd]">04 / AUTOPILOT</span>
-          <h3 class="mt-2 text-base font-bold text-white">Launch &amp; Monitor</h3>
-          <p class="mt-1 text-xs text-purple-100/75">Live error alerts, daily digests &amp; monthly ROI scorecards run automatically.</p>
-        </div>
+        <div class="glass rounded-3xl p-5"><span class="text-xs font-black text-[#c4b5fd]">01 / FREE AUDIT</span><h3 class="mt-2 text-base font-bold text-white">Bottleneck Mapping</h3><p class="mt-1 text-xs text-purple-100/75">15-min remote call to map where leads, appointments, or documents are slipping.</p></div>
+        <div class="glass rounded-3xl p-5"><span class="text-xs font-black text-[#bae6fd]">02 / PROPOSAL</span><h3 class="mt-2 text-base font-bold text-white">Clear Quotation</h3><p class="mt-1 text-xs text-purple-100/75">Receive an itemized scope, 3-day roadmap, and transparent INR quotation.</p></div>
+        <div class="glass rounded-3xl p-5"><span class="text-xs font-black text-[#a7f3d0]">03 / BUILD &amp; SYNC</span><h3 class="mt-2 text-base font-bold text-white">Connect Everything</h3><p class="mt-1 text-xs text-purple-100/75">WhatsApp AI, CRM pipeline, Google Calendar &amp; Sheets connected seamlessly.</p></div>
+        <div class="glass rounded-3xl p-5"><span class="text-xs font-black text-[#c4b5fd]">04 / AUTOPILOT</span><h3 class="mt-2 text-base font-bold text-white">Launch &amp; Monitor</h3><p class="mt-1 text-xs text-purple-100/75">Error alerts, daily digests &amp; monthly ROI scorecards run automatically.</p></div>
       </div>
+    </section>
+
+    <!-- Interactive FAQ Accordion -->
+    <section id="faq" class="mt-20 space-y-4">
+      <div class="text-center">
+        <span class="text-xs font-bold uppercase tracking-widest text-[#a7f3d0]">Common Questions</span>
+        <h2 class="mt-1 text-2xl font-extrabold text-white">Frequently Asked Questions</h2>
+      </div>
+      <div id="faqList" class="mx-auto max-w-3xl space-y-3"></div>
     </section>
   </main>
 
-  <footer class="relative z-10 border-t border-purple-200/15 bg-[#140308]/80 py-8 text-center text-xs text-purple-200/70">
-    <p>&copy; 2026 <strong class="text-white">PavitraAI</strong> • Built for Clinics, Gyms, Restaurants, CAs &amp; Law Firms across India.</p>
+  <footer class="relative z-10 border-t border-purple-200/15 bg-[#140308]/85 py-8 text-center text-xs text-purple-200/70">
+    <p>&copy; 2026 <strong class="text-white">PavitraAI</strong> • Built for Clinics, Gyms, Restaurants, CAs, Law Firms &amp; Modern Businesses.</p>
   </footer>
 
   <!-- Modal: Free Audit / Lead Capture -->

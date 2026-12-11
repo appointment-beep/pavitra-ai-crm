@@ -43,6 +43,12 @@ interface SettingsRow {
   n8n_proposal_webhook_url: string;
   n8n_digest_webhook_url: string;
   google_sheet_sync_url: string;
+  whatsapp_provider: string;
+  whatsapp_phone_number_id: string;
+  ai_language_mode: string;
+  ai_model_name: string;
+  email_webhook_url: string;
+  slack_telegram_webhook_url: string;
 }
 
 interface LeadRow {
@@ -89,7 +95,17 @@ function getSecret(env: Env, key: string): string {
 
 async function readSettings(db: D1Database): Promise<SettingsRow> {
   const row = await db.prepare("SELECT * FROM agency_settings WHERE id = 1").first<SettingsRow>();
-  if (row) return row;
+  if (row) {
+    return {
+      ...row,
+      whatsapp_provider: row.whatsapp_provider || "meta_cloud_api",
+      whatsapp_phone_number_id: row.whatsapp_phone_number_id || "",
+      ai_language_mode: row.ai_language_mode || "hinglish_english",
+      ai_model_name: row.ai_model_name || "gemini-2.5-flash",
+      email_webhook_url: row.email_webhook_url || "",
+      slack_telegram_webhook_url: row.slack_telegram_webhook_url || "",
+    };
+  }
   return {
     brand_name: "PavitraAI",
     tagline: "Your Business, On Autopilot",
@@ -104,6 +120,12 @@ async function readSettings(db: D1Database): Promise<SettingsRow> {
     n8n_proposal_webhook_url: "",
     n8n_digest_webhook_url: "",
     google_sheet_sync_url: "",
+    whatsapp_provider: "meta_cloud_api",
+    whatsapp_phone_number_id: "",
+    ai_language_mode: "hinglish_english",
+    ai_model_name: "gemini-2.5-flash",
+    email_webhook_url: "",
+    slack_telegram_webhook_url: "",
   };
 }
 
@@ -365,6 +387,8 @@ function renderPublicProposalHtml(p: Record<string, unknown>, brandName: string)
     qty: number;
     unit_price_inr: number;
   }>;
+  const deliverables = JSON.parse(String(p.deliverables_json || "[]")) as string[];
+  const roadmap = JSON.parse(String(p.roadmap_json || "[]")) as Array<{ phase: string; title: string; detail: string }>;
   const esc = (s: unknown) =>
     String(s ?? "")
       .replace(/&/g, "&amp;")
@@ -383,10 +407,38 @@ function renderPublicProposalHtml(p: Record<string, unknown>, brandName: string)
           <div class="text-xs text-purple-200/70">${esc(it.description)}</div>
         </td>
         <td class="py-3 px-3 text-center text-sky-200">${esc(it.qty)}</td>
+        <td class="py-3 px-3 text-right text-purple-100/80">${inr(it.unit_price_inr)}</td>
         <td class="py-3 pl-3 text-right font-semibold text-emerald-200">${inr(Number(it.qty || 1) * Number(it.unit_price_inr || 0))}</td>
       </tr>`
     )
     .join("");
+
+  const delivHtml = deliverables.length
+    ? `<div class="mt-6 rounded-2xl border border-emerald-300/20 bg-black/25 p-5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Included Deliverables &amp; Technical Stack</h2>
+        <ul class="mt-3 space-y-2 text-xs sm:text-sm text-slate-200">
+          ${deliverables.map((d) => `<li class="flex items-start gap-2"><span class="text-emerald-300 font-bold">✓</span><span>${esc(d)}</span></li>`).join("")}
+        </ul>
+      </div>`
+    : "";
+
+  const roadmapHtml = roadmap.length
+    ? `<div class="mt-6">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300">72-Hour Implementation Roadmap</h2>
+        <div class="mt-3 grid gap-3 sm:grid-cols-3">
+          ${roadmap
+            .map(
+              (r) => `
+            <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3.5">
+              <div class="text-[10px] font-black uppercase text-purple-300">${esc(r.phase)}</div>
+              <div class="mt-1 text-xs font-bold text-white">${esc(r.title)}</div>
+              <div class="mt-1 text-[11px] text-purple-100/70">${esc(r.detail)}</div>
+            </div>`
+            )
+            .join("")}
+        </div>
+      </div>`
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -395,35 +447,51 @@ function renderPublicProposalHtml(p: Record<string, unknown>, brandName: string)
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(brandName)} Proposal — ${esc(p.business_name)}</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>@media print { .no-print { display: none !important; } body { background: #1f060d !important; -webkit-print-color-adjust: exact; } }</style>
 </head>
-<body class="min-h-screen bg-[#1f060d] text-white antialiased p-4 sm:p-10" style="background-image: radial-gradient(circle at 15% 15%, rgba(167,139,250,0.2), transparent 40%), radial-gradient(circle at 85% 80%, rgba(125,211,252,0.16), transparent 45%);">
-  <div class="mx-auto max-w-2xl rounded-3xl border border-purple-300/20 bg-[#320a16]/75 p-6 sm:p-10 backdrop-blur-xl shadow-2xl">
+<body class="min-h-screen bg-[#1f060d] text-white antialiased p-4 sm:p-10" style="background-image: radial-gradient(circle at 15% 15%, rgba(167,139,250,0.22), transparent 40%), radial-gradient(circle at 85% 80%, rgba(125,211,252,0.18), transparent 45%);">
+  <div class="mx-auto max-w-3xl rounded-3xl border border-purple-300/20 bg-[#320a16]/80 p-6 sm:p-10 backdrop-blur-xl shadow-2xl">
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-purple-200/15 pb-5">
       <div>
-        <span class="rounded-full border border-emerald-300/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">${esc(brandName)} • AI Automation Proposal</span>
-        <h1 class="mt-3 text-2xl font-extrabold text-white">${esc(p.title)}</h1>
-        <p class="mt-1 text-sm text-purple-200/80">Prepared for <strong>${esc(p.business_name)}</strong> (${esc(p.contact_person)}) • ${esc(p.city)}</p>
+        <span class="rounded-full border border-emerald-300/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">${esc(brandName)} • Executive AI Proposal &amp; Quotation</span>
+        <h1 class="mt-3 text-2xl sm:text-3xl font-extrabold text-white">${esc(p.title)}</h1>
+        <p class="mt-1 text-sm text-purple-200/80">Prepared for <strong>${esc(p.business_name)}</strong> (${esc(p.contact_person)}) • ${esc(p.city)} ${p.phone ? "• " + esc(p.phone) : ""}</p>
       </div>
-      <div class="text-right text-xs text-sky-200/80">
-        <div>Proposal ID: <span class="font-mono text-white">${esc(p.proposal_id)}</span></div>
+      <div class="text-right text-xs text-sky-200/80 space-y-1">
+        <div>Ref: <span class="font-mono font-bold text-white">${esc(p.proposal_id)}</span></div>
         <div>Timeline: <strong class="text-emerald-200">${esc(p.timeline)}</strong></div>
-        <div>Valid Until: ${esc(p.valid_until)}</div>
+        <div>Valid Until: <strong>${esc(p.valid_until)}</strong></div>
       </div>
     </div>
 
-    <div class="mt-6 rounded-2xl border border-sky-300/15 bg-black/25 p-4">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">Automation Scope</h2>
+    ${p.problem_statement ? `<div class="mt-6 grid gap-4 sm:grid-cols-2">
+      <div class="rounded-2xl border border-rose-300/20 bg-black/25 p-4">
+        <h2 class="text-[11px] font-bold uppercase tracking-wider text-rose-300">Current Bottleneck</h2>
+        <p class="mt-1.5 text-xs leading-relaxed text-slate-200">${esc(p.problem_statement)}</p>
+      </div>
+      <div class="rounded-2xl border border-emerald-300/25 bg-emerald-950/30 p-4">
+        <h2 class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Projected 30–45 Day Impact</h2>
+        <p class="mt-1.5 text-xs leading-relaxed font-semibold text-emerald-100">${esc(p.expected_roi)}</p>
+      </div>
+    </div>` : ""}
+
+    <div class="mt-5 rounded-2xl border border-sky-300/15 bg-black/25 p-4">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">Executive Solution Scope</h2>
       <p class="mt-1.5 text-sm leading-relaxed text-slate-200">${esc(p.scope_summary)}</p>
     </div>
 
-    <div class="mt-6">
+    ${delivHtml}
+    ${roadmapHtml}
+
+    <div class="mt-6 rounded-2xl border border-purple-200/20 bg-black/30 p-5">
       <h2 class="text-xs font-bold uppercase tracking-wider text-purple-300">Commercial Quotation (INR)</h2>
-      <table class="mt-3 w-full text-left text-sm">
-        <thead class="border-b border-purple-200/20 text-xs uppercase text-sky-200/70">
+      <table class="mt-3 w-full text-left text-xs sm:text-sm">
+        <thead class="border-b border-purple-200/20 text-[11px] uppercase text-sky-200/70">
           <tr>
             <th class="pb-2">Deliverable</th>
             <th class="pb-2 px-3 text-center">Qty</th>
-            <th class="pb-2 text-right">Amount</th>
+            <th class="pb-2 px-3 text-right">Unit Rate</th>
+            <th class="pb-2 text-right">Total</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -431,14 +499,16 @@ function renderPublicProposalHtml(p: Record<string, unknown>, brandName: string)
 
       <div class="mt-4 space-y-1.5 border-t border-purple-200/15 pt-4 text-sm">
         <div class="flex justify-between text-purple-200/80"><span>Subtotal</span><span>${inr(p.subtotal_inr)}</span></div>
-        ${Number(p.discount_inr) > 0 ? `<div class="flex justify-between text-emerald-300"><span>Discount</span><span>-${inr(p.discount_inr)}</span></div>` : ""}
+        ${Number(p.discount_inr) > 0 ? `<div class="flex justify-between text-emerald-300"><span>Special Discount</span><span>-${inr(p.discount_inr)}</span></div>` : ""}
         ${Number(p.gst_inr) > 0 ? `<div class="flex justify-between text-sky-200/80"><span>GST (${esc(p.gst_percent)}%)</span><span>${inr(p.gst_inr)}</span></div>` : ""}
-        <div class="flex justify-between pt-2 text-lg font-extrabold text-emerald-300"><span>Total Quoted Investment</span><span>${inr(p.total_inr)}</span></div>
+        <div class="flex justify-between pt-2 text-xl font-extrabold text-emerald-300"><span>Total Quoted Investment</span><span>${inr(p.total_inr)}</span></div>
       </div>
     </div>
 
-    <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-purple-200/15 pt-6">
-      <p class="text-xs text-purple-200/70">Zero hidden fees • Remote deployment by ${esc(brandName)}</p>
+    ${p.terms_text ? `<div class="mt-5 rounded-xl border border-purple-200/10 bg-black/20 px-4 py-3 text-[11px] text-purple-200/75"><strong>Terms &amp; SLA:</strong> ${esc(p.terms_text)}</div>` : ""}
+
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-purple-200/15 pt-6 no-print">
+      <button onclick="window.print()" class="rounded-xl border border-purple-200/25 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10">Print / Save PDF</button>
       ${
         isAccepted
           ? `<span class="rounded-xl bg-emerald-400/20 border border-emerald-300/40 px-5 py-2.5 text-sm font-bold text-emerald-200">✓ Proposal Accepted</span>`
@@ -453,7 +523,7 @@ function renderPublicProposalHtml(p: Record<string, unknown>, brandName: string)
       btn.textContent = 'Confirming...';
       const r = await fetch('/api/proposals/public/${esc(p.proposal_id)}/accept', { method: 'POST' });
       if (r.ok) {
-        btn.outerHTML = '<span class="rounded-xl bg-emerald-400/20 border border-emerald-300/40 px-5 py-2.5 text-sm font-bold text-emerald-200">✓ Proposal Accepted — Team Notified!</span>';
+        btn.outerHTML = '<span class="rounded-xl bg-emerald-400/20 border border-emerald-300/40 px-5 py-2.5 text-sm font-bold text-emerald-200">✓ Proposal Accepted — PavitraAI Notified!</span>';
       } else {
         btn.disabled = false;
         btn.textContent = 'Approve & Accept Proposal';
@@ -908,9 +978,10 @@ export default {
           await env.DB.prepare(
             `INSERT INTO proposals (
               proposal_id, lead_id, business_name, contact_person, category, phone, email, city,
-              title, scope_summary, line_items_json, subtotal_inr, discount_inr, gst_percent, gst_inr, total_inr,
+              title, scope_summary, problem_statement, expected_roi, deliverables_json, roadmap_json, terms_text,
+              line_items_json, subtotal_inr, discount_inr, gst_percent, gst_inr, total_inr,
               timeline, valid_until, status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SENT', ?)`
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SENT', ?)`
           )
             .bind(
               proposalId,
@@ -923,6 +994,11 @@ export default {
               String(body.city || "India"),
               String(body.title || `AI Automation Proposal — ${bizName}`),
               String(body.scope_summary || blueprint.scopeSummary),
+              String(body.problem_statement || blueprint.problemStatement),
+              String(body.expected_roi || blueprint.expectedRoi),
+              JSON.stringify(Array.isArray(body.deliverables) && body.deliverables.length ? body.deliverables : blueprint.deliverables),
+              JSON.stringify(blueprint.roadmap),
+              String(body.terms_text || blueprint.termsText),
               JSON.stringify(items),
               subtotal,
               discount,
@@ -1083,6 +1159,61 @@ export default {
           });
         }
 
+        if (pathname === "/api/crm/integrations/test" && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          const target = String(body.integration || "");
+          const settings = await readSettings(env.DB);
+          const urlMap: Record<string, string> = {
+            n8n_inbound: settings.n8n_inbound_webhook_url,
+            n8n_outreach: settings.n8n_outreach_webhook_url,
+            n8n_meeting: settings.n8n_meeting_webhook_url,
+            n8n_proposal: settings.n8n_proposal_webhook_url,
+            n8n_digest: settings.n8n_digest_webhook_url,
+            google_sheet: settings.google_sheet_sync_url,
+            email: settings.email_webhook_url,
+            slack_telegram: settings.slack_telegram_webhook_url,
+          };
+          const targetUrl = urlMap[target] || "";
+          if (!targetUrl) {
+            await logWebhook(env.DB, `test_${target}`, "dry_run", "not_configured", "Simulated OK (no live URL saved yet)");
+            return json({ status: "simulated", message: `${target} not configured yet — simulated local check passed!` });
+          }
+          const delivery = await dispatchWebhook(env, targetUrl, `test_${target}`, {
+            event: "integration_test_ping",
+            integration: target,
+            brand: settings.brand_name,
+            timestamp_ist: nowIstIso(),
+          });
+          return json({
+            status: delivery,
+            message: delivery === "sent" ? `${target} responded HTTP 2xx OK!` : `${target} ping failed — check Webhook Logs below.`,
+          });
+        }
+
+        if (pathname === "/api/crm/integrations/sync-sheets" && method === "POST") {
+          const settings = await readSettings(env.DB);
+          const { results: leads } = await env.DB.prepare("SELECT * FROM leads").all();
+          if (!settings.google_sheet_sync_url) {
+            await logWebhook(env.DB, "google_sheet_sync", "dry_run", "not_configured", `Prepared ${leads.length} leads`);
+            return json({ status: "simulated", synced: leads.length, message: `Prepared ${leads.length} leads. Add your Google Sheet Webhook URL or use Export CSV.` });
+          }
+          const delivery = await dispatchWebhook(env, settings.google_sheet_sync_url, "google_sheet_bulk_sync", {
+            event: "google_sheet_bulk_sync",
+            count: leads.length,
+            leads,
+          });
+          return json({ status: delivery, synced: leads.length, message: `Synced ${leads.length} leads (${delivery}).` });
+        }
+
+        if (pathname === "/api/crm/digest/send" && method === "POST") {
+          const digest = await buildDigest(env, true);
+          const settings = await readSettings(env.DB);
+          if (settings.slack_telegram_webhook_url) {
+            await dispatchWebhook(env, settings.slack_telegram_webhook_url, "daily_digest_alert", { text: digest.summary_text });
+          }
+          return json({ status: "ok", digest });
+        }
+
         if (pathname === "/api/crm/settings" && method === "GET") {
           return json(await readSettings(env.DB));
         }
@@ -1094,7 +1225,9 @@ export default {
               brand_name = ?, tagline = ?, admin_phone = ?, admin_email = ?,
               default_setup_fee_inr = ?, default_monthly_retainer_inr = ?, cal_booking_url = ?,
               n8n_inbound_webhook_url = ?, n8n_outreach_webhook_url = ?, n8n_meeting_webhook_url = ?,
-              n8n_proposal_webhook_url = ?, n8n_digest_webhook_url = ?, google_sheet_sync_url = ?, updated_at = ?
+              n8n_proposal_webhook_url = ?, n8n_digest_webhook_url = ?, google_sheet_sync_url = ?,
+              whatsapp_provider = ?, whatsapp_phone_number_id = ?, ai_language_mode = ?, ai_model_name = ?,
+              email_webhook_url = ?, slack_telegram_webhook_url = ?, updated_at = ?
             WHERE id = 1`
           )
             .bind(
@@ -1111,6 +1244,12 @@ export default {
               String(body.n8n_proposal_webhook_url || ""),
               String(body.n8n_digest_webhook_url || ""),
               String(body.google_sheet_sync_url || ""),
+              String(body.whatsapp_provider || "meta_cloud_api"),
+              String(body.whatsapp_phone_number_id || ""),
+              String(body.ai_language_mode || "hinglish_english"),
+              String(body.ai_model_name || "gemini-2.5-flash"),
+              String(body.email_webhook_url || ""),
+              String(body.slack_telegram_webhook_url || ""),
               nowIstIso()
             )
             .run();

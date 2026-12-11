@@ -1,5 +1,7 @@
 let isAdminLoggedIn = false;
 let activeSimKey = "clinic";
+let activePlaybookKey = "clinic";
+let compareMode = "after";
 
 const SIM_DATA = {
   clinic: {
@@ -54,16 +56,109 @@ const SIM_DATA = {
   },
 };
 
-const INDUSTRY_CARDS = [
-  { key: "clinic", icon: "🩺", title: "Clinics & Healthcare", badge: "Dental • Derma • Physio", desc: "Cut empty chair slots with 24h/2h WhatsApp confirmations, 6-month patient recalls, and automatic Google Review collection.", color: "text-[#a7f3d0]" },
-  { key: "gym", icon: "🏋️", title: "Gyms & Fitness Studios", badge: "Renewals • Trials", desc: "Automate 7-day & expiry membership reminders, walk-in trial drips, and 14-day absentee win-back pings.", color: "text-[#bae6fd]" },
-  { key: "restaurant", icon: "🍽️", title: "Restaurants & Cafés", badge: "Tables • Catering", desc: "Instant WhatsApp reservation concierge, bulk catering lead capture, and repeat-visit review boosters.", color: "text-[#c4b5fd]" },
-  { key: "ca", icon: "📊", title: "Chartered Accountants", badge: "GST • ITR • Audit", desc: "Stop manually calling clients for GSTR-1/ITR docs. Auto-chase pending files and track filings cleanly.", color: "text-[#a7f3d0]" },
-  { key: "lawyer", icon: "⚖️", title: "Lawyers & Law Firms", badge: "Intake • Consults", desc: "Qualify legal enquiries 24/7 on WhatsApp, collect case context upfront, and auto-book calendar consultations.", color: "text-[#bae6fd]" },
-  { key: "other", icon: "🚀", title: "Any Service Business", badge: "Custom n8n + AI", desc: "Real estate, coaching, salons, or agencies — custom AI workflows, CRM pipelines, and follow-up engines.", color: "text-[#c4b5fd]" },
+const PLAYBOOKS = {
+  clinic: {
+    icon: "🩺",
+    title: "Clinics & Healthcare",
+    badge: "Dental • Derma • Physio",
+    color: "text-[#a7f3d0]",
+    desc: "Cut empty chair slots with 24h/2h WhatsApp confirmations, 6-month patient recalls, and automatic Google Review collection.",
+    workflows: [
+      "Instant Appointment Booking & 24h/2h No-Show Prevention Bot",
+      "6-Month Scaling / Follow-Up Recall Drip Campaign",
+      "Smart 5-Star Google Maps Review Booster",
+    ],
+    metrics: ["60% fewer no-shows", "15–25 new Google Reviews/mo", "25+ reception hours saved"],
+  },
+  gym: {
+    icon: "🏋️",
+    title: "Gyms & Fitness Studios",
+    badge: "Renewals • Trials",
+    color: "text-[#bae6fd]",
+    desc: "Automate 7-day & expiry membership reminders, walk-in trial drips, and 14-day absentee win-back pings.",
+    workflows: [
+      "7-Day, 2-Day & Expiry Membership Renewal WhatsApp Bot",
+      "Walk-In Trial Day 1/3/7 Conversion Sequencer",
+      "14-Day Absentee Member Reactivation Ping",
+    ],
+    metrics: ["10–20 extra renewals/mo", "<15s ad lead reply", "Zero manual fee chasing"],
+  },
+  restaurant: {
+    icon: "🍽️",
+    title: "Restaurants & Cafés",
+    badge: "Tables • Catering",
+    color: "text-[#c4b5fd]",
+    desc: "Instant WhatsApp reservation concierge, bulk catering lead capture, and repeat-visit review boosters.",
+    workflows: [
+      "24/7 WhatsApp Table Reservation & Menu Assistant",
+      "Party / Corporate Catering Enquiry Qualifier",
+      "Post-Dining Google Review & VIP Offer Drip",
+    ],
+    metrics: ["Zero missed weekend tables", "3x repeat diner rate", "Automated catering pipeline"],
+  },
+  ca: {
+    icon: "📊",
+    title: "Chartered Accountants",
+    badge: "GST • ITR • Audit",
+    color: "text-[#a7f3d0]",
+    desc: "Stop manually calling clients for GSTR-1/ITR docs. Auto-chase pending files and track filings cleanly.",
+    workflows: [
+      "Monthly GSTR-1 / 3B & ITR Document Checklist Chaser",
+      "Google Sheets Client Compliance Tracker",
+      "Escalation Alerts for Non-Responsive Clients",
+    ],
+    metrics: ["40+ staff hours saved/mo", "100% filing visibility", "Zero forgotten follow-ups"],
+  },
+  lawyer: {
+    icon: "⚖️",
+    title: "Lawyers & Law Firms",
+    badge: "Intake • Consults",
+    color: "text-[#bae6fd]",
+    desc: "Qualify legal enquiries 24/7 on WhatsApp, collect case context upfront, and auto-book calendar consultations.",
+    workflows: [
+      "24/7 AI Case Intake & Matter Qualification Bot",
+      "Direct Google Calendar Consultation Scheduler",
+      "Automated Case Milestone & Hearing Date Alerts",
+    ],
+    metrics: ["Only qualified consults", "Zero double-bookings", "Pre-call case briefs ready"],
+  },
+  other: {
+    icon: "🚀",
+    title: "Any Service Business",
+    badge: "Custom n8n + AI",
+    color: "text-[#c4b5fd]",
+    desc: "Real estate, coaching, salons, or agencies — custom AI workflows, CRM pipelines, and follow-up engines.",
+    workflows: [
+      "Multi-Channel Lead Capture (Web, Meta, Google) -> CRM",
+      "AI Lead Scoring & Personalized WhatsApp/Email Drip",
+      "Google Calendar Meeting Cards & 8 PM Owner Digest",
+    ],
+    metrics: ["72-hour custom launch", "Full data ownership", "2x lead-to-call conversion"],
+  },
+};
+
+const COMPARE_CARDS = {
+  before: [
+    { label: "Lead Response Time", val: "4–12 Hours", note: "Enquiries cool down while staff are busy.", cls: "text-rose-300" },
+    { label: "Follow-Up Consistency", val: "Stops after 1 try", note: "80% of prospects forgotten in notebooks.", cls: "text-rose-300" },
+    { label: "Appointment No-Shows", val: "18–25% Empty", note: "Manual confirmation calls get skipped.", cls: "text-rose-300" },
+    { label: "Owner Visibility", val: "Zero Real-Time", note: "No clean CRM pipeline or ROI tracking.", cls: "text-rose-300" },
+  ],
+  after: [
+    { label: "Lead Response Time", val: "< 12 Seconds", note: "AI replies 24/7 in natural Hinglish & English.", cls: "text-[#a7f3d0]" },
+    { label: "Follow-Up Consistency", val: "Day 1, 3 & 7 Auto", note: "Stops automatically the moment they book.", cls: "text-[#bae6fd]" },
+    { label: "Appointment No-Shows", val: "Down by 60%", note: "24h & 2h WhatsApp reminders + Google Calendar.", cls: "text-[#c4b5fd]" },
+    { label: "Owner Visibility", val: "8 PM Daily Digest", note: "Live CRM stages, quotes & monthly ROI PDFs.", cls: "text-[#a7f3d0]" },
+  ],
+};
+
+const FAQS = [
+  { q: "Do I need technical knowledge or extra staff to run PavitraAI?", a: "Zero technical skill needed. We build and deploy everything remotely in 72 hours, and you manage leads with simple buttons inside your PavitraAI CRM." },
+  { q: "Will this work with my existing WhatsApp number and Google Calendar?", a: "Yes. We connect cleanly with Meta WhatsApp Cloud API (or BSPs like AiSensy/Interakt), Google Calendar, and Google Sheets without disrupting your workflow." },
+  { q: "How fast do we go live after approving a proposal?", a: "Day 1 covers architecture & templates, Day 2 builds your AI & n8n flows, and Day 3 completes live testing and launch." },
+  { q: "Can we customize workflows for our specific clinic, gym, CA, or law firm rules?", a: "100%. Every prompt, follow-up interval, calendar rule, and quotation template is customized to your exact business hours and services." },
 ];
 
-// Spotlight mouse glow
 document.addEventListener("mousemove", (e) => {
   const sp = document.getElementById("spotlight");
   if (sp) {
@@ -72,62 +167,117 @@ document.addEventListener("mousemove", (e) => {
   }
 });
 
-function renderSimulator(key) {
+function renderSimulator(key, animate = false) {
   activeSimKey = key;
-  const tabs = document.getElementById("simTabs");
-  tabs.innerHTML = Object.entries(SIM_DATA)
-    .map(([k, v]) => {
-      const active = k === key;
-      return `<button onclick="renderSimulator('${k}')" class="rounded-xl px-3 py-1.5 text-xs font-bold transition ${active ? "bg-gradient-to-r from-[#c4b5fd] to-[#a7f3d0] text-[#18040a]" : "border border-purple-200/15 bg-black/25 text-purple-100/80 hover:text-white"}">${v.label}</button>`;
-    })
+  document.getElementById("simTabs").innerHTML = Object.entries(SIM_DATA)
+    .map(([k, v]) => `<button onclick="renderSimulator('${k}', true)" class="rounded-xl px-3 py-1.5 text-xs font-bold transition ${k === key ? "bg-gradient-to-r from-[#c4b5fd] to-[#a7f3d0] text-[#18040a]" : "border border-purple-200/15 bg-black/25 text-purple-100/80 hover:text-white"}">${v.label}</button>`)
     .join("");
 
   const data = SIM_DATA[key];
-  document.getElementById("simFeed").innerHTML = data.steps
-    .map(
-      (s) => `
-      <div class="rounded-2xl border border-purple-200/15 bg-[#120307]/55 p-3 flex items-start gap-3">
-        <span class="shrink-0 rounded-lg bg-white/5 px-2 py-0.5 font-mono text-[10px] font-bold ${s.color}">${s.tag}</span>
-        <span class="text-xs text-slate-200">${s.text}</span>
-      </div>`
-    )
+  const feed = document.getElementById("simFeed");
+  feed.innerHTML = data.steps
+    .map((s, idx) => `<div id="simStep-${idx}" class="rounded-2xl border border-purple-200/15 bg-[#120307]/55 p-3 flex items-start gap-3 transition duration-300 ${animate ? "opacity-35" : ""}"><span class="shrink-0 rounded-lg bg-white/5 px-2 py-0.5 font-mono text-[10px] font-bold ${s.color}">${s.tag}</span><span class="text-xs text-slate-200">${s.text}</span></div>`)
     .join("");
   document.getElementById("simOutcome").textContent = data.outcome;
+
+  if (animate) {
+    data.steps.forEach((_, idx) => {
+      setTimeout(() => {
+        const el = document.getElementById(`simStep-${idx}`);
+        if (el) {
+          el.classList.remove("opacity-35");
+          el.classList.add("border-[#a7f3d0]/50");
+        }
+      }, idx * 240);
+    });
+  }
 }
 
-function renderIndustryCards() {
-  document.getElementById("industryGrid").innerHTML = INDUSTRY_CARDS.map(
-    (c) => `
-    <div onclick="selectIndustry('${c.key}')" class="glass glass-hover cursor-pointer rounded-3xl p-6 space-y-3">
-      <div class="flex items-center justify-between">
-        <span class="text-2xl">${c.icon}</span>
-        <span class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold ${c.color}">${c.badge}</span>
+function replaySimulator() {
+  renderSimulator(activeSimKey, true);
+}
+
+function renderIndustries() {
+  document.getElementById("industryGrid").innerHTML = Object.entries(PLAYBOOKS)
+    .map(([k, c]) => {
+      const selected = k === activePlaybookKey;
+      return `
+      <div onclick="selectIndustry('${k}')" class="glass glass-hover cursor-pointer rounded-3xl p-5 space-y-2.5 ${selected ? "border-[#a7f3d0] ring-1 ring-[#a7f3d0]/40" : ""}">
+        <div class="flex items-center justify-between">
+          <span class="text-2xl">${c.icon}</span>
+          <span class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold ${c.color}">${c.badge}</span>
+        </div>
+        <h3 class="text-base font-bold text-white">${c.title}</h3>
+        <p class="text-xs leading-relaxed text-purple-100/75">${c.desc}</p>
+      </div>`;
+    })
+    .join("");
+
+  const pb = PLAYBOOKS[activePlaybookKey];
+  document.getElementById("playbookDetail").innerHTML = `
+    <div class="grid gap-6 md:grid-cols-12 items-center">
+      <div class="md:col-span-7 space-y-3">
+        <span class="rounded-full bg-[#a7f3d0]/15 px-3 py-1 text-[10px] font-bold text-[#a7f3d0]">SELECTED PLAYBOOK • ${pb.title.toUpperCase()}</span>
+        <h3 class="text-xl font-extrabold text-white">${pb.icon} ${pb.title} Automation Blueprint</h3>
+        <ul class="space-y-2 text-xs sm:text-sm text-slate-200">
+          ${pb.workflows.map((w) => `<li class="flex items-center gap-2"><span class="text-[#a7f3d0] font-bold">✓</span><span>${w}</span></li>`).join("")}
+        </ul>
       </div>
-      <h3 class="text-lg font-bold text-white">${c.title}</h3>
-      <p class="text-xs leading-relaxed text-purple-100/75">${c.desc}</p>
-      <div class="pt-1 text-xs font-bold ${c.color}">Preview Workflow &rarr;</div>
+      <div class="md:col-span-5 rounded-2xl border border-purple-200/15 bg-black/35 p-5 space-y-3">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-[#bae6fd]">Expected 30-Day Impact</p>
+        <div class="space-y-1.5 text-xs font-semibold text-white">
+          ${pb.metrics.map((m) => `<div class="rounded-lg bg-white/5 px-3 py-2 text-[#a7f3d0]">• ${m}</div>`).join("")}
+        </div>
+        <button onclick="openAuditFor('${activePlaybookKey}')" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-2.5 text-xs font-extrabold text-[#18040a]">Request ${pb.title} Blueprint &rarr;</button>
+      </div>
+    </div>`;
+}
+
+function selectIndustry(key) {
+  activePlaybookKey = key;
+  renderIndustries();
+  if (SIM_DATA[key]) renderSimulator(key, true);
+  document.getElementById("calcIndustry").value = key;
+  updateCalcDefaults();
+}
+
+function openAuditFor(key) {
+  document.getElementById("audIndustry").value = key;
+  openAuditModal();
+}
+
+function setCompareMode(mode) {
+  compareMode = mode;
+  document.getElementById("cmpBeforeBtn").className = mode === "before" ? "rounded-lg bg-rose-400/25 px-4 py-1.5 font-extrabold text-rose-200" : "rounded-lg px-4 py-1.5 font-bold text-rose-200/70";
+  document.getElementById("cmpAfterBtn").className = mode === "after" ? "rounded-lg bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-4 py-1.5 font-extrabold text-[#18040a]" : "rounded-lg px-4 py-1.5 font-bold text-purple-100/70";
+  document.getElementById("compareGrid").innerHTML = COMPARE_CARDS[mode]
+    .map((c) => `<div class="glass rounded-3xl p-5 space-y-2"><p class="text-xs text-purple-200/70">${c.label}</p><p class="text-2xl font-black ${c.cls}">${c.val}</p><p class="text-xs text-slate-300">${c.note}</p></div>`)
+    .join("");
+}
+
+function renderFaqs() {
+  document.getElementById("faqList").innerHTML = FAQS.map(
+    (f, idx) => `
+    <div class="glass rounded-2xl overflow-hidden">
+      <button onclick="toggleFaq(${idx})" class="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-bold text-white">
+        <span>${f.q}</span>
+        <span id="faqIcon-${idx}" class="text-[#a7f3d0]">+</span>
+      </button>
+      <div id="faqAns-${idx}" class="hidden border-t border-purple-200/10 px-5 py-3.5 text-xs leading-relaxed text-purple-100/80">${f.a}</div>
     </div>`
   ).join("");
 }
 
-function selectIndustry(key) {
-  if (SIM_DATA[key]) renderSimulator(key);
-  document.getElementById("calcIndustry").value = key;
-  document.getElementById("audIndustry").value = key;
-  updateCalcDefaults();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+function toggleFaq(idx) {
+  const el = document.getElementById(`faqAns-${idx}`);
+  const ic = document.getElementById(`faqIcon-${idx}`);
+  const hidden = el.classList.toggle("hidden");
+  ic.textContent = hidden ? "+" : "−";
 }
 
 function updateCalcDefaults() {
   const ind = document.getElementById("calcIndustry").value;
-  const presets = {
-    clinic: [180, 3000, 15],
-    gym: [220, 2500, 16],
-    restaurant: [300, 1800, 12],
-    ca: [120, 4500, 15],
-    lawyer: [60, 8500, 18],
-    other: [150, 3500, 15],
-  };
+  const presets = { clinic: [180, 3000, 15], gym: [220, 2500, 16], restaurant: [300, 1800, 12], ca: [120, 4500, 15], lawyer: [60, 8500, 18], other: [150, 3500, 15] };
   const [v, t, d] = presets[ind] || [150, 3000, 15];
   document.getElementById("calcVol").value = v;
   document.getElementById("calcTicket").value = t;
@@ -142,34 +292,27 @@ function runCalc() {
   document.getElementById("lblVolVal").textContent = vol;
   document.getElementById("lblValVal").textContent = "₹" + ticket.toLocaleString("en-IN");
   document.getElementById("lblDropVal").textContent = drop + "%";
-
   const leak = Math.round(vol * ticket * (drop / 100));
-  const recover = Math.round(leak * 0.6);
-  const hours = Math.max(12, Math.round(vol * 0.25));
   document.getElementById("outLeak").textContent = "₹" + leak.toLocaleString("en-IN");
-  document.getElementById("outHours").textContent = `${hours} hrs`;
-  document.getElementById("outRecover").textContent = "₹" + recover.toLocaleString("en-IN") + " / mo";
+  document.getElementById("outHours").textContent = `${Math.max(12, Math.round(vol * 0.25))} hrs`;
+  document.getElementById("outRecover").textContent = "₹" + Math.round(leak * 0.6).toLocaleString("en-IN") + " / mo";
 }
 
 function openAuditModal() {
   document.getElementById("auditModal").classList.remove("hidden");
   document.getElementById("auditModal").classList.add("flex");
 }
-
 function closeModal(id) {
   document.getElementById(id).classList.add("hidden");
   document.getElementById(id).classList.remove("flex");
 }
-
 function handleAdminNavClick() {
-  if (isAdminLoggedIn) {
-    window.location.href = "/dashboard";
-  } else {
+  if (isAdminLoggedIn) window.location.href = "/dashboard";
+  else {
     document.getElementById("loginModal").classList.remove("hidden");
     document.getElementById("loginModal").classList.add("flex");
   }
 }
-
 async function checkAuthSession() {
   try {
     const res = await fetch("/api/auth/me");
@@ -178,11 +321,8 @@ async function checkAuthSession() {
       isAdminLoggedIn = true;
       document.getElementById("adminLoginNavBtn").textContent = "Open CRM Dashboard →";
     }
-  } catch {
-    // ignore
-  }
+  } catch {}
 }
-
 async function submitLogin(e) {
   e.preventDefault();
   const errEl = document.getElementById("loginError");
@@ -190,10 +330,7 @@ async function submitLogin(e) {
   const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email: document.getElementById("loginEmail").value,
-      password: document.getElementById("loginPass").value,
-    }),
+    body: JSON.stringify({ email: document.getElementById("loginEmail").value, password: document.getElementById("loginPass").value }),
   });
   const data = await res.json();
   if (!res.ok) {
@@ -203,7 +340,6 @@ async function submitLogin(e) {
   }
   window.location.href = "/dashboard";
 }
-
 async function submitAudit(e) {
   e.preventDefault();
   const out = document.getElementById("auditResult");
@@ -225,7 +361,9 @@ async function submitAudit(e) {
   out.textContent = res.ok ? data.message : (data.detail || "Could not submit.");
 }
 
-renderSimulator("clinic");
-renderIndustryCards();
+renderSimulator("clinic", false);
+renderIndustries();
+setCompareMode("after");
+renderFaqs();
 runCalc();
 checkAuthSession();

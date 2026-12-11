@@ -1,5 +1,6 @@
 let crmData = null;
 let crmMode = "table";
+let quickFilter = "all";
 let activeCallLead = null;
 let activeProposalLeadId = "";
 let quoteItems = [];
@@ -55,7 +56,7 @@ function switchView(v) {
   if (v === "integrations") loadSettings();
 }
 
-// --- Auth Gate ---
+// --- Auth ---
 async function initAuth() {
   const res = await fetch("/api/auth/me");
   const data = await res.json();
@@ -73,10 +74,7 @@ async function submitGateLogin(e) {
   const res = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email: document.getElementById("gateEmail").value,
-      password: document.getElementById("gatePass").value,
-    }),
+    body: JSON.stringify({ email: document.getElementById("gateEmail").value, password: document.getElementById("gatePass").value }),
   });
   const data = await res.json();
   if (!res.ok) {
@@ -94,7 +92,7 @@ async function logoutAdmin() {
   window.location.href = "/";
 }
 
-// --- Overview & Data Load ---
+// --- Overview & Dashboard Analytics ---
 async function loadOverview() {
   const res = await fetch("/api/crm/overview");
   if (res.status === 401) {
@@ -105,15 +103,20 @@ async function loadOverview() {
   if (!res.ok) return showToast("Failed to load CRM data.", true);
 
   crmData = await res.json();
+  const leads = crmData.leads || [];
+  const sc = crmData.stats.stage_counts || {};
+  const won = sc.CLOSED_WON || 0;
+  const winRate = leads.length ? Math.round((won / leads.length) * 100) : 0;
+
   document.getElementById("sideBrand").textContent = `${crmData.brand_name} CRM`;
   document.getElementById("kpiLeads").textContent = crmData.stats.total_leads;
   document.getElementById("kpiDue").textContent = crmData.stats.due_followups;
   document.getElementById("kpiMeetings").textContent = crmData.stats.scheduled_meetings;
   document.getElementById("kpiQuotes").textContent = inr(crmData.stats.open_proposals_inr);
+  document.getElementById("kpiWinRate").textContent = `${winRate}%`;
   document.getElementById("kpiMrr").textContent = inr(crmData.stats.mrr_inr);
   document.getElementById("overviewDigest").textContent = crmData.digest?.summary_text || "";
 
-  // Populate stage filter & modal dropdowns
   const stageSel = document.getElementById("crmStageFilter");
   const curVal = stageSel.value;
   stageSel.innerHTML = '<option value="all">All Stages</option>' + crmData.stages.map((s) => `<option value="${s}">${s}</option>`).join("");
@@ -122,17 +125,44 @@ async function loadOverview() {
   document.getElementById("cdStage").innerHTML = crmData.stages.map((s) => `<option value="${s}">${s}</option>`).join("");
   document.getElementById("cdDisposition").innerHTML = crmData.dispositions.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
 
-  // Pipeline stage breakdown cards
-  const sc = crmData.stats.stage_counts || {};
+  // Clickable 8-stage pipeline cards
   document.getElementById("stageGrid").innerHTML = crmData.stages
-    .map(
-      (st) => `
-      <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-2.5 text-center">
+    .map((st) => `
+      <button onclick="jumpToStage('${st}')" class="rounded-2xl border border-purple-200/15 bg-black/30 p-3 text-center transition hover:border-[#a7f3d0]/60">
         <div class="text-lg font-black text-white">${sc[st] || 0}</div>
         <div class="text-[9px] font-bold tracking-wider text-purple-200/75">${st}</div>
-      </div>`
-    )
+      </button>`)
     .join("");
+
+  // Industry distribution bars
+  const indCounts = { clinic: 0, gym: 0, restaurant: 0, ca: 0, lawyer: 0, other: 0 };
+  leads.forEach((l) => { indCounts[l.category] = (indCounts[l.category] || 0) + 1; });
+  const maxInd = Math.max(1, ...Object.values(indCounts));
+  document.getElementById("industryMix").innerHTML = Object.entries(indCounts)
+    .map(([k, v]) => {
+      const pct = Math.round((v / maxInd) * 100);
+      return `
+      <div onclick="jumpToIndustry('${k}')" class="cursor-pointer space-y-1">
+        <div class="flex justify-between text-[11px]"><span class="uppercase font-semibold text-purple-100">${k}</span><span class="font-bold text-[#a7f3d0]">${v}</span></div>
+        <div class="h-1.5 rounded-full bg-white/10"><div class="h-1.5 rounded-full bg-gradient-to-r from-[#c4b5fd] to-[#a7f3d0]" style="width:${pct}%"></div></div>
+      </div>`;
+    })
+    .join("");
+
+  // Priority Call Queue (top 4 active leads)
+  const queue = leads.filter((l) => !["CLOSED_WON", "LOST"].includes(l.status)).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 4);
+  document.getElementById("priorityQueue").innerHTML = queue.length
+    ? queue
+        .map((l) => `
+        <div class="flex items-center justify-between rounded-xl border border-purple-200/10 bg-black/35 px-3 py-2">
+          <div>
+            <div class="font-bold text-white">${esc(l.name)} <span class="text-[#a7f3d0]">(${l.score}/10)</span></div>
+            <div class="text-[10px] text-purple-200/65">${esc(l.category)} • ${esc(l.status)}</div>
+          </div>
+          <button onclick="startCallFlow('${l.lead_id}')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">📞 Call</button>
+        </div>`)
+        .join("")
+    : '<p class="text-xs text-purple-200/60">No active leads yet. Click + Punch Lead.</p>';
 
   renderCrmView();
   renderMeetingsAndFollowups();
@@ -141,7 +171,30 @@ async function loadOverview() {
   renderWebhooks();
 }
 
-// --- Lead CRM (Table + Kanban) ---
+function jumpToStage(stage) {
+  switchView("crm");
+  document.getElementById("crmStageFilter").value = stage;
+  renderCrmView();
+}
+
+function jumpToIndustry(ind) {
+  switchView("crm");
+  document.getElementById("crmIndustryFilter").value = ind;
+  renderCrmView();
+}
+
+function applyQuickFilter(mode) {
+  quickFilter = mode;
+  if (["PROPOSAL_SENT", "CLOSED_WON"].includes(mode)) {
+    document.getElementById("crmStageFilter").value = mode;
+    quickFilter = "all";
+  } else if (mode === "all") {
+    document.getElementById("crmStageFilter").value = "all";
+  }
+  renderCrmView();
+}
+
+// --- Lead CRM (Inline Stage Dropdown + Table + Kanban) ---
 function setCrmMode(mode) {
   crmMode = mode;
   document.getElementById("btnTableMode").className = mode === "table" ? "rounded-lg bg-[#c4b5fd] px-3 py-1 font-bold text-[#160409]" : "rounded-lg px-3 py-1 font-semibold text-purple-100";
@@ -158,9 +211,26 @@ function getFilteredLeads() {
   return (crmData?.leads || []).filter((l) => {
     if (ind !== "all" && l.category !== ind) return false;
     if (st !== "all" && l.status !== st) return false;
+    if (quickFilter === "hot" && (l.score || 0) < 8) return false;
+    if (quickFilter === "due" && !l.next_followup_at) return false;
     if (!q) return true;
     return [l.name, l.contact_person, l.phone, l.city, l.last_disposition].some((v) => String(v || "").toLowerCase().includes(q));
   });
+}
+
+async function updateLeadStage(leadId, newStage) {
+  const res = await fetch(`/api/crm/leads/${leadId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: newStage }),
+  });
+  if (!res.ok) return showToast("Could not update stage.", true);
+  showToast(`Stage updated to ${newStage}.`);
+  loadOverview();
+}
+
+function renderStageOptions(selected) {
+  return (crmData?.stages || []).map((s) => `<option value="${s}" ${s === selected ? "selected" : ""}>${s}</option>`).join("");
 }
 
 function renderCrmView() {
@@ -168,7 +238,7 @@ function renderCrmView() {
   if (crmMode === "table") {
     const tbody = document.getElementById("crmTableBody");
     if (!leads.length) {
-      tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-purple-200/60">No leads yet. Click "+ Punch Lead" or "Bulk Upload".</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-purple-200/60">No leads match this filter.</td></tr>';
       return;
     }
     tbody.innerHTML = leads
@@ -187,7 +257,9 @@ function renderCrmView() {
           <div class="text-purple-200/60">${esc(l.email || l.source)}</div>
         </td>
         <td class="px-4 py-3 text-xs">
-          <span class="rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#c4b5fd]">${esc(l.status)}</span>
+          <select onchange="updateLeadStage('${l.lead_id}', this.value)" class="rounded-xl border border-[#c4b5fd]/40 bg-[#120307] px-2.5 py-1 text-[11px] font-bold text-[#c4b5fd]">
+            ${renderStageOptions(l.status)}
+          </select>
           ${l.last_disposition ? `<div class="mt-1 text-[11px] text-[#bae6fd]">${esc(l.last_disposition)}</div>` : ""}
         </td>
         <td class="px-4 py-3 text-xs text-purple-100/80">${l.next_followup_at ? esc(l.next_followup_at.replace("T", " ").slice(0, 16)) : "—"}</td>
@@ -215,6 +287,9 @@ function renderCrmView() {
               <span class="rounded bg-[#a7f3d0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">${l.score}/10</span>
             </div>
             <div class="text-[11px] text-purple-200/70">${esc(l.category)} • ${esc(l.phone)}</div>
+            <select onchange="updateLeadStage('${l.lead_id}', this.value)" class="w-full rounded-lg border border-purple-200/20 bg-[#120307] px-2 py-1 text-[10px] font-bold text-[#c4b5fd]">
+              ${renderStageOptions(l.status)}
+            </select>
             <div class="flex flex-wrap gap-1">
               <button onclick="startCallFlow('${l.lead_id}')" class="rounded bg-[#a7f3d0] px-2 py-0.5 text-[10px] font-extrabold text-[#160409]">📞 Call</button>
               <button onclick="openProposalBuilder('${l.lead_id}')" class="rounded bg-[#c4b5fd] px-2 py-0.5 text-[10px] font-extrabold text-[#160409]">📄 Quote</button>
@@ -223,7 +298,7 @@ function renderCrmView() {
           )
           .join("");
         return `
-        <div class="min-w-[210px] glass rounded-2xl p-3 space-y-2">
+        <div class="min-w-[215px] glass rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between border-b border-purple-200/15 pb-2">
             <span class="text-[11px] font-extrabold text-white">${st}</span>
             <span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold">${items.length}</span>
@@ -235,10 +310,9 @@ function renderCrmView() {
   }
 }
 
-// --- Step 1: Punch Lead & Bulk ---
-function openPunchLeadModal() {
-  openModal("punchLeadModal");
-}
+// --- Punch & Bulk ---
+function openPunchLeadModal() { openModal("punchLeadModal"); }
+function openBulkModal() { openModal("bulkModal"); }
 
 async function submitPunchLead(e) {
   e.preventDefault();
@@ -260,12 +334,8 @@ async function submitPunchLead(e) {
   if (!res.ok) return showToast(data.detail || "Could not add lead", true);
   closeModal("punchLeadModal");
   e.target.reset();
-  showToast(`Lead punched: ${data.lead.name} (Score ${data.lead.score}/10). Ready to call!`);
+  showToast(`Lead punched: ${data.lead.name} (Score ${data.lead.score}/10).`);
   loadOverview();
-}
-
-function openBulkModal() {
-  openModal("bulkModal");
 }
 
 async function submitBulkUpload() {
@@ -281,7 +351,7 @@ async function submitBulkUpload() {
   const data = await res.json();
   if (!res.ok) return showToast(data.detail || "Bulk upload failed", true);
   closeModal("bulkModal");
-  showToast(`Bulk upload complete: ${data.created} added, ${data.updated} updated.`);
+  showToast(`Bulk upload: ${data.created} added, ${data.updated} updated.`);
   loadOverview();
 }
 
@@ -293,17 +363,16 @@ async function loadSampleLeads() {
   });
   const data = await res.json();
   if (!res.ok) return showToast(data.detail || "Failed", true);
-  showToast(`Loaded multi-industry samples (Clinic, Gym, Restaurant, CA, Lawyer): ${data.created} created.`);
+  showToast(`Loaded multi-industry samples: ${data.created} created, ${data.updated} updated.`);
   loadOverview();
 }
 
-// --- Step 2: Call Directly -> Post-Call Disposition & Meeting Card ---
+// --- Post-Call Disposition & Meeting Card ---
 function startCallFlow(leadId) {
   const lead = (crmData?.leads || []).find((l) => l.lead_id === leadId);
   if (!lead) return;
   activeCallLead = lead;
 
-  // Trigger tel: link to dial from device while opening Post-Call Disposition modal on CRM
   const telLink = document.createElement("a");
   telLink.href = `tel:${lead.phone}`;
   telLink.click();
@@ -336,24 +405,23 @@ function toggleMeetingFields() {
 async function saveCallPayload() {
   if (!activeCallLead) return null;
   const addMtg = document.getElementById("cdAddMeeting").checked;
-  const payload = {
-    disposition: document.getElementById("cdDisposition").value,
-    stage: document.getElementById("cdStage").value,
-    next_followup_at: document.getElementById("cdFollowup").value,
-    notes: document.getElementById("cdNotes").value,
-    meeting: addMtg
-      ? {
-          title: document.getElementById("cdMtgTitle").value,
-          scheduled_at: document.getElementById("cdMtgTime").value,
-          meeting_mode: document.getElementById("cdMtgMode").value,
-          agenda: document.getElementById("cdMtgAgenda").value,
-        }
-      : undefined,
-  };
   const res = await fetch(`/api/crm/leads/${activeCallLead.lead_id}/call-log`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      disposition: document.getElementById("cdDisposition").value,
+      stage: document.getElementById("cdStage").value,
+      next_followup_at: document.getElementById("cdFollowup").value,
+      notes: document.getElementById("cdNotes").value,
+      meeting: addMtg
+        ? {
+            title: document.getElementById("cdMtgTitle").value,
+            scheduled_at: document.getElementById("cdMtgTime").value,
+            meeting_mode: document.getElementById("cdMtgMode").value,
+            agenda: document.getElementById("cdMtgAgenda").value,
+          }
+        : undefined,
+    }),
   });
   return res.json();
 }
@@ -363,7 +431,7 @@ async function submitCallDisposition(e) {
   const res = await saveCallPayload();
   if (!res || res.error) return showToast(res?.detail || "Failed to log call.", true);
   closeModal("callDispositionModal");
-  showToast(res.meeting ? `Call logged & Meeting Card scheduled! Sync to Google Calendar inside Meetings tab.` : `Call disposition & stage saved for ${activeCallLead.name}.`);
+  showToast(res.meeting ? "Call logged & Meeting Card scheduled!" : `Call disposition saved for ${activeCallLead.name}.`);
   loadOverview();
 }
 
@@ -376,32 +444,24 @@ async function saveCallAndOpenProposal() {
   openProposalBuilder(leadId);
 }
 
-// --- Meetings & Follow-ups ---
+// --- Meetings ---
 function renderMeetingsAndFollowups() {
   const leads = crmData?.leads || [];
   const followups = leads.filter((l) => l.next_followup_at && !["CLOSED_WON", "LOST"].includes(l.status));
-  const fBox = document.getElementById("followupsList");
-  fBox.innerHTML = followups.length
-    ? followups
-        .map(
-          (l) => `
+  document.getElementById("followupsList").innerHTML = followups.length
+    ? followups.map((l) => `
       <div class="rounded-2xl border border-purple-200/15 bg-black/35 p-3.5 flex items-center justify-between gap-3">
         <div>
           <div class="text-xs font-bold text-white">${esc(l.name)} <span class="text-[#a7f3d0]">(${esc(l.category)})</span></div>
           <div class="text-[11px] text-purple-200/70">Due: ${esc(l.next_followup_at.replace("T", " "))} • ${esc(l.last_disposition || l.status)}</div>
         </div>
         <button onclick="startCallFlow('${l.lead_id}')" class="shrink-0 rounded-lg bg-[#a7f3d0] px-3 py-1.5 text-xs font-extrabold text-[#160409]">📞 Call</button>
-      </div>`
-        )
-        .join("")
+      </div>`).join("")
     : '<p class="text-xs text-purple-200/60">No pending follow-ups scheduled.</p>';
 
   const meetings = crmData?.meetings || [];
-  const mBox = document.getElementById("meetingsList");
-  mBox.innerHTML = meetings.length
-    ? meetings
-        .map(
-          (m) => `
+  document.getElementById("meetingsList").innerHTML = meetings.length
+    ? meetings.map((m) => `
       <div class="rounded-2xl border border-[#bae6fd]/20 bg-black/35 p-3.5 space-y-2">
         <div class="flex items-start justify-between gap-2">
           <div>
@@ -415,23 +475,17 @@ function renderMeetingsAndFollowups() {
           <a href="${esc(m.gcal_url)}" target="_blank" class="rounded-lg bg-[#bae6fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">📅 Add to Google Calendar</a>
           ${m.status === "SCHEDULED" ? `<button onclick="completeMeeting('${m.meeting_id}')" class="rounded-lg border border-purple-200/20 px-2.5 py-1 text-[11px] font-semibold text-white">Mark Done</button>` : ""}
         </div>
-      </div>`
-        )
-        .join("")
-    : '<p class="text-xs text-purple-200/60">No Meeting Cards created yet. Log a call and check "Create Meeting Card".</p>';
+      </div>`).join("")
+    : '<p class="text-xs text-purple-200/60">No Meeting Cards created yet.</p>';
 }
 
 async function completeMeeting(id) {
-  await fetch(`/api/crm/meetings/${id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status: "COMPLETED" }),
-  });
+  await fetch(`/api/crm/meetings/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "COMPLETED" }) });
   showToast("Meeting marked completed.");
   loadOverview();
 }
 
-// --- Step 3: Short, Attractive Proposal & Quotation (Zero Payment Links / Zero UPI) ---
+// --- Executive Proposal & Quotation ---
 async function openProposalBuilder(leadId = "") {
   activeProposalLeadId = leadId;
   const lead = (crmData?.leads || []).find((l) => l.lead_id === leadId);
@@ -450,28 +504,29 @@ async function loadProposalBlueprint() {
   const cat = document.getElementById("qCat").value;
   const res = await fetch(`/api/crm/proposal-blueprint?category=${encodeURIComponent(cat)}`);
   const bp = await res.json();
+  document.getElementById("qProblem").value = bp.problemStatement || "";
+  document.getElementById("qRoi").value = bp.expectedRoi || "";
   document.getElementById("qScope").value = bp.scopeSummary || "";
+  document.getElementById("qDeliverables").value = (bp.deliverables || []).join("\n");
   quoteItems = bp.items || [];
   renderQuoteItems();
 }
 
 function renderQuoteItems() {
   document.getElementById("qItemsWrap").innerHTML = quoteItems
-    .map(
-      (it, idx) => `
+    .map((it, idx) => `
     <div class="grid grid-cols-12 gap-2 items-center">
-      <input value="${esc(it.title)}" onchange="quoteItems[${idx}].title=this.value" class="col-span-5 rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-1.5 text-white" placeholder="Item" />
+      <input value="${esc(it.title)}" onchange="quoteItems[${idx}].title=this.value" class="col-span-5 rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-1.5 text-white" />
       <input type="number" value="${it.qty}" onchange="quoteItems[${idx}].qty=Number(this.value||1);recalcQuotePreview()" class="col-span-2 rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-1.5 text-white" />
       <input type="number" value="${it.unit_price_inr}" onchange="quoteItems[${idx}].unit_price_inr=Number(this.value||0);recalcQuotePreview()" class="col-span-4 rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-1.5 text-white" />
       <button type="button" onclick="quoteItems.splice(${idx},1);renderQuoteItems()" class="col-span-1 text-rose-300 font-bold">&times;</button>
-    </div>`
-    )
+    </div>`)
     .join("");
   recalcQuotePreview();
 }
 
 function addQuoteLineItem() {
-  quoteItems.push({ title: "Custom AI Workflow Add-On", description: "Tailored integration", qty: 1, unit_price_inr: 2500 });
+  quoteItems.push({ title: "Custom AI Workflow Add-On", description: "Tailored automation integration", qty: 1, unit_price_inr: 2500 });
   renderQuoteItems();
 }
 
@@ -480,12 +535,12 @@ function recalcQuotePreview() {
   const disc = Math.max(0, Number(document.getElementById("qDiscount").value || 0));
   const gstPct = Number(document.getElementById("qGst").value || 0);
   const taxable = Math.max(0, sub - disc);
-  const total = taxable + Math.round((taxable * gstPct) / 100);
-  document.getElementById("qTotalPreview").textContent = inr(total);
+  document.getElementById("qTotalPreview").textContent = inr(taxable + Math.round((taxable * gstPct) / 100));
 }
 
 async function submitProposal(e) {
   e.preventDefault();
+  const deliverables = document.getElementById("qDeliverables").value.split("\n").map((s) => s.trim()).filter(Boolean);
   const res = await fetch("/api/crm/proposals", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -497,7 +552,10 @@ async function submitProposal(e) {
       phone: document.getElementById("qPhone").value,
       email: document.getElementById("qEmail").value,
       timeline: document.getElementById("qTimeline").value,
+      problem_statement: document.getElementById("qProblem").value,
+      expected_roi: document.getElementById("qRoi").value,
       scope_summary: document.getElementById("qScope").value,
+      deliverables,
       line_items: quoteItems,
       discount_inr: Number(document.getElementById("qDiscount").value || 0),
       gst_percent: Number(document.getElementById("qGst").value || 0),
@@ -507,118 +565,168 @@ async function submitProposal(e) {
   if (!res.ok) return showToast(data.detail || "Proposal failed.", true);
   closeModal("proposalModal");
   downloadProposalPdf(data.proposal);
-  showToast(`Proposal created! Shareable link: ${data.share_url}`);
+  showToast(`Executive Proposal created! Shareable link: ${data.share_url}`);
   await loadOverview();
   switchView("proposals");
 }
 
 function renderProposals() {
   const list = crmData?.proposals || [];
-  const box = document.getElementById("proposalsGrid");
-  box.innerHTML = list.length
-    ? list
-        .map((p) => {
-          const shareUrl = `${window.location.origin}/proposal/${p.proposal_id}`;
-          const waMsg = `Hi ${p.contact_person || p.business_name}, sharing your custom PavitraAI Automation Proposal & Quotation (${inr(p.total_inr)}): ${shareUrl}`;
-          return `
+  document.getElementById("proposalsGrid").innerHTML = list.length
+    ? list.map((p) => {
+        const shareUrl = `${window.location.origin}/proposal/${p.proposal_id}`;
+        const waMsg = `Hi ${p.contact_person || p.business_name}, sharing your custom PavitraAI Automation Proposal & Quotation (${inr(p.total_inr)}): ${shareUrl}`;
+        const delivCount = (() => { try { return JSON.parse(p.deliverables_json || "[]").length; } catch { return 0; } })();
+        return `
         <div class="glass rounded-3xl p-5 space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div>
               <span class="text-[10px] font-bold text-[#c4b5fd]">${esc(p.proposal_id)}</span>
               <h3 class="text-base font-bold text-white">${esc(p.business_name)}</h3>
-              <p class="text-xs text-purple-200/70">${esc(p.category.toUpperCase())} • ${esc(p.timeline)} • Valid ${esc(p.valid_until)}</p>
+              <p class="text-xs text-purple-200/70">${esc(p.category.toUpperCase())} • ${esc(p.timeline)} • ${delivCount} Deliverables</p>
             </div>
             <div class="text-right">
               <div class="text-lg font-black text-[#a7f3d0]">${inr(p.total_inr)}</div>
               <span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white">${esc(p.status)}</span>
             </div>
           </div>
+          ${p.expected_roi ? `<div class="rounded-xl border border-[#a7f3d0]/20 bg-[#a7f3d0]/5 px-3 py-2 text-[11px] text-[#a7f3d0]">📈 ${esc(p.expected_roi)}</div>` : ""}
           <p class="text-xs text-slate-300">${esc(p.scope_summary)}</p>
           <div class="flex flex-wrap gap-2">
-            <button onclick='downloadProposalPdf(${JSON.stringify(p)})' class="rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold text-[#160409]">Download PDF</button>
+            <button onclick='downloadProposalPdf(${JSON.stringify(p)})' class="rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold text-[#160409]">Download Full PDF</button>
             <a href="/proposal/${esc(p.proposal_id)}" target="_blank" class="rounded-lg bg-[#bae6fd] px-3 py-1.5 text-xs font-extrabold text-[#160409]">Open Client View</a>
             <a href="https://wa.me/${esc((p.phone || "").replace(/\D/g, ""))}?text=${encodeURIComponent(waMsg)}" target="_blank" class="rounded-lg border border-emerald-400/35 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-200">Send WhatsApp</a>
           </div>
         </div>`;
-        })
-        .join("")
-    : '<div class="col-span-2 glass rounded-3xl p-8 text-center text-sm text-purple-200/60">No proposals yet. Click "+ Create Proposal & Quote" or click Quote on any lead.</div>';
+      }).join("")
+    : '<div class="col-span-2 glass rounded-3xl p-8 text-center text-sm text-purple-200/60">No proposals yet. Click "+ Create Proposal & Quote".</div>';
 }
 
 function downloadProposalPdf(p) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const items = typeof p.line_items_json === "string" ? JSON.parse(p.line_items_json) : (p.line_items_json || []);
+  const delivs = typeof p.deliverables_json === "string" ? JSON.parse(p.deliverables_json || "[]") : (p.deliverables_json || []);
 
-  // Cherry Cola Header
+  // Header Banner
   doc.setFillColor(34, 8, 17);
-  doc.rect(0, 0, 210, 38, "F");
+  doc.rect(0, 0, 210, 36, "F");
   doc.setTextColor(196, 181, 253);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(19);
-  doc.text("PavitraAI", 14, 16);
+  doc.setFontSize(20);
+  doc.text("PavitraAI", 14, 15);
   doc.setTextColor(167, 243, 208);
   doc.setFontSize(10);
-  doc.text("AI Automation Proposal & Quotation", 14, 24);
+  doc.text("Executive AI Automation Proposal & Commercial Quotation", 14, 23);
   doc.setTextColor(186, 230, 253);
-  doc.text(`Ref: ${p.proposal_id} | Timeline: ${p.timeline}`, 14, 31);
+  doc.text(`Ref: ${p.proposal_id} | Go-Live: ${p.timeline} | Valid Until: ${p.valid_until}`, 14, 30);
 
+  // Client Block
   doc.setTextColor(30, 41, 59);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
-  doc.text(`Prepared For: ${p.business_name}`, 14, 50);
+  doc.text(`Prepared For: ${p.business_name}`, 14, 46);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text(`Attention: ${p.contact_person || "Owner"} | Category: ${p.category} | City: ${p.city} | Valid Until: ${p.valid_until}`, 14, 58);
+  doc.setFontSize(9.5);
+  doc.text(`Attention: ${p.contact_person || "Owner"} | Category: ${String(p.category).toUpperCase()} | City: ${p.city} | Phone: ${p.phone || "-"}`, 14, 53);
 
+  let y = 61;
+  if (p.problem_statement || p.expected_roi) {
+    doc.setFillColor(250, 245, 255);
+    doc.rect(14, y, 182, 22, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(127, 29, 29);
+    doc.text("Problem & Impact:", 17, y + 6);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(30, 41, 59);
+    const pLines = doc.splitTextToSize(`${p.problem_statement || ""} | Target ROI: ${p.expected_roi || ""}`, 176);
+    doc.text(pLines.slice(0, 3), 17, y + 11.5);
+    y += 27;
+  }
+
+  // Scope
   doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
   doc.setTextColor(88, 28, 135);
-  doc.text("Automation Scope", 14, 70);
-  doc.setTextColor(30, 41, 59);
+  doc.text("Solution Scope & Architecture", 14, y);
+  y += 5;
   doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(30, 41, 59);
   const scopeLines = doc.splitTextToSize(p.scope_summary || "", 182);
-  doc.text(scopeLines, 14, 77);
+  doc.text(scopeLines, 14, y);
+  y += scopeLines.length * 4.8 + 5;
 
-  let y = 77 + scopeLines.length * 6 + 8;
+  // Deliverables
+  if (delivs.length) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    doc.setTextColor(6, 95, 70);
+    doc.text("Included Deliverables", 14, y);
+    y += 5;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(30, 41, 59);
+    delivs.slice(0, 5).forEach((d) => {
+      const dLines = doc.splitTextToSize(`- ${d}`, 180);
+      doc.text(dLines, 16, y);
+      y += dLines.length * 4.5 + 1;
+    });
+    y += 4;
+  }
+
+  // Quotation Table
   doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(34, 8, 17);
+  doc.text("Commercial Quotation (INR)", 14, y);
+  y += 3;
   doc.setFillColor(243, 232, 255);
-  doc.rect(14, y, 182, 8, "F");
-  doc.text("Deliverable", 16, y + 5.5);
-  doc.text("Qty", 136, y + 5.5);
-  doc.text("Amount (INR)", 162, y + 5.5);
-  y += 12;
+  doc.rect(14, y, 182, 7.5, "F");
+  doc.setFontSize(9);
+  doc.text("Deliverable", 16, y + 5);
+  doc.text("Qty", 132, y + 5);
+  doc.text("Unit Rate", 148, y + 5);
+  doc.text("Total", 174, y + 5);
+  y += 11;
 
   doc.setFont("helvetica", "normal");
   items.forEach((it) => {
-    doc.text(String(it.title || "").slice(0, 62), 16, y);
-    doc.text(String(it.qty || 1), 138, y);
-    doc.text(`Rs. ${Math.round((it.qty || 1) * (it.unit_price_inr || 0))}`, 162, y);
-    y += 8;
+    doc.text(String(it.title || "").slice(0, 54), 16, y);
+    doc.text(String(it.qty || 1), 134, y);
+    doc.text(`Rs. ${Math.round(it.unit_price_inr || 0)}`, 148, y);
+    doc.text(`Rs. ${Math.round((it.qty || 1) * (it.unit_price_inr || 0))}`, 174, y);
+    y += 6.5;
   });
 
-  y += 4;
   doc.line(14, y, 196, y);
-  y += 8;
+  y += 6;
   if (Number(p.discount_inr) > 0) {
-    doc.text(`Discount: -Rs. ${p.discount_inr}`, 140, y);
-    y += 7;
+    doc.text(`Discount: -Rs. ${p.discount_inr}`, 148, y);
+    y += 5.5;
   }
   if (Number(p.gst_inr) > 0) {
-    doc.text(`GST (${p.gst_percent}%): Rs. ${p.gst_inr}`, 140, y);
-    y += 7;
+    doc.text(`GST (${p.gst_percent}%): Rs. ${p.gst_inr}`, 148, y);
+    y += 5.5;
   }
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.text(`Total Quoted: Rs. ${p.total_inr}`, 136, y);
+  doc.setFontSize(11.5);
+  doc.setTextColor(6, 95, 70);
+  doc.text(`Total Quoted: Rs. ${p.total_inr}`, 142, y);
 
-  doc.setFontSize(9);
+  // Terms Footer
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  const termsLines = doc.splitTextToSize(`Terms & SLA: ${p.terms_text || "72-Hour Remote Go-Live SLA • 14 Days Post-Launch Support Included."}`, 182);
+  doc.text(termsLines, 14, 266);
   doc.setFont("helvetica", "italic");
-  doc.setTextColor(100, 116, 139);
-  doc.text("Prepared by PavitraAI • Approve online or reply on WhatsApp to initiate 72-hour setup.", 14, 280);
+  doc.text("Prepared by PavitraAI • Approve online or reply on WhatsApp to initiate 72-hour setup.", 14, 282);
   doc.save(`${p.proposal_id}.pdf`);
 }
 
-// --- Lead 360 Inspector ---
+// --- Lead 360 ---
 async function openLead360(leadId) {
   const res = await fetch(`/api/crm/leads/${leadId}`);
   if (!res.ok) return showToast("Could not load lead history.", true);
@@ -629,16 +737,24 @@ async function openLead360(leadId) {
   document.getElementById("l360Wa").value = l.icebreaker_whatsapp || "";
   document.getElementById("l360CallHistory").innerHTML = (data.call_logs || []).length
     ? data.call_logs.map((c) => `<div class="rounded-xl bg-black/35 p-2.5"><strong class="text-[#a7f3d0]">${esc(c.disposition)}</strong> &rarr; ${esc(c.stage_after)} <span class="text-purple-200/50">(${esc(c.logged_at)})</span><div>${esc(c.notes)}</div></div>`).join("")
-    : '<p class="text-purple-200/50">No calls logged yet. Click 📞 Call on the lead row.</p>';
+    : '<p class="text-purple-200/50">No calls logged yet.</p>';
+  document.getElementById("l360DeleteBtn").onclick = () => deleteLead(leadId);
   openModal("lead360Modal");
+}
+
+async function deleteLead(leadId) {
+  await fetch(`/api/crm/leads/${leadId}`, { method: "DELETE" });
+  closeModal("lead360Modal");
+  showToast("Lead deleted.");
+  loadOverview();
 }
 
 function copyElText(id) {
   navigator.clipboard?.writeText(document.getElementById(id).value);
-  showToast("Copied to clipboard!");
+  showToast("Copied!");
 }
 
-// --- Outreach, Clients & Integrations ---
+// --- Outreach, Clients & Interactive Integrations ---
 async function runOutreachSequence() {
   const dryRun = document.getElementById("dryRunCheck").checked;
   const res = await fetch("/api/crm/outreach/run", {
@@ -662,7 +778,7 @@ async function onboardLead(leadId) {
   });
   const data = await res.json();
   if (!res.ok) return showToast(data.detail || "Onboarding failed.", true);
-  showToast(`Onboarded ${data.client_name}! Custom n8n workflow ready in Clients tab.`);
+  showToast(`Onboarded ${data.client_name}!`);
   await loadOverview();
   switchView("clients");
 }
@@ -670,12 +786,10 @@ async function onboardLead(leadId) {
 function renderClients() {
   const clients = crmData?.clients || [];
   const mets = crmData?.client_metrics || [];
-  const box = document.getElementById("clientsGrid");
-  box.innerHTML = clients.length
-    ? clients
-        .map((c) => {
-          const m = mets.find((x) => x.client_slug === c.client_slug) || {};
-          return `
+  document.getElementById("clientsGrid").innerHTML = clients.length
+    ? clients.map((c) => {
+        const m = mets.find((x) => x.client_slug === c.client_slug) || {};
+        return `
         <div class="glass rounded-3xl p-5 space-y-3">
           <div class="flex items-start justify-between">
             <div>
@@ -691,16 +805,41 @@ function renderClients() {
           </div>
           <a href="/api/crm/clients/${esc(c.client_slug)}/workflow" class="inline-block rounded-xl bg-[#bae6fd] px-3.5 py-1.5 text-xs font-extrabold text-[#160409]">Download n8n Workflow JSON</a>
         </div>`;
-        })
-        .join("")
+      }).join("")
     : '<div class="col-span-2 glass rounded-3xl p-8 text-center text-sm text-purple-200/60">No active clients yet. Move a deal to CLOSED_WON and click Onboard.</div>';
 }
 
+function renderIntegrationCards(s) {
+  const cards = [
+    { name: "n8n Automation Engine", connected: Boolean(s.n8n_outreach_webhook_url || s.n8n_inbound_webhook_url), desc: "Inbound capture, Day 1/3/7 drip & client bots", color: "text-[#bae6fd]" },
+    { name: `WhatsApp (${s.whatsapp_provider || "meta_cloud_api"})`, connected: Boolean(s.whatsapp_phone_number_id), desc: "24/7 AI replies & automated appointment reminders", color: "text-[#a7f3d0]" },
+    { name: "Google Calendar Sync", connected: Boolean(s.cal_booking_url), desc: "Meeting cards & 1-click Google Calendar invites", color: "text-[#c4b5fd]" },
+    { name: "Google Sheets Sync", connected: Boolean(s.google_sheet_sync_url), desc: "Bulk push leads & CSV exports", color: "text-[#a7f3d0]" },
+    { name: `AI Agent (${s.ai_model_name || "gemini-2.5-flash"})`, connected: true, desc: `Language: ${s.ai_language_mode || "hinglish_english"}`, color: "text-[#c4b5fd]" },
+    { name: "Email & Owner Alerts", connected: Boolean(s.email_webhook_url || s.slack_telegram_webhook_url), desc: "8 PM digest & proposal notifications", color: "text-[#bae6fd]" },
+  ];
+  document.getElementById("integrationStatusCards").innerHTML = cards
+    .map(
+      (c) => `
+    <div class="glass rounded-2xl p-4 flex items-start justify-between gap-2">
+      <div>
+        <div class="text-xs font-bold text-white">${esc(c.name)}</div>
+        <div class="mt-0.5 text-[11px] text-purple-200/70">${esc(c.desc)}</div>
+      </div>
+      <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${c.connected ? "bg-[#a7f3d0]/15 text-[#a7f3d0]" : "bg-amber-400/15 text-amber-200"}">
+        ${c.connected ? "READY" : "STANDBY"}
+      </span>
+    </div>`
+    )
+    .join("");
+}
+
 function renderWebhooks() {
-  const list = crmData?.recent_webhooks || [];
+  const filter = document.getElementById("logFilter")?.value || "all";
+  const list = (crmData?.recent_webhooks || []).filter((w) => filter === "all" || w.status === filter);
   document.getElementById("webhookEventsList").innerHTML = list.length
-    ? list.map((w) => `<div class="rounded-xl bg-black/35 px-3 py-2 flex justify-between"><span><strong>${esc(w.event_type)}</strong> — ${esc(w.details)}</span><span class="${w.status === "failed" ? "text-rose-300" : "text-[#a7f3d0]"} font-bold">${esc(w.status)}</span></div>`).join("")
-    : "<p>No webhook events yet.</p>";
+    ? list.map((w) => `<div class="rounded-xl bg-black/35 px-3 py-2 flex justify-between gap-2"><span><strong>${esc(w.event_type)}</strong> — ${esc(w.details)}</span><span class="${w.status === "failed" ? "text-rose-300" : "text-[#a7f3d0]"} font-bold shrink-0">${esc(w.status)}</span></div>`).join("")
+    : "<p>No matching webhook events.</p>";
 }
 
 async function loadSettings() {
@@ -712,12 +851,19 @@ async function loadSettings() {
   document.getElementById("setSetupFee").value = s.default_setup_fee_inr ?? 9500;
   document.getElementById("setRetainer").value = s.default_monthly_retainer_inr ?? 4999;
   document.getElementById("setCalUrl").value = s.cal_booking_url || "";
+  document.getElementById("setWaProvider").value = s.whatsapp_provider || "meta_cloud_api";
+  document.getElementById("setWaPhoneId").value = s.whatsapp_phone_number_id || "";
+  document.getElementById("setAiLang").value = s.ai_language_mode || "hinglish_english";
+  document.getElementById("setAiModel").value = s.ai_model_name || "gemini-2.5-flash";
   document.getElementById("setN8nInbound").value = s.n8n_inbound_webhook_url || "";
   document.getElementById("setN8nOutreach").value = s.n8n_outreach_webhook_url || "";
   document.getElementById("setN8nMeeting").value = s.n8n_meeting_webhook_url || "";
   document.getElementById("setN8nProposal").value = s.n8n_proposal_webhook_url || "";
   document.getElementById("setN8nDigest").value = s.n8n_digest_webhook_url || "";
   document.getElementById("setSheetSync").value = s.google_sheet_sync_url || "";
+  document.getElementById("setEmailHook").value = s.email_webhook_url || "";
+  document.getElementById("setSlackHook").value = s.slack_telegram_webhook_url || "";
+  renderIntegrationCards(s);
 }
 
 async function saveIntegrations(e) {
@@ -731,16 +877,52 @@ async function saveIntegrations(e) {
       default_setup_fee_inr: Number(document.getElementById("setSetupFee").value || 9500),
       default_monthly_retainer_inr: Number(document.getElementById("setRetainer").value || 4999),
       cal_booking_url: document.getElementById("setCalUrl").value,
+      whatsapp_provider: document.getElementById("setWaProvider").value,
+      whatsapp_phone_number_id: document.getElementById("setWaPhoneId").value,
+      ai_language_mode: document.getElementById("setAiLang").value,
+      ai_model_name: document.getElementById("setAiModel").value,
       n8n_inbound_webhook_url: document.getElementById("setN8nInbound").value,
       n8n_outreach_webhook_url: document.getElementById("setN8nOutreach").value,
       n8n_meeting_webhook_url: document.getElementById("setN8nMeeting").value,
       n8n_proposal_webhook_url: document.getElementById("setN8nProposal").value,
       n8n_digest_webhook_url: document.getElementById("setN8nDigest").value,
       google_sheet_sync_url: document.getElementById("setSheetSync").value,
+      email_webhook_url: document.getElementById("setEmailHook").value,
+      slack_telegram_webhook_url: document.getElementById("setSlackHook").value,
     }),
   });
-  if (res.ok) showToast("Settings & webhook integrations saved to Cloudflare D1!");
-  else showToast("Failed to save settings.", true);
+  if (res.ok) {
+    showToast("All settings & integrations saved to Cloudflare D1!");
+    loadSettings();
+  } else {
+    showToast("Failed to save settings.", true);
+  }
+}
+
+async function testIntegration(integration) {
+  const res = await fetch("/api/crm/integrations/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ integration }),
+  });
+  const data = await res.json();
+  showToast(data.message || "Tested integration.", data.status === "failed");
+  loadOverview();
+}
+
+async function syncSheetsNow() {
+  const res = await fetch("/api/crm/integrations/sync-sheets", { method: "POST" });
+  const data = await res.json();
+  showToast(data.message || "Sheet sync completed.");
+  loadOverview();
+}
+
+async function sendDigestNow() {
+  const res = await fetch("/api/crm/digest/send", { method: "POST" });
+  const data = await res.json();
+  if (res.ok) showToast("8:00 PM Daily Digest generated & dispatched!");
+  else showToast(data.detail || "Failed", true);
+  loadOverview();
 }
 
 initAuth();
