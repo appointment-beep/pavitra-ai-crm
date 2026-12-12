@@ -163,11 +163,16 @@ const FAQS = [
   const sp = document.getElementById("spotlight");
   const ring = document.getElementById("cursorRing");
   const dot = document.getElementById("cursorDot");
+  const robot = document.getElementById("cursorRobot");
   let targetX = window.innerWidth * 0.5;
   let targetY = window.innerHeight * 0.25;
   let ringX = targetX;
   let ringY = targetY;
+  let botX = targetX + 18;
+  let botY = targetY + 20;
   let visible = false;
+  let botHover = false;
+  let botScale = 1;
 
   document.addEventListener("mousemove", (e) => {
     targetX = e.clientX;
@@ -176,6 +181,7 @@ const FAQS = [
       visible = true;
       if (ring) ring.style.opacity = "1";
       if (dot) dot.style.opacity = "1";
+      if (robot) robot.style.opacity = "1";
     }
     if (sp) {
       sp.style.setProperty("--mx", `${targetX}px`);
@@ -185,29 +191,45 @@ const FAQS = [
       dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
     }
     const interactive = e.target && e.target.closest("a, button, input, select, textarea, [onclick], .glass-hover");
-    if (ring) ring.classList.toggle("is-hover", Boolean(interactive));
+    botHover = Boolean(interactive);
+    if (ring) ring.classList.toggle("is-hover", botHover);
+    if (robot) robot.classList.toggle("is-hover", botHover);
   });
 
   document.addEventListener("mouseleave", () => {
     visible = false;
     if (ring) ring.style.opacity = "0";
     if (dot) dot.style.opacity = "0";
+    if (robot) robot.style.opacity = "0";
   });
 
   document.addEventListener("mousedown", () => {
     if (ring) ring.classList.add("is-down");
+    botScale = 0.88;
   });
   document.addEventListener("mouseup", () => {
     if (ring) ring.classList.remove("is-down");
+    botScale = 1;
   });
 
   function tick() {
     ringX += (targetX - ringX) * 0.22;
     ringY += (targetY - ringY) * 0.22;
+    const goalBotX = targetX + 18;
+    const goalBotY = targetY + 20;
+    const vx = goalBotX - botX;
+    botX += vx * 0.14;
+    botY += (goalBotY - botY) * 0.14;
+    const tilt = Math.max(-16, Math.min(16, vx * 0.45));
+    const hoverScale = botHover ? 1.12 : 1;
+
     if (ring) {
       ring.style.setProperty("--rx", `${ringX}px`);
       ring.style.setProperty("--ry", `${ringY}px`);
       ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+    }
+    if (robot) {
+      robot.style.transform = `translate3d(${botX}px, ${botY}px, 0) rotate(${tilt.toFixed(1)}deg) scale(${(hoverScale * botScale).toFixed(2)})`;
     }
     requestAnimationFrame(tick);
   }

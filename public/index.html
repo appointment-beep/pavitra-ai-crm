@@ -84,6 +84,33 @@
     .cursor-ring.is-down {
       transform: translate3d(var(--rx, -100px), var(--ry, -100px), 0) scale(0.82) !important;
     }
+    .cursor-robot {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 34px;
+      height: 36px;
+      pointer-events: none;
+      z-index: 9998;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: opacity 0.22s ease, filter 0.2s ease;
+      filter: drop-shadow(0 6px 14px rgba(196, 181, 253, 0.35));
+    }
+    .cursor-robot .bot-eyes-happy { display: none; }
+    .cursor-robot.is-hover .bot-eyes-normal { display: none; }
+    .cursor-robot.is-hover .bot-eyes-happy { display: block; }
+    .cursor-robot.is-hover {
+      filter: drop-shadow(0 8px 18px rgba(167, 243, 208, 0.52));
+    }
+    @keyframes botAntennaPulse {
+      0%, 100% { opacity: 0.75; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.22); }
+    }
+    .cursor-robot .bot-bulb {
+      transform-origin: 17px 4px;
+      animation: botAntennaPulse 1.8s ease-in-out infinite;
+    }
     .cursor-dot {
       width: 7px;
       height: 7px;
@@ -94,7 +121,7 @@
       box-shadow: 0 0 10px rgba(167, 243, 208, 0.85);
     }
     @media (hover: none), (pointer: coarse) {
-      .cursor-ring, .cursor-dot { display: none !important; }
+      .cursor-ring, .cursor-dot, .cursor-robot { display: none !important; }
     }
 
     /* Even, Harmonized Live AI Workflow Engine Theme */
@@ -273,6 +300,41 @@
   <div class="spotlight" id="spotlight"></div>
   <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
   <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+  <div class="cursor-robot" id="cursorRobot" aria-hidden="true">
+    <svg viewBox="0 0 34 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Antenna -->
+      <line x1="17" y1="9" x2="17" y2="5" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round"/>
+      <circle class="bot-bulb" cx="17" cy="4" r="2.6" fill="#a7f3d0"/>
+      <!-- Ears -->
+      <rect x="2" y="15" width="3.2" height="7" rx="1.6" fill="#bae6fd"/>
+      <rect x="28.8" y="15" width="3.2" height="7" rx="1.6" fill="#bae6fd"/>
+      <!-- Head Shell -->
+      <rect x="5" y="9" width="24" height="19" rx="7.5" fill="url(#botHeadGrad)" stroke="#e9d5ff" stroke-width="1.3"/>
+      <!-- Visor -->
+      <rect x="8.2" y="13" width="17.6" height="10.5" rx="4.2" fill="#210610"/>
+      <!-- Normal Blink Eyes -->
+      <g class="bot-eyes-normal">
+        <circle cx="13.2" cy="18" r="2.1" fill="#a7f3d0"/>
+        <circle cx="20.8" cy="18" r="2.1" fill="#a7f3d0"/>
+        <circle cx="13.8" cy="17.3" r="0.65" fill="#ffffff"/>
+        <circle cx="21.4" cy="17.3" r="0.65" fill="#ffffff"/>
+      </g>
+      <!-- Happy ^^ Eyes on Hover -->
+      <g class="bot-eyes-happy" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round">
+        <path d="M11.2 18.8 Q13.2 15.8 15.2 18.8"/>
+        <path d="M18.8 18.8 Q20.8 15.8 22.8 18.8"/>
+      </g>
+      <!-- Cute Mini Body / Thruster -->
+      <rect x="11" y="28.5" width="12" height="5" rx="2.5" fill="#c4b5fd" opacity="0.9"/>
+      <circle cx="17" cy="31" r="1.4" fill="#bae6fd"/>
+      <defs>
+        <linearGradient id="botHeadGrad" x1="5" y1="9" x2="29" y2="28" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#c4b5fd"/>
+          <stop offset="1" stop-color="#bae6fd"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
 
   <!-- Navbar -->
   <header class="sticky top-0 z-40 border-b border-purple-200/15 bg-[#1a050b]/80 backdrop-blur-xl">
