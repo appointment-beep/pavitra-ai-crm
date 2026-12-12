@@ -47,12 +47,64 @@ export function currentIstYm(): string {
   return nowIstDate().toISOString().slice(0, 7);
 }
 
-export function normalizeIndianPhone(raw: string): string {
-  const digits = String(raw || "").replace(/\D/g, "");
+function normalizeSinglePhoneChunk(chunk: string): string {
+  const digits = String(chunk || "").replace(/\D/g, "");
+  if (!digits) return "";
   if (digits.length === 10) return `+91${digits}`;
   if (digits.length === 11 && digits.startsWith("0")) return `+91${digits.slice(1)}`;
   if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`;
-  return digits ? `+${digits}` : "";
+  if (digits.length === 13 && digits.startsWith("910")) return `+91${digits.slice(3)}`;
+  if (digits.length === 13 && digits.startsWith("091")) return `+91${digits.slice(3)}`;
+  return `+${digits}`;
+}
+
+export function parseIndianPhones(raw: string): string[] {
+  const text = String(raw || "").trim();
+  if (!text) return [];
+  const rawParts = text
+    .split(/[;,|\n\r/]+|\s{2,}|(?=\+)/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const out: string[] = [];
+  for (const part of rawParts) {
+    const digits = part.replace(/\D/g, "");
+    if (!digits) continue;
+    if (digits.length <= 13) {
+      const norm = normalizeSinglePhoneChunk(digits);
+      if (norm) out.push(norm);
+    } else {
+      // Split concatenated Indian numbers such as 911149046847919953125367 or 9101126498395...
+      const matches = digits.match(/(?:0?910?\d{10}|91\d{10}|0\d{10}|\d{10})/g);
+      if (matches && matches.length) {
+        for (const m of matches) {
+          const norm = normalizeSinglePhoneChunk(m);
+          if (norm) out.push(norm);
+        }
+      } else {
+        out.push(`+${digits}`);
+      }
+    }
+  }
+
+  const unique = Array.from(new Set(out));
+  // Prioritize 10-digit Indian mobile numbers (+91[6-9]...) first for calling & WhatsApp
+  unique.sort((a, b) => {
+    const aMob = /^\+91[6-9]\d{9}$/.test(a) ? 0 : 1;
+    const bMob = /^\+91[6-9]\d{9}$/.test(b) ? 0 : 1;
+    return aMob - bMob;
+  });
+  return unique;
+}
+
+export function normalizeIndianPhone(raw: string): string {
+  const list = parseIndianPhones(raw);
+  return list[0] || "";
+}
+
+export function formatStoredPhones(raw: string): string {
+  const list = parseIndianPhones(raw);
+  return list.join(" | ");
 }
 
 export function slugify(input: string): string {

@@ -30,8 +30,102 @@ function inr(n) {
   return "₹" + Math.round(n || 0).toLocaleString("en-IN");
 }
 
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("pavitra_theme", theme);
+  document.querySelectorAll(".theme-toggle-btn").forEach((btn) => {
+    btn.textContent = theme === "light" ? "🌙 Dark" : "☀️ Light";
+  });
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  applyTheme(cur === "dark" ? "light" : "dark");
+}
+
+function extractLeadPhones(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return { primary: "", secondary: [], all: [] };
+  const parts = text.split(/[;,|\n\r/]+|\s{2,}|(?=\+)/).map((p) => p.trim()).filter(Boolean);
+  const out = [];
+  for (const part of parts) {
+    const digits = part.replace(/\D/g, "");
+    if (!digits) continue;
+    if (digits.length <= 13) {
+      let norm = `+${digits}`;
+      if (digits.length === 10) norm = `+91${digits}`;
+      else if (digits.length === 11 && digits.startsWith("0")) norm = `+91${digits.slice(1)}`;
+      else if (digits.length === 12 && digits.startsWith("91")) norm = `+${digits}`;
+      else if (digits.length === 13 && (digits.startsWith("910") || digits.startsWith("091"))) norm = `+91${digits.slice(3)}`;
+      out.push(norm);
+    } else {
+      const matches = digits.match(/(?:0?910?\d{10}|91\d{10}|0\d{10}|\d{10})/g);
+      if (matches && matches.length) {
+        matches.forEach((m) => {
+          const d = m.replace(/\D/g, "");
+          if (d.length === 13 && (d.startsWith("910") || d.startsWith("091"))) out.push(`+91${d.slice(3)}`);
+          else if (d.length === 12 && d.startsWith("91")) out.push(`+${d}`);
+          else if (d.length === 11 && d.startsWith("0")) out.push(`+91${d.slice(1)}`);
+          else if (d.length === 10) out.push(`+91${d}`);
+          else out.push(`+${d}`);
+        });
+      } else {
+        out.push(`+${digits}`);
+      }
+    }
+  }
+  const unique = Array.from(new Set(out));
+  unique.sort((a, b) => (/^\+91[6-9]\d{9}$/.test(a) ? 0 : 1) - (/^\+91[6-9]\d{9}$/.test(b) ? 0 : 1));
+  return { primary: unique[0] || text, secondary: unique.slice(1), all: unique };
+}
+
 function toggleSidebar() {
   document.getElementById("sidebar").classList.toggle("-translate-x-full");
+}
+
+function toggleSidebarCollapse() {
+  const aside = document.getElementById("sidebar");
+  const collapsed = aside.classList.toggle("collapsed");
+  localStorage.setItem("pavitra_sidebar_collapsed", collapsed ? "1" : "0");
+  const btn = document.getElementById("sidebarCollapseBtn");
+  if (btn) btn.textContent = collapsed ? "»" : "«";
+}
+
+function initSidebarControls() {
+  const aside = document.getElementById("sidebar");
+  const resizer = document.getElementById("sidebarResizer");
+  const savedW = Number(localStorage.getItem("pavitra_sidebar_w") || 256);
+  if (savedW >= 190 && savedW <= 400) {
+    aside.style.setProperty("--sidebar-w", `${savedW}px`);
+  }
+  if (localStorage.getItem("pavitra_sidebar_collapsed") === "1") {
+    aside.classList.add("collapsed");
+    const btn = document.getElementById("sidebarCollapseBtn");
+    if (btn) btn.textContent = "»";
+  }
+  if (!resizer) return;
+  let dragging = false;
+  resizer.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    dragging = true;
+    aside.classList.remove("collapsed");
+    aside.classList.add("is-resizing");
+    localStorage.setItem("pavitra_sidebar_collapsed", "0");
+    const btn = document.getElementById("sidebarCollapseBtn");
+    if (btn) btn.textContent = "«";
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    const width = Math.max(190, Math.min(400, e.clientX));
+    aside.style.setProperty("--sidebar-w", `${width}px`);
+  });
+  window.addEventListener("mouseup", () => {
+    if (!dragging) return;
+    dragging = false;
+    aside.classList.remove("is-resizing");
+    const curW = parseInt(aside.style.getPropertyValue("--sidebar-w") || "256", 10);
+    if (!Number.isNaN(curW)) localStorage.setItem("pavitra_sidebar_w", String(curW));
+  });
 }
 
 function closeModal(id) {
@@ -49,11 +143,12 @@ function switchView(v) {
     document.getElementById(`view-${k}`).classList.toggle("hidden", k !== v);
     const btn = document.getElementById(`nav-${k}`);
     btn.className = k === v
-      ? "nav-btn flex w-full items-center gap-3 rounded-xl bg-white/10 px-3.5 py-2.5 font-bold text-[#a7f3d0]"
+      ? "nav-btn is-active flex w-full items-center gap-3 rounded-xl bg-white/10 px-3.5 py-2.5 font-bold text-[#a7f3d0]"
       : "nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5";
   });
   document.getElementById("pageTitle").textContent = TITLES[v];
   if (v === "integrations") loadSettings();
+  if (v === "proposals") renderProposalLeadsBox();
 }
 
 // --- Auth ---
@@ -121,6 +216,14 @@ async function loadOverview() {
   const curVal = stageSel.value;
   stageSel.innerHTML = '<option value="all">All Stages</option>' + crmData.stages.map((s) => `<option value="${s}">${s}</option>`).join("");
   stageSel.value = curVal || "all";
+
+  const srcSel = document.getElementById("crmSourceFilter");
+  if (srcSel) {
+    const curSrc = srcSel.value;
+    const sources = Array.from(new Set(leads.map((l) => (l.source || "Manual").trim()).filter(Boolean))).sort();
+    srcSel.innerHTML = '<option value="all">All Sources</option>' + sources.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    srcSel.value = sources.includes(curSrc) ? curSrc : "all";
+  }
 
   document.getElementById("cdStage").innerHTML = crmData.stages.map((s) => `<option value="${s}">${s}</option>`).join("");
   document.getElementById("cdDisposition").innerHTML = crmData.dispositions.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
@@ -208,14 +311,53 @@ function getFilteredLeads() {
   const q = (document.getElementById("crmSearch")?.value || "").trim().toLowerCase();
   const ind = document.getElementById("crmIndustryFilter")?.value || "all";
   const st = document.getElementById("crmStageFilter")?.value || "all";
-  return (crmData?.leads || []).filter((l) => {
+  const scoreF = document.getElementById("crmScoreFilter")?.value || "all";
+  const srcF = document.getElementById("crmSourceFilter")?.value || "all";
+  const sortMode = document.getElementById("crmSort")?.value || "updated_desc";
+
+  const filtered = (crmData?.leads || []).filter((l) => {
     if (ind !== "all" && l.category !== ind) return false;
     if (st !== "all" && l.status !== st) return false;
-    if (quickFilter === "hot" && (l.score || 0) < 8) return false;
+    if (srcF !== "all" && (l.source || "Manual") !== srcF) return false;
+    const sc = Number(l.score || 0);
+    if (scoreF === "hot" && sc < 8) return false;
+    if (scoreF === "warm" && (sc < 5 || sc >= 8)) return false;
+    if (scoreF === "cold" && sc >= 5) return false;
+    if (quickFilter === "hot" && sc < 8) return false;
     if (quickFilter === "due" && !l.next_followup_at) return false;
+    if (quickFilter === "multi" && extractLeadPhones(l.phone).all.length < 2) return false;
     if (!q) return true;
-    return [l.name, l.contact_person, l.phone, l.city, l.last_disposition].some((v) => String(v || "").toLowerCase().includes(q));
+    return [l.name, l.contact_person, l.phone, l.city, l.source, l.last_disposition].some((v) => String(v || "").toLowerCase().includes(q));
   });
+
+  filtered.sort((a, b) => {
+    if (sortMode === "score_desc") return (b.score || 0) - (a.score || 0);
+    if (sortMode === "score_asc") return (a.score || 0) - (b.score || 0);
+    if (sortMode === "name_asc") return String(a.name || "").localeCompare(String(b.name || ""));
+    if (sortMode === "name_desc") return String(b.name || "").localeCompare(String(a.name || ""));
+    if (sortMode === "reviews_desc") return (b.review_count || 0) - (a.review_count || 0);
+    return String(b.updated_at || "").localeCompare(String(a.updated_at || ""));
+  });
+  return filtered;
+}
+
+function resetCrmFilters() {
+  quickFilter = "all";
+  document.getElementById("crmSearch").value = "";
+  document.getElementById("crmIndustryFilter").value = "all";
+  document.getElementById("crmStageFilter").value = "all";
+  document.getElementById("crmScoreFilter").value = "all";
+  document.getElementById("crmSourceFilter").value = "all";
+  document.getElementById("crmSort").value = "updated_desc";
+  renderCrmView();
+}
+
+async function cleanupMultiPhones() {
+  const res = await fetch("/api/crm/leads/cleanup-phones", { method: "POST" });
+  const data = await res.json();
+  if (!res.ok) return showToast("Phone cleanup failed.", true);
+  showToast(`Cleaned & separated multi-number leads (${data.fixed || 0} updated).`);
+  loadOverview();
 }
 
 async function updateLeadStage(leadId, newStage) {
@@ -235,6 +377,10 @@ function renderStageOptions(selected) {
 
 function renderCrmView() {
   const leads = getFilteredLeads();
+  const totalLeads = (crmData?.leads || []).length;
+  const countEl = document.getElementById("crmResultCount");
+  if (countEl) countEl.textContent = `Showing ${leads.length} of ${totalLeads} leads`;
+
   if (crmMode === "table") {
     const tbody = document.getElementById("crmTableBody");
     if (!leads.length) {
@@ -242,8 +388,15 @@ function renderCrmView() {
       return;
     }
     tbody.innerHTML = leads
-      .map(
-        (l) => `
+      .map((l) => {
+        const phones = extractLeadPhones(l.phone);
+        const primaryWa = phones.primary.replace(/\D/g, "");
+        const secHtml = phones.secondary.length
+          ? `<div class="mt-1 flex flex-wrap gap-1">${phones.secondary
+              .map((n) => `<a href="tel:${esc(n)}" title="Call alternate number" class="rounded-md border border-purple-200/20 bg-white/5 px-1.5 py-0.5 text-[10px] text-purple-200/80 hover:border-[#bae6fd]">${esc(n)}</a>`)
+              .join("")}</div>`
+          : "";
+        return `
       <tr class="hover:bg-white/5">
         <td class="px-4 py-3">
           <div class="flex items-center gap-2">
@@ -253,8 +406,12 @@ function renderCrmView() {
           <div class="mt-0.5 text-[11px] text-purple-200/70">${esc(l.category.toUpperCase())} • ${esc(l.city || "India")} ${l.contact_person ? "• " + esc(l.contact_person) : ""}</div>
         </td>
         <td class="px-4 py-3 text-xs">
-          <div class="text-white font-medium">${esc(l.phone)}</div>
-          <div class="text-purple-200/60">${esc(l.email || l.source)}</div>
+          <div class="flex items-center gap-1.5 font-medium text-white">
+            <span>${esc(phones.primary)}</span>
+            ${phones.secondary.length ? `<span class="rounded-full bg-[#c4b5fd]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#c4b5fd]">+${phones.secondary.length}</span>` : ""}
+          </div>
+          ${secHtml}
+          <div class="mt-0.5 text-purple-200/60">${esc(l.email || l.source)}</div>
         </td>
         <td class="px-4 py-3 text-xs">
           <select onchange="updateLeadStage('${l.lead_id}', this.value)" class="rounded-xl border border-[#c4b5fd]/40 bg-[#120307] px-2.5 py-1 text-[11px] font-bold text-[#c4b5fd]">
@@ -266,36 +423,39 @@ function renderCrmView() {
         <td class="px-4 py-3">
           <div class="flex flex-wrap gap-1.5">
             <button onclick="startCallFlow('${l.lead_id}')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 text-[11px] font-extrabold text-[#160409] hover:opacity-90">📞 Call</button>
-            <a href="https://wa.me/${esc(l.phone.replace(/\D/g, ""))}?text=${encodeURIComponent(l.icebreaker_whatsapp || "")}" target="_blank" class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-200">💬 WA</a>
+            <a href="https://wa.me/${esc(primaryWa)}?text=${encodeURIComponent(l.icebreaker_whatsapp || "")}" target="_blank" class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-200">💬 WA</a>
             <button onclick="openProposalBuilder('${l.lead_id}')" class="rounded-lg bg-[#c4b5fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">📄 Quote</button>
             ${l.status === "CLOSED_WON" ? `<button onclick="onboardLead('${l.lead_id}')" class="rounded-lg bg-[#bae6fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">Onboard</button>` : ""}
+            <button onclick="deleteLeadWithConfirm('${l.lead_id}', '${esc(l.name).replace(/'/g, "\\'")}')" title="Delete Lead" class="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">🗑️</button>
           </div>
         </td>
-      </tr>`
-      )
+      </tr>`;
+      })
       .join("");
   } else {
     document.getElementById("crmKanbanWrap").innerHTML = (crmData?.stages || [])
       .map((st) => {
         const items = leads.filter((l) => l.status === st);
         const cards = items
-          .map(
-            (l) => `
+          .map((l) => {
+            const phones = extractLeadPhones(l.phone);
+            return `
           <div class="rounded-2xl border border-purple-200/15 bg-black/40 p-3 space-y-2">
             <div class="flex items-start justify-between gap-1">
               <button onclick="openLead360('${l.lead_id}')" class="text-left text-xs font-bold text-white hover:text-[#bae6fd]">${esc(l.name)}</button>
               <span class="rounded bg-[#a7f3d0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">${l.score}/10</span>
             </div>
-            <div class="text-[11px] text-purple-200/70">${esc(l.category)} • ${esc(l.phone)}</div>
+            <div class="text-[11px] text-purple-200/70">${esc(l.category)} • ${esc(phones.primary)}${phones.secondary.length ? ` (+${phones.secondary.length})` : ""}</div>
             <select onchange="updateLeadStage('${l.lead_id}', this.value)" class="w-full rounded-lg border border-purple-200/20 bg-[#120307] px-2 py-1 text-[10px] font-bold text-[#c4b5fd]">
               ${renderStageOptions(l.status)}
             </select>
             <div class="flex flex-wrap gap-1">
               <button onclick="startCallFlow('${l.lead_id}')" class="rounded bg-[#a7f3d0] px-2 py-0.5 text-[10px] font-extrabold text-[#160409]">📞 Call</button>
               <button onclick="openProposalBuilder('${l.lead_id}')" class="rounded bg-[#c4b5fd] px-2 py-0.5 text-[10px] font-extrabold text-[#160409]">📄 Quote</button>
+              <button onclick="deleteLeadWithConfirm('${l.lead_id}', '${esc(l.name).replace(/'/g, "\\'")}')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">🗑️</button>
             </div>
-          </div>`
-          )
+          </div>`;
+          })
           .join("");
         return `
         <div class="min-w-[215px] glass rounded-2xl p-3 space-y-2">
@@ -372,13 +532,17 @@ function startCallFlow(leadId) {
   const lead = (crmData?.leads || []).find((l) => l.lead_id === leadId);
   if (!lead) return;
   activeCallLead = lead;
+  const phones = extractLeadPhones(lead.phone);
 
   const telLink = document.createElement("a");
-  telLink.href = `tel:${lead.phone}`;
+  telLink.href = `tel:${phones.primary}`;
   telLink.click();
 
   document.getElementById("cdBizName").textContent = lead.name;
-  document.getElementById("cdPhone").textContent = `${lead.phone} • ${lead.category.toUpperCase()} • ${lead.city || "India"}`;
+  document.getElementById("cdPhone").innerHTML = `${esc(phones.primary)} • ${esc(lead.category.toUpperCase())} • ${esc(lead.city || "India")}` +
+    (phones.secondary.length
+      ? ` <span class="ml-1 inline-flex flex-wrap gap-1">${phones.secondary.map((p) => `<a href="tel:${esc(p)}" class="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-[#a7f3d0] underline">${esc(p)}</a>`).join("")}</span>`
+      : "");
   document.getElementById("cdStage").value = lead.status === "NEW" ? "CONNECTED" : lead.status;
   document.getElementById("cdDisposition").value = crmData.dispositions[0];
   document.getElementById("cdNotes").value = "";
@@ -492,7 +656,7 @@ async function openProposalBuilder(leadId = "") {
   document.getElementById("qBiz").value = lead?.name || "";
   document.getElementById("qContact").value = lead?.contact_person || "Founder";
   document.getElementById("qCat").value = lead?.category || "clinic";
-  document.getElementById("qPhone").value = lead?.phone || "";
+  document.getElementById("qPhone").value = extractLeadPhones(lead?.phone || "").primary;
   document.getElementById("qEmail").value = lead?.email || "";
   document.getElementById("qDiscount").value = 0;
   document.getElementById("qGst").value = "0";
@@ -575,6 +739,7 @@ function renderProposals() {
   document.getElementById("proposalsGrid").innerHTML = list.length
     ? list.map((p) => {
         const shareUrl = `${window.location.origin}/proposal/${p.proposal_id}`;
+        const primaryPhone = extractLeadPhones(p.phone || "").primary;
         const waMsg = `Hi ${p.contact_person || p.business_name}, sharing your custom PavitraAI Automation Proposal & Quotation (${inr(p.total_inr)}): ${shareUrl}`;
         const delivCount = (() => { try { return JSON.parse(p.deliverables_json || "[]").length; } catch { return 0; } })();
         return `
@@ -595,11 +760,56 @@ function renderProposals() {
           <div class="flex flex-wrap gap-2">
             <button onclick='downloadProposalPdf(${JSON.stringify(p)})' class="rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold text-[#160409]">Download Full PDF</button>
             <a href="/proposal/${esc(p.proposal_id)}" target="_blank" class="rounded-lg bg-[#bae6fd] px-3 py-1.5 text-xs font-extrabold text-[#160409]">Open Client View</a>
-            <a href="https://wa.me/${esc((p.phone || "").replace(/\D/g, ""))}?text=${encodeURIComponent(waMsg)}" target="_blank" class="rounded-lg border border-emerald-400/35 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-200">Send WhatsApp</a>
+            <a href="https://wa.me/${esc(primaryPhone.replace(/\D/g, ""))}?text=${encodeURIComponent(waMsg)}" target="_blank" class="rounded-lg border border-emerald-400/35 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-200">Send WhatsApp</a>
+            <button onclick="deleteProposal('${esc(p.proposal_id)}', '${esc(p.business_name).replace(/'/g, "\\'")}')" class="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">🗑️ Delete Quote</button>
+            ${p.lead_id ? `<button onclick="deleteLeadWithConfirm('${esc(p.lead_id)}', '${esc(p.business_name).replace(/'/g, "\\'")}')" class="rounded-lg border border-rose-400/35 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/30">🗑️ Delete Lead</button>` : ""}
           </div>
         </div>`;
       }).join("")
     : '<div class="col-span-2 glass rounded-3xl p-8 text-center text-sm text-purple-200/60">No proposals yet. Click "+ Create Proposal & Quote".</div>';
+  renderProposalLeadsBox();
+}
+
+function renderProposalLeadsBox() {
+  const box = document.getElementById("proposalLeadsBox");
+  if (!box) return;
+  const q = (document.getElementById("propLeadSearch")?.value || "").trim().toLowerCase();
+  const leads = (crmData?.leads || []).filter((l) => {
+    if (!q) return true;
+    return [l.name, l.phone, l.category, l.status, l.city].some((v) => String(v || "").toLowerCase().includes(q));
+  });
+  box.innerHTML = leads.length
+    ? leads.slice(0, 30).map((l) => {
+        const phones = extractLeadPhones(l.phone);
+        return `
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-200/15 bg-black/30 px-3.5 py-2.5 text-xs">
+          <div>
+            <span class="font-bold text-white">${esc(l.name)}</span>
+            <span class="ml-2 rounded bg-[#c4b5fd]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#c4b5fd]">${esc(l.status)}</span>
+            <span class="ml-2 text-purple-200/70">${esc(phones.primary)}${phones.secondary.length ? ` (+${phones.secondary.length})` : ""}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openProposalBuilder('${esc(l.lead_id)}')" class="rounded-lg bg-[#c4b5fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">📄 Quote</button>
+            <button onclick="deleteLeadWithConfirm('${esc(l.lead_id)}', '${esc(l.name).replace(/'/g, "\\'")}')" class="rounded-lg border border-rose-400/35 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/30">🗑️ Delete Lead</button>
+          </div>
+        </div>`;
+      }).join("")
+    : '<p class="text-xs text-purple-200/60">No matching leads.</p>';
+}
+
+async function deleteProposal(proposalId, bizName) {
+  if (!confirm(`Delete quotation ${proposalId} (${bizName})?`)) return;
+  const res = await fetch(`/api/crm/proposals/${proposalId}`, { method: "DELETE" });
+  if (!res.ok) return showToast("Failed to delete proposal.", true);
+  showToast(`Deleted proposal ${proposalId}.`);
+  loadOverview();
+}
+
+async function deleteLeadWithConfirm(leadId, name) {
+  if (!confirm(`Delete lead "${name}" from CRM permanently?`)) return;
+  await fetch(`/api/crm/leads/${leadId}`, { method: "DELETE" });
+  showToast(`Deleted lead: ${name}.`);
+  loadOverview();
 }
 
 function downloadProposalPdf(p) {
@@ -925,4 +1135,6 @@ async function sendDigestNow() {
   loadOverview();
 }
 
+applyTheme(localStorage.getItem("pavitra_theme") || "dark");
+initSidebarControls();
 initAuth();

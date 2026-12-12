@@ -363,6 +363,19 @@ async function submitAudit(e) {
   out.textContent = res.ok ? data.message : (data.detail || "Could not submit.");
 }
 
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("pavitra_theme", theme);
+  const btn = document.getElementById("themeToggleBtn");
+  if (btn) btn.textContent = theme === "light" ? "🌙 Dark" : "☀️ Light";
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  applyTheme(cur === "dark" ? "light" : "dark");
+}
+
+applyTheme(localStorage.getItem("pavitra_theme") || "dark");
 renderSimulator("clinic", false);
 renderIndustries();
 setCompareMode("after");

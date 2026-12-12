@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PavitraAI CRM — Sales, Calls, Meetings &amp; Proposals</title>
+  <script>
+    (function(){
+      var t = localStorage.getItem("pavitra_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <style>
@@ -23,18 +29,102 @@
       border: 1px solid rgba(196, 181, 253, 0.21);
       box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
+
+    /* Adjustable Sidebar States (Desktop) */
+    @media (min-width: 1024px) {
+      #sidebar { width: var(--sidebar-w, 256px); min-width: 72px; transition: width 0.16s ease; }
+      #sidebar.is-resizing { transition: none; }
+      #sidebar.collapsed { width: 74px !important; }
+      #sidebar.collapsed .side-hide { display: none !important; }
+      #sidebar.collapsed .nav-btn { justify-content: center; padding-left: 0; padding-right: 0; }
+      #sidebar.collapsed .side-brand-wrap { justify-content: center; }
+      #sidebar.collapsed .side-demo-grid { grid-template-columns: 1fr; }
+    }
+    #sidebarResizer {
+      position: absolute;
+      top: 0;
+      right: -3px;
+      width: 6px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 45;
+      transition: background-color 0.15s;
+    }
+    #sidebarResizer:hover, #sidebar.is-resizing #sidebarResizer {
+      background: rgba(196, 181, 253, 0.55);
+    }
+
+    /* Light Mode Theme Overrides (Cherry Cola, Lavender, Pista, Glacier Daylight) */
+    html[data-theme="light"] body {
+      background-color: #fdf7fa;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(196, 181, 253, 0.32), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(186, 230, 253, 0.35), transparent 40%),
+        radial-gradient(circle at 60% 88%, rgba(167, 243, 208, 0.28), transparent 44%),
+        linear-gradient(155deg, #fff9fc 0%, #f5effb 55%, #eff8f6 100%);
+      color: #240914;
+    }
+    html[data-theme="light"] #sidebar {
+      background: rgba(255, 250, 253, 0.92) !important;
+      border-color: rgba(136, 19, 55, 0.14) !important;
+    }
+    html[data-theme="light"] header {
+      background: rgba(255, 250, 253, 0.88) !important;
+      border-color: rgba(136, 19, 55, 0.14) !important;
+    }
+    html[data-theme="light"] .glass {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(248, 243, 255, 0.9));
+      border-color: rgba(136, 19, 55, 0.14);
+      box-shadow: 0 12px 32px rgba(88, 28, 55, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    html[data-theme="light"] .text-white { color: #240914 !important; }
+    html[data-theme="light"] .text-slate-100,
+    html[data-theme="light"] .text-slate-200,
+    html[data-theme="light"] .text-slate-300 { color: #3b1727 !important; }
+    html[data-theme="light"] [class*="text-purple-100"],
+    html[data-theme="light"] [class*="text-purple-200"] { color: #5b2c44 !important; }
+    html[data-theme="light"] .text-\[\#a7f3d0\] { color: #047857 !important; }
+    html[data-theme="light"] .text-\[\#bae6fd\] { color: #0369a1 !important; }
+    html[data-theme="light"] .text-\[\#c4b5fd\] { color: #6d28d9 !important; }
+    html[data-theme="light"] .text-emerald-200 { color: #047857 !important; }
+    html[data-theme="light"] .text-rose-200,
+    html[data-theme="light"] .text-rose-300 { color: #be123c !important; }
+    html[data-theme="light"] .text-amber-200 { color: #b45309 !important; }
+    html[data-theme="light"] [class*="bg-black/"],
+    html[data-theme="light"] [class*="bg-\[\#120307\]"],
+    html[data-theme="light"] .bg-white\/10,
+    html[data-theme="light"] .bg-white\/5 {
+      background-color: rgba(245, 237, 250, 0.72) !important;
+    }
+    html[data-theme="light"] input,
+    html[data-theme="light"] select,
+    html[data-theme="light"] textarea {
+      background-color: #ffffff !important;
+      color: #240914 !important;
+      border-color: rgba(136, 19, 55, 0.22) !important;
+    }
+    html[data-theme="light"] .nav-btn.is-active {
+      background-color: rgba(167, 243, 208, 0.32) !important;
+      color: #065f46 !important;
+    }
+    html[data-theme="light"] tr:hover {
+      background-color: rgba(205, 180, 255, 0.14) !important;
+    }
   </style>
 </head>
 <body class="min-h-screen text-slate-100 antialiased selection:bg-[#c4b5fd] selection:text-[#160409]">
   <!-- Auth Gate Overlay -->
   <div id="authGate" class="flex min-h-screen items-center justify-center p-4">
     <div class="glass w-full max-w-sm rounded-3xl p-7 shadow-2xl">
-      <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</div>
-        <div>
-          <h1 class="text-lg font-extrabold text-white">PavitraAI Admin CRM</h1>
-          <p class="text-xs text-purple-200/70">Sign in to manage leads, calls &amp; quotes</p>
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</div>
+          <div>
+            <h1 class="text-lg font-extrabold text-white">PavitraAI Admin CRM</h1>
+            <p class="text-xs text-purple-200/70">Sign in to manage leads, calls &amp; quotes</p>
+          </div>
         </div>
+        <button type="button" onclick="toggleTheme()" class="theme-toggle-btn rounded-xl border border-purple-200/20 bg-white/5 px-2.5 py-1.5 text-[11px] font-bold text-white">☀️ Light</button>
       </div>
       <form onsubmit="submitGateLogin(event)" class="mt-6 space-y-3 text-xs">
         <div>
@@ -57,39 +147,44 @@
   <!-- Main CRM App Shell -->
   <div id="crmShell" class="hidden min-h-screen">
     <div class="flex min-h-screen">
-      <!-- Sidebar -->
-      <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-purple-200/15 bg-[#19050b]/95 backdrop-blur-xl transition-transform lg:static lg:translate-x-0">
-        <div class="flex items-center justify-between border-b border-purple-200/15 px-5 py-4">
-          <div class="flex items-center gap-2.5">
-            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</div>
-            <div>
-              <p id="sideBrand" class="text-sm font-extrabold text-white">PavitraAI CRM</p>
+      <!-- Sidebar (Resizable & Collapsible) -->
+      <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 -translate-x-full flex-col border-r border-purple-200/15 bg-[#19050b]/95 backdrop-blur-xl transition-transform lg:relative lg:translate-x-0">
+        <div id="sidebarResizer" class="hidden lg:block" title="Drag to resize sidebar"></div>
+        <div class="side-brand-wrap flex items-center justify-between border-b border-purple-200/15 px-4 py-4">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</div>
+            <div class="side-hide min-w-0">
+              <p id="sideBrand" class="truncate text-sm font-extrabold text-white">PavitraAI CRM</p>
               <p class="text-[10px] font-semibold text-[#a7f3d0]">ADMIN WORKSPACE</p>
             </div>
           </div>
+          <button id="sidebarCollapseBtn" onclick="toggleSidebarCollapse()" title="Collapse / Expand Sidebar" class="hidden rounded-lg border border-purple-200/20 px-2 py-1 text-xs font-bold text-purple-200 hover:bg-white/10 lg:inline-flex">«</button>
           <button onclick="toggleSidebar()" class="text-lg text-purple-200 lg:hidden">&times;</button>
         </div>
 
         <nav class="flex-1 space-y-1 p-3 text-xs sm:text-sm">
-          <button onclick="switchView('overview')" id="nav-overview" class="nav-btn flex w-full items-center gap-3 rounded-xl bg-white/10 px-3.5 py-2.5 font-bold text-[#a7f3d0]">📊 Overview</button>
-          <button onclick="switchView('crm')" id="nav-crm" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">🎯 Leads &amp; Pipeline</button>
-          <button onclick="switchView('meetings')" id="nav-meetings" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">📅 Meetings &amp; Follow-Ups</button>
-          <button onclick="switchView('proposals')" id="nav-proposals" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">📄 Proposals &amp; Quotes</button>
-          <button onclick="switchView('outreach')" id="nav-outreach" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">⚡ Outreach Sequencer</button>
-          <button onclick="switchView('clients')" id="nav-clients" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">🏢 Clients &amp; Delivery</button>
-          <button onclick="switchView('integrations')" id="nav-integrations" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5">🔌 Integrations &amp; Digest</button>
+          <button onclick="switchView('overview')" id="nav-overview" title="Overview" class="nav-btn is-active flex w-full items-center gap-3 rounded-xl bg-white/10 px-3.5 py-2.5 font-bold text-[#a7f3d0]"><span class="shrink-0">📊</span><span class="side-hide truncate">Overview</span></button>
+          <button onclick="switchView('crm')" id="nav-crm" title="Leads & Pipeline" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">🎯</span><span class="side-hide truncate">Leads &amp; Pipeline</span></button>
+          <button onclick="switchView('meetings')" id="nav-meetings" title="Meetings & Follow-Ups" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">📅</span><span class="side-hide truncate">Meetings &amp; Follow-Ups</span></button>
+          <button onclick="switchView('proposals')" id="nav-proposals" title="Proposals & Quotes" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">📄</span><span class="side-hide truncate">Proposals &amp; Quotes</span></button>
+          <button onclick="switchView('outreach')" id="nav-outreach" title="Outreach Sequencer" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">⚡</span><span class="side-hide truncate">Outreach Sequencer</span></button>
+          <button onclick="switchView('clients')" id="nav-clients" title="Clients & Delivery" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">🏢</span><span class="side-hide truncate">Clients &amp; Delivery</span></button>
+          <button onclick="switchView('integrations')" id="nav-integrations" title="Integrations & Digest" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">🔌</span><span class="side-hide truncate">Integrations &amp; Digest</span></button>
         </nav>
 
-        <div class="border-t border-purple-200/15 p-4 space-y-2">
-          <div class="grid grid-cols-2 gap-1.5">
-            <a href="/demo/clinic" target="_blank" class="flex items-center justify-center rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 py-2 text-[11px] font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/20">🩺 Clinic Demo</a>
-            <a href="/demo/gym" target="_blank" class="flex items-center justify-center rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 py-2 text-[11px] font-bold text-[#bae6fd] hover:bg-[#bae6fd]/20">🏋️ Gym Demo</a>
+        <div class="border-t border-purple-200/15 p-3 space-y-2">
+          <div class="side-demo-grid grid grid-cols-2 gap-1.5">
+            <a href="/demo/clinic" target="_blank" title="Clinic Demo" class="flex items-center justify-center gap-1 rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 py-2 text-[11px] font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/20"><span>🩺</span><span class="side-hide">Clinic</span></a>
+            <a href="/demo/gym" target="_blank" title="Gym Demo" class="flex items-center justify-center gap-1 rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 py-2 text-[11px] font-bold text-[#bae6fd] hover:bg-[#bae6fd]/20"><span>🏋️</span><span class="side-hide">Gym</span></a>
           </div>
-          <a href="/" target="_blank" class="flex w-full items-center justify-center rounded-xl border border-purple-200/20 bg-black/30 py-2 text-xs font-semibold text-white hover:border-[#bae6fd]/60">
-            Landing Page &nearr;
+          <a href="/guide" target="_blank" title="Visual Blueprint Deck" class="flex w-full items-center justify-center gap-1 rounded-xl border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 py-2 text-xs font-semibold text-[#c4b5fd] hover:bg-[#c4b5fd]/20">
+            <span>📘</span><span class="side-hide">Blueprint Deck</span>
           </a>
-          <button onclick="logoutAdmin()" class="w-full rounded-xl bg-rose-500/15 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25">
-            Sign Out
+          <a href="/" target="_blank" title="Landing Page" class="flex w-full items-center justify-center gap-1 rounded-xl border border-purple-200/20 bg-black/30 py-2 text-xs font-semibold text-white hover:border-[#bae6fd]/60">
+            <span>🌐</span><span class="side-hide">Landing Page &nearr;</span>
+          </a>
+          <button onclick="logoutAdmin()" title="Sign Out" class="w-full rounded-xl bg-rose-500/15 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25">
+            <span>🚪</span><span class="side-hide"> Sign Out</span>
           </button>
         </div>
       </aside>
@@ -104,7 +199,10 @@
               <p class="text-[11px] text-purple-200/70">Manual Punch &bull; Direct Call &bull; Disposition &bull; Meeting Card &bull; Proposal</p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="toggleTheme()" title="Toggle Light / Dark Mode" class="theme-toggle-btn rounded-xl border border-purple-200/20 bg-black/30 px-3 py-2 text-xs font-bold text-white hover:border-[#c4b5fd]/60">
+              ☀️ Light
+            </button>
             <button onclick="openPunchLeadModal()" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] px-3.5 py-2 text-xs font-extrabold text-[#160409] shadow-lg">
               + Punch Lead
             </button>
@@ -204,7 +302,7 @@
             <div class="glass space-y-3 rounded-2xl p-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2">
-                  <input id="crmSearch" oninput="renderCrmView()" placeholder="Search name, phone, city..." class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-3 py-1.5 text-xs text-white sm:w-60" />
+                  <input id="crmSearch" oninput="renderCrmView()" placeholder="Search name, phone, city..." class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-3 py-1.5 text-xs text-white sm:w-52" />
                   <select id="crmIndustryFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
                     <option value="all">All Industries</option>
                     <option value="clinic">Clinics</option>
@@ -217,18 +315,45 @@
                   <select id="crmStageFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
                     <option value="all">All Stages</option>
                   </select>
+                  <select id="crmScoreFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
+                    <option value="all">All Scores</option>
+                    <option value="hot">Hot (8–10)</option>
+                    <option value="warm">Warm (5–7)</option>
+                    <option value="cold">Cold (1–4)</option>
+                  </select>
+                  <select id="crmSourceFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
+                    <option value="all">All Sources</option>
+                  </select>
+                  <select id="crmSort" onchange="renderCrmView()" class="rounded-xl border border-[#bae6fd]/35 bg-[#120307]/80 px-2.5 py-1.5 text-xs font-semibold text-[#bae6fd]">
+                    <option value="updated_desc">Sort: Recently Updated</option>
+                    <option value="score_desc">Sort: Score High &rarr; Low</option>
+                    <option value="score_asc">Sort: Score Low &rarr; High</option>
+                    <option value="name_asc">Sort: Name A &rarr; Z</option>
+                    <option value="name_desc">Sort: Name Z &rarr; A</option>
+                    <option value="reviews_desc">Sort: Reviews High &rarr; Low</option>
+                  </select>
                 </div>
-                <div class="inline-flex rounded-xl border border-purple-200/20 bg-black/30 p-0.5 text-xs">
-                  <button id="btnTableMode" onclick="setCrmMode('table')" class="rounded-lg bg-[#c4b5fd] px-3 py-1 font-bold text-[#160409]">Table</button>
-                  <button id="btnKanbanMode" onclick="setCrmMode('kanban')" class="rounded-lg px-3 py-1 font-semibold text-purple-100">Kanban</button>
+                <div class="flex items-center gap-2">
+                  <button onclick="cleanupMultiPhones()" title="Normalize multi-number rows cleanly" class="rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/20">✨ Clean Multi-Numbers</button>
+                  <div class="inline-flex rounded-xl border border-purple-200/20 bg-black/30 p-0.5 text-xs">
+                    <button id="btnTableMode" onclick="setCrmMode('table')" class="rounded-lg bg-[#c4b5fd] px-3 py-1 font-bold text-[#160409]">Table</button>
+                    <button id="btnKanbanMode" onclick="setCrmMode('kanban')" class="rounded-lg px-3 py-1 font-semibold text-purple-100">Kanban</button>
+                  </div>
                 </div>
               </div>
-              <div class="flex flex-wrap gap-1.5 text-[11px]">
-                <button onclick="applyQuickFilter('all')" class="rounded-full border border-purple-200/20 bg-white/5 px-3 py-1 text-white hover:border-[#a7f3d0]">All Leads</button>
-                <button onclick="applyQuickFilter('hot')" class="rounded-full border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 px-3 py-1 text-[#a7f3d0]">Score 8+ Hot</button>
-                <button onclick="applyQuickFilter('due')" class="rounded-full border border-[#bae6fd]/30 bg-[#bae6fd]/10 px-3 py-1 text-[#bae6fd]">Has Follow-Up</button>
-                <button onclick="applyQuickFilter('PROPOSAL_SENT')" class="rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1 text-[#c4b5fd]">Proposal Sent</button>
-                <button onclick="applyQuickFilter('CLOSED_WON')" class="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-emerald-200">Closed Won</button>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex flex-wrap gap-1.5">
+                  <button onclick="applyQuickFilter('all')" class="rounded-full border border-purple-200/20 bg-white/5 px-3 py-1 text-white hover:border-[#a7f3d0]">All Leads</button>
+                  <button onclick="applyQuickFilter('hot')" class="rounded-full border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 px-3 py-1 text-[#a7f3d0]">Score 8+ Hot</button>
+                  <button onclick="applyQuickFilter('due')" class="rounded-full border border-[#bae6fd]/30 bg-[#bae6fd]/10 px-3 py-1 text-[#bae6fd]">Has Follow-Up</button>
+                  <button onclick="applyQuickFilter('multi')" class="rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1 text-[#c4b5fd]">Multi-Number Leads</button>
+                  <button onclick="applyQuickFilter('PROPOSAL_SENT')" class="rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1 text-[#c4b5fd]">Proposal Sent</button>
+                  <button onclick="applyQuickFilter('CLOSED_WON')" class="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-emerald-200">Closed Won</button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="crmResultCount" class="font-semibold text-purple-200/75">Showing 0 leads</span>
+                  <button onclick="resetCrmFilters()" class="rounded-lg border border-purple-200/20 px-2 py-0.5 text-[10px] font-semibold text-purple-200 hover:bg-white/10">Reset Filters</button>
+                </div>
               </div>
             </div>
 
@@ -278,6 +403,18 @@
               </button>
             </div>
             <div id="proposalsGrid" class="grid gap-4 md:grid-cols-2"></div>
+
+            <!-- Quoted & Pipeline Leads Manager inside Proposals Section -->
+            <div class="glass rounded-3xl p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-[#c4b5fd]">Manage Leads in Proposal &amp; Quotation Queue</h3>
+                  <p class="text-[11px] text-purple-200/70">Create a quote for any lead or delete unwanted leads directly from this section.</p>
+                </div>
+                <input id="propLeadSearch" oninput="renderProposalLeadsBox()" placeholder="Search leads to quote or delete..." class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-3 py-1.5 text-xs text-white sm:w-64" />
+              </div>
+              <div id="proposalLeadsBox" class="max-h-72 space-y-2 overflow-y-auto pr-1"></div>
+            </div>
           </section>
 
           <!-- VIEW: OUTREACH SEQUENCER -->

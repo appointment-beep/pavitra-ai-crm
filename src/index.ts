@@ -16,6 +16,7 @@ import {
   CRM_STAGES,
   currentIstYm,
   defaultProposalBlueprint,
+  formatStoredPhones,
   generateIcebreakers,
   industryLabel,
   normalizeIndianPhone,
@@ -23,6 +24,7 @@ import {
   nowIstIso,
   OUTREACH_HALT_STAGES,
   parseCsvRows,
+  parseIndianPhones,
   rowsToCsv,
   SAMPLE_MULTI_LEADS,
   scoreLead,
@@ -193,14 +195,20 @@ async function upsertLead(
     nextFollowupAt?: string;
   }
 ): Promise<{ lead: LeadRow; created: boolean }> {
-  const normPhone = normalizeIndianPhone(input.phone);
-  const existing = await db.prepare("SELECT * FROM leads WHERE phone = ?").bind(normPhone).first<LeadRow>();
+  const normPhones = parseIndianPhones(input.phone);
+  const storedPhone = normPhones.join(" | ") || normalizeIndianPhone(input.phone);
+  const primaryPhone = normPhones[0] || storedPhone;
+  const existing = await db
+    .prepare("SELECT * FROM leads WHERE phone = ? OR phone = ? OR phone LIKE ? LIMIT 1")
+    .bind(storedPhone, primaryPhone, `%${primaryPhone}%`)
+    .first<LeadRow>();
   const ts = nowIstIso();
 
   if (existing) {
     await db
       .prepare(
         `UPDATE leads SET
+          phone = COALESCE(NULLIF(?, ''), phone),
           name = COALESCE(NULLIF(?, ''), name),
           contact_person = COALESCE(NULLIF(?, ''), contact_person),
           category = COALESCE(NULLIF(?, ''), category),
@@ -219,6 +227,7 @@ async function upsertLead(
         WHERE lead_id = ?`
       )
       .bind(
+        storedPhone,
         input.name,
         input.contactPerson || "",
         input.category,
@@ -256,7 +265,7 @@ async function upsertLead(
       input.name.trim(),
       (input.contactPerson || "").trim(),
       input.category,
-      normPhone,
+      storedPhone,
       (input.email || "").trim(),
       (input.city || "").trim(),
       input.source || "Manual",
@@ -1067,6 +1076,29 @@ export default {
 
           const createdProp = await env.DB.prepare("SELECT * FROM proposals WHERE proposal_id = ?").bind(proposalId).first();
           return json({ status: "ok", proposal: createdProp, share_url: shareUrl, brand_name: settings.brand_name });
+        }
+
+        const propDelMatch = pathname.match(/^\/api\/crm\/proposals\/([^/]+)$/);
+        if (propDelMatch && method === "DELETE") {
+          await env.DB.prepare("DELETE FROM proposals WHERE proposal_id = ?").bind(propDelMatch[1]).run();
+          return json({ status: "deleted" });
+        }
+
+        if (pathname === "/api/crm/leads/cleanup-phones" && method === "POST") {
+          const { results: allLeads } = await env.DB.prepare("SELECT lead_id, phone FROM leads").all<{ lead_id: string; phone: string }>();
+          let fixed = 0;
+          for (const row of allLeads) {
+            const clean = formatStoredPhones(row.phone);
+            if (clean && clean !== row.phone) {
+              try {
+                await env.DB.prepare("UPDATE leads SET phone = ?, updated_at = ? WHERE lead_id = ?").bind(clean, nowIstIso(), row.lead_id).run();
+                fixed++;
+              } catch {
+                // Skip if a cleaned duplicate phone collides with an existing UNIQUE row
+              }
+            }
+          }
+          return json({ status: "ok", fixed });
         }
 
         if (pathname === "/api/crm/proposal-blueprint" && method === "GET") {

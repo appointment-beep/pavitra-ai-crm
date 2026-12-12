@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PavitraAI — Intelligent Business Automation Agency</title>
+  <script>
+    (function(){
+      var t = localStorage.getItem("pavitra_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -48,6 +54,62 @@
       50% { transform: translateY(-7px); }
     }
     .float-slow { animation: floatSlow 6s ease-in-out infinite; }
+
+    /* Light Mode Theme Overrides (Cherry Cola, Lavender, Pista, Glacier Daylight) */
+    html[data-theme="light"] body {
+      background-color: #fdf7fa;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(196, 181, 253, 0.34), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(186, 230, 253, 0.38), transparent 40%),
+        radial-gradient(circle at 50% 82%, rgba(167, 243, 208, 0.32), transparent 46%),
+        linear-gradient(155deg, #fff9fc 0%, #f5effb 52%, #eff8f6 100%);
+      color: #240914;
+    }
+    html[data-theme="light"] header {
+      background: rgba(255, 250, 253, 0.85) !important;
+      border-color: rgba(136, 19, 55, 0.14) !important;
+    }
+    html[data-theme="light"] footer {
+      background: rgba(250, 242, 247, 0.92) !important;
+      border-color: rgba(136, 19, 55, 0.14) !important;
+      color: #5b2c44 !important;
+    }
+    html[data-theme="light"] .glass {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(249, 244, 255, 0.88));
+      border-color: rgba(136, 19, 55, 0.14);
+      box-shadow: 0 14px 36px rgba(88, 28, 55, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    html[data-theme="light"] .text-white { color: #240914 !important; }
+    html[data-theme="light"] .text-slate-100,
+    html[data-theme="light"] .text-slate-200,
+    html[data-theme="light"] .text-slate-300 { color: #3b1727 !important; }
+    html[data-theme="light"] [class*="text-purple-100"],
+    html[data-theme="light"] [class*="text-purple-200"] { color: #5b2c44 !important; }
+    html[data-theme="light"] .text-\[\#a7f3d0\] { color: #047857 !important; }
+    html[data-theme="light"] .text-\[\#bae6fd\] { color: #0369a1 !important; }
+    html[data-theme="light"] .text-\[\#c4b5fd\] { color: #6d28d9 !important; }
+    html[data-theme="light"] .text-rose-300,
+    html[data-theme="light"] .text-rose-200 { color: #be123c !important; }
+    html[data-theme="light"] .bg-\[\#130308\]\/80,
+    html[data-theme="light"] .bg-\[\#120307\]\/60,
+    html[data-theme="light"] .bg-black\/35,
+    html[data-theme="light"] .bg-\[\#3a0c1b\]\/70 {
+      background-color: rgba(246, 238, 250, 0.78) !important;
+    }
+    html[data-theme="light"] input,
+    html[data-theme="light"] select,
+    html[data-theme="light"] textarea {
+      background-color: #ffffff !important;
+      color: #240914 !important;
+      border-color: rgba(136, 19, 55, 0.22) !important;
+    }
+    html[data-theme="light"] .bg-gradient-to-r.from-\[\#c4b5fd\],
+    html[data-theme="light"] .bg-gradient-to-r.from-\[\#a7f3d0\] {
+      color: #18040a !important;
+    }
+    html[data-theme="light"] h1 .bg-clip-text {
+      background-image: linear-gradient(90deg, #881337 0%, #6d28d9 52%, #047857 100%) !important;
+    }
   </style>
 </head>
 <body class="relative min-h-screen text-slate-100 antialiased selection:bg-[#c4b5fd] selection:text-[#18040a]">
@@ -74,6 +136,9 @@
       </nav>
 
       <div class="flex items-center gap-2.5">
+        <button id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" class="rounded-xl border border-purple-200/25 bg-white/5 px-3 py-2 text-xs font-bold text-white hover:border-[#c4b5fd]/60 transition">
+          ☀️ Light
+        </button>
         <button onclick="openAuditModal()" class="hidden rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-3.5 py-2 text-xs font-semibold text-[#a7f3d0] hover:bg-[#a7f3d0]/20 sm:inline-flex">
           Book Free Audit
         </button>
