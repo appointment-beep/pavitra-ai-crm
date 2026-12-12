@@ -46,9 +46,118 @@
       position: fixed;
       inset: 0;
       pointer-events: none;
-      z-index: 0;
-      background: radial-gradient(540px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 181, 253, 0.11), transparent 70%);
+      z-index: 1;
+      background:
+        radial-gradient(280px circle at var(--mx, 50%) var(--my, 20%), rgba(167, 243, 208, 0.14), transparent 65%),
+        radial-gradient(620px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 181, 253, 0.16), transparent 72%);
+      transition: background 0.08s linear;
     }
+    .cursor-ring, .cursor-dot {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .cursor-ring {
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      margin-top: -17px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(196, 181, 253, 0.72);
+      background: radial-gradient(circle, rgba(186, 230, 253, 0.14), transparent 70%);
+      box-shadow: 0 0 18px rgba(196, 181, 253, 0.28);
+    }
+    .cursor-ring.is-hover {
+      width: 48px;
+      height: 48px;
+      margin-left: -24px;
+      margin-top: -24px;
+      border-color: rgba(167, 243, 208, 0.92);
+      background: radial-gradient(circle, rgba(167, 243, 208, 0.16), transparent 72%);
+      box-shadow: 0 0 24px rgba(167, 243, 208, 0.35);
+    }
+    .cursor-ring.is-down {
+      transform: translate3d(var(--rx, -100px), var(--ry, -100px), 0) scale(0.82) !important;
+    }
+    .cursor-dot {
+      width: 7px;
+      height: 7px;
+      margin-left: -3.5px;
+      margin-top: -3.5px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #a7f3d0, #bae6fd);
+      box-shadow: 0 0 10px rgba(167, 243, 208, 0.85);
+    }
+    @media (hover: none), (pointer: coarse) {
+      .cursor-ring, .cursor-dot { display: none !important; }
+    }
+
+    /* Even, Harmonized Live AI Workflow Engine Theme */
+    .sim-tab {
+      border-radius: 0.75rem;
+      padding: 0.38rem 0.78rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid rgba(196, 181, 253, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e9d5ff;
+      transition: all 0.2s ease;
+    }
+    .sim-tab:hover {
+      border-color: rgba(186, 230, 253, 0.5);
+      background: rgba(196, 181, 253, 0.12);
+    }
+    .sim-tab.active {
+      background: linear-gradient(135deg, rgba(196, 181, 253, 0.28), rgba(186, 230, 253, 0.26));
+      border-color: rgba(186, 230, 253, 0.65);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(196, 181, 253, 0.18);
+    }
+    .sim-step {
+      border-radius: 1rem;
+      border: 1px solid rgba(196, 181, 253, 0.18);
+      background: rgba(255, 255, 255, 0.045);
+      padding: 0.75rem 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: all 0.28s ease;
+    }
+    .sim-step.is-lit {
+      border-color: rgba(167, 243, 208, 0.52);
+      background: rgba(186, 230, 253, 0.08);
+    }
+    .sim-tag {
+      flex-shrink: 0;
+      min-width: 92px;
+      text-align: center;
+      border-radius: 0.55rem;
+      border: 1px solid rgba(196, 181, 253, 0.28);
+      background: rgba(196, 181, 253, 0.12);
+      padding: 0.24rem 0.5rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #e9d5ff;
+    }
+    .sim-text {
+      font-size: 0.76rem;
+      line-height: 1.4;
+      color: #f3edf8;
+    }
+    .sim-footer {
+      border-radius: 1rem;
+      border: 1px solid rgba(196, 181, 253, 0.24);
+      background: rgba(255, 255, 255, 0.055);
+      padding: 0.75rem 1rem;
+    }
+
     @keyframes floatSlow {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-7px); }
@@ -110,10 +219,60 @@
     html[data-theme="light"] h1 .bg-clip-text {
       background-image: linear-gradient(90deg, #881337 0%, #6d28d9 52%, #047857 100%) !important;
     }
+    html[data-theme="light"] .spotlight {
+      background:
+        radial-gradient(280px circle at var(--mx, 50%) var(--my, 20%), rgba(167, 243, 208, 0.22), transparent 65%),
+        radial-gradient(620px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 181, 253, 0.22), transparent 72%);
+    }
+    html[data-theme="light"] .cursor-ring {
+      border-color: rgba(136, 19, 55, 0.55);
+      background: radial-gradient(circle, rgba(196, 181, 253, 0.2), transparent 70%);
+      box-shadow: 0 0 16px rgba(136, 19, 55, 0.18);
+    }
+    html[data-theme="light"] .cursor-ring.is-hover {
+      border-color: rgba(4, 120, 87, 0.8);
+      background: radial-gradient(circle, rgba(167, 243, 208, 0.26), transparent 72%);
+    }
+    html[data-theme="light"] .cursor-dot {
+      background: linear-gradient(135deg, #881337, #6d28d9);
+      box-shadow: 0 0 8px rgba(109, 40, 217, 0.55);
+    }
+    html[data-theme="light"] .sim-tab {
+      background: rgba(255, 255, 255, 0.72);
+      border-color: rgba(136, 19, 55, 0.16);
+      color: #4a1d35;
+    }
+    html[data-theme="light"] .sim-tab.active {
+      background: linear-gradient(135deg, rgba(196, 181, 253, 0.45), rgba(186, 230, 253, 0.5));
+      border-color: rgba(109, 40, 217, 0.45);
+      color: #240914;
+    }
+    html[data-theme="light"] .sim-step {
+      background: rgba(255, 255, 255, 0.78);
+      border-color: rgba(136, 19, 55, 0.14);
+    }
+    html[data-theme="light"] .sim-step.is-lit {
+      border-color: rgba(4, 120, 87, 0.45);
+      background: rgba(236, 253, 245, 0.88);
+    }
+    html[data-theme="light"] .sim-tag {
+      background: rgba(109, 40, 217, 0.1);
+      border-color: rgba(109, 40, 217, 0.24);
+      color: #5b21b6;
+    }
+    html[data-theme="light"] .sim-text {
+      color: #240914;
+    }
+    html[data-theme="light"] .sim-footer {
+      background: rgba(255, 255, 255, 0.8);
+      border-color: rgba(136, 19, 55, 0.16);
+    }
   </style>
 </head>
 <body class="relative min-h-screen text-slate-100 antialiased selection:bg-[#c4b5fd] selection:text-[#18040a]">
   <div class="spotlight" id="spotlight"></div>
+  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
 
   <!-- Navbar -->
   <header class="sticky top-0 z-40 border-b border-purple-200/15 bg-[#1a050b]/80 backdrop-blur-xl">
@@ -211,7 +370,7 @@
           <div class="mt-4 flex flex-wrap gap-1.5" id="simTabs"></div>
           <div id="simFeed" class="mt-4 space-y-2.5"></div>
 
-          <div class="mt-4 flex items-center justify-between rounded-2xl border border-[#a7f3d0]/25 bg-[#120307]/60 px-4 py-3 text-xs">
+          <div class="sim-footer mt-4 flex items-center justify-between text-xs">
             <span class="text-purple-100/75">Impact: <strong id="simOutcome" class="text-[#a7f3d0]">No-Shows Cut by 62%</strong></span>
             <button onclick="openAuditModal()" class="font-bold text-[#bae6fd] hover:underline">Build This &rarr;</button>
           </div>

@@ -159,24 +159,71 @@ const FAQS = [
   { q: "Can we customize workflows for our specific clinic, gym, CA, or law firm rules?", a: "100%. Every prompt, follow-up interval, calendar rule, and quotation template is customized to your exact business hours and services." },
 ];
 
-document.addEventListener("mousemove", (e) => {
+(function initCursorEffects() {
   const sp = document.getElementById("spotlight");
-  if (sp) {
-    sp.style.setProperty("--mx", e.clientX + "px");
-    sp.style.setProperty("--my", e.clientY + "px");
+  const ring = document.getElementById("cursorRing");
+  const dot = document.getElementById("cursorDot");
+  let targetX = window.innerWidth * 0.5;
+  let targetY = window.innerHeight * 0.25;
+  let ringX = targetX;
+  let ringY = targetY;
+  let visible = false;
+
+  document.addEventListener("mousemove", (e) => {
+    targetX = e.clientX;
+    targetY = e.clientY;
+    if (!visible) {
+      visible = true;
+      if (ring) ring.style.opacity = "1";
+      if (dot) dot.style.opacity = "1";
+    }
+    if (sp) {
+      sp.style.setProperty("--mx", `${targetX}px`);
+      sp.style.setProperty("--my", `${targetY}px`);
+    }
+    if (dot) {
+      dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+    }
+    const interactive = e.target && e.target.closest("a, button, input, select, textarea, [onclick], .glass-hover");
+    if (ring) ring.classList.toggle("is-hover", Boolean(interactive));
+  });
+
+  document.addEventListener("mouseleave", () => {
+    visible = false;
+    if (ring) ring.style.opacity = "0";
+    if (dot) dot.style.opacity = "0";
+  });
+
+  document.addEventListener("mousedown", () => {
+    if (ring) ring.classList.add("is-down");
+  });
+  document.addEventListener("mouseup", () => {
+    if (ring) ring.classList.remove("is-down");
+  });
+
+  function tick() {
+    ringX += (targetX - ringX) * 0.22;
+    ringY += (targetY - ringY) * 0.22;
+    if (ring) {
+      ring.style.setProperty("--rx", `${ringX}px`);
+      ring.style.setProperty("--ry", `${ringY}px`);
+      ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0)`;
+    }
+    requestAnimationFrame(tick);
   }
-});
+  requestAnimationFrame(tick);
+})();
 
 function renderSimulator(key, animate = false) {
   activeSimKey = key;
   document.getElementById("simTabs").innerHTML = Object.entries(SIM_DATA)
-    .map(([k, v]) => `<button onclick="renderSimulator('${k}', true)" class="rounded-xl px-3 py-1.5 text-xs font-bold transition ${k === key ? "bg-gradient-to-r from-[#c4b5fd] to-[#a7f3d0] text-[#18040a]" : "border border-purple-200/15 bg-black/25 text-purple-100/80 hover:text-white"}">${v.label}</button>`)
+    .map(([k, v]) => `<button onclick="renderSimulator('${k}', true)" class="sim-tab ${k === key ? "active" : ""}">${v.label}</button>`)
     .join("");
 
   const data = SIM_DATA[key];
   const feed = document.getElementById("simFeed");
   feed.innerHTML = data.steps
-    .map((s, idx) => `<div id="simStep-${idx}" class="rounded-2xl border border-purple-200/15 bg-[#120307]/55 p-3 flex items-start gap-3 transition duration-300 ${animate ? "opacity-35" : ""}"><span class="shrink-0 rounded-lg bg-white/5 px-2 py-0.5 font-mono text-[10px] font-bold ${s.color}">${s.tag}</span><span class="text-xs text-slate-200">${s.text}</span></div>`)
+    .map((s, idx) => `<div id="simStep-${idx}" class="sim-step ${animate ? "opacity-35" : ""}"><span class="sim-tag">${s.tag}</span><span class="sim-text">${s.text}</span></div>`)
     .join("");
   document.getElementById("simOutcome").textContent = data.outcome;
 
@@ -186,7 +233,7 @@ function renderSimulator(key, animate = false) {
         const el = document.getElementById(`simStep-${idx}`);
         if (el) {
           el.classList.remove("opacity-35");
-          el.classList.add("border-[#a7f3d0]/50");
+          el.classList.add("is-lit");
         }
       }, idx * 240);
     });
