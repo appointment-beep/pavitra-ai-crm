@@ -1,0 +1,187 @@
+{
+  "name": "PavitraAI Master Router (CRM + Clinic + Gym -> Google Sheets | WhatsApp Standby)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pavitra-ai-master",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-inbound",
+      "name": "PavitraAI Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 320]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": false, "typeValidation": "loose" },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.target_tab || $json.body.vertical || '' }}",
+                    "rightValue": "Clinic",
+                    "operator": { "type": "string", "operation": "contains" }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Clinic"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": false, "typeValidation": "loose" },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.target_tab || $json.body.vertical || '' }}",
+                    "rightValue": "Gym",
+                    "operator": { "type": "string", "operation": "contains" }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Gym"
+            }
+          ]
+        },
+        "options": { "fallbackOutput": "extra" }
+      },
+      "id": "route-vertical",
+      "name": "Route by Vertical (Clinic / Gym / CRM)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [480, 320]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "mode": "id", "value": "1q2In5pNiYPAOJCiizvtgIzVGQenWknAooEv5Pl4-y7M" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "={{ $json.body.target_tab || 'Clinic_Leads' }}" },
+        "columns": { "mappingMode": "autoMapInputData" },
+        "options": {}
+      },
+      "id": "sheets-clinic",
+      "name": "Save Clinic Event to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [760, 140],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "mode": "id", "value": "1q2In5pNiYPAOJCiizvtgIzVGQenWknAooEv5Pl4-y7M" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "={{ $json.body.target_tab || 'Gym_Leads' }}" },
+        "columns": { "mappingMode": "autoMapInputData" },
+        "options": {}
+      },
+      "id": "sheets-gym",
+      "name": "Save Gym Event to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [760, 320],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "mode": "id", "value": "1q2In5pNiYPAOJCiizvtgIzVGQenWknAooEv5Pl4-y7M" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "CRM_Leads" },
+        "columns": { "mappingMode": "autoMapInputData" },
+        "options": {}
+      },
+      "id": "sheets-crm",
+      "name": "Save CRM Lead to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [760, 500],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v20.0/YOUR_PHONE_NUMBER_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.body.data ? $json.body.data.phone : $json.body.phone, type: 'text', text: { body: $json.body.message || 'Namaste from PavitraAI Automation!' } }) }}",
+        "options": {}
+      },
+      "id": "whatsapp-standby",
+      "name": "WhatsApp Cloud API [STANDBY - Enable Later]",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1040, 220],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://pavitra-ai.appointment01community.workers.dev/api/webhooks/n8n-status",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workflow_name: 'pavitra-ai-master', status: 'ok', client_name: $json.body.vertical || 'crm', details: 'Synced event ' + ($json.body.event || 'unknown') + ' to Google Sheet' }) }}",
+        "options": {}
+      },
+      "id": "callback-pavitra",
+      "name": "Report Execution to PavitraAI CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1040, 420]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, received_event: $json.body.event || 'ping', whatsapp_mode: 'standby' }) }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "respond-ok",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1280, 320]
+    }
+  ],
+  "connections": {
+    "PavitraAI Webhook Trigger": {
+      "main": [[{ "node": "Route by Vertical (Clinic / Gym / CRM)", "type": "main", "index": 0 }]]
+    },
+    "Route by Vertical (Clinic / Gym / CRM)": {
+      "main": [
+        [{ "node": "Save Clinic Event to Google Sheet", "type": "main", "index": 0 }],
+        [{ "node": "Save Gym Event to Google Sheet", "type": "main", "index": 0 }],
+        [{ "node": "Save CRM Lead to Google Sheet", "type": "main", "index": 0 }]
+      ]
+    },
+    "Save Clinic Event to Google Sheet": {
+      "main": [
+        [{ "node": "WhatsApp Cloud API [STANDBY - Enable Later]", "type": "main", "index": 0 }],
+        [{ "node": "Report Execution to PavitraAI CRM", "type": "main", "index": 0 }]
+      ]
+    },
+    "Save Gym Event to Google Sheet": {
+      "main": [
+        [{ "node": "WhatsApp Cloud API [STANDBY - Enable Later]", "type": "main", "index": 0 }],
+        [{ "node": "Report Execution to PavitraAI CRM", "type": "main", "index": 0 }]
+      ]
+    },
+    "Save CRM Lead to Google Sheet": {
+      "main": [
+        [{ "node": "Report Execution to PavitraAI CRM", "type": "main", "index": 0 }],
+        [{ "node": "Report Execution to PavitraAI CRM", "type": "main", "index": 0 }]
+      ]
+    },
+    "WhatsApp Cloud API [STANDBY - Enable Later]": {
+      "main": [[{ "node": "Report Execution to PavitraAI CRM", "type": "main", "index": 0 }]]
+    },
+    "Report Execution to PavitraAI CRM": {
+      "main": [[{ "node": "Respond 200 OK", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "timezone": "Asia/Kolkata", "saveExecutionProgress": true }
+}

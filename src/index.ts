@@ -595,12 +595,19 @@ export default {
 
         await dispatchWebhook(env, settings.n8n_inbound_webhook_url, "landing_page_audit_request", {
           event: "landing_page_audit_request",
-          lead_id: lead.lead_id,
-          business_name: lead.name,
-          category: lead.category,
-          phone: lead.phone,
-          city: lead.city,
+          vertical: "crm",
+          target_tab: "CRM_Leads",
+          whatsapp_mode: settings.whatsapp_phone_number_id ? "ready" : "standby",
+          data: lead,
         });
+        if (settings.google_sheet_sync_url) {
+          await dispatchWebhook(env, settings.google_sheet_sync_url, "landing_page_lead_to_sheet", {
+            event: "crm_lead_captured",
+            vertical: "crm",
+            target_tab: "CRM_Leads",
+            data: lead,
+          });
+        }
 
         return json({
           status: "ok",
@@ -774,6 +781,23 @@ export default {
             icebreakerEmail: ice.email,
             notes: String(body.notes || ""),
           });
+          if (settings.n8n_inbound_webhook_url) {
+            await dispatchWebhook(env, settings.n8n_inbound_webhook_url, "crm_lead_created", {
+              event: "crm_lead_created",
+              vertical: "crm",
+              target_tab: "CRM_Leads",
+              whatsapp_mode: settings.whatsapp_phone_number_id ? "ready" : "standby",
+              data: res.lead,
+            });
+          }
+          if (settings.google_sheet_sync_url) {
+            await dispatchWebhook(env, settings.google_sheet_sync_url, "crm_lead_sheet_sync", {
+              event: "crm_lead_created",
+              vertical: "crm",
+              target_tab: "CRM_Leads",
+              data: res.lead,
+            });
+          }
           return json({ status: "ok", ...res });
         }
 
@@ -878,6 +902,15 @@ export default {
             )
             .run();
           const updated = await env.DB.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
+          const settings = await readSettings(env.DB);
+          if (settings.google_sheet_sync_url && updated) {
+            await dispatchWebhook(env, settings.google_sheet_sync_url, "crm_lead_stage_sync", {
+              event: "crm_lead_updated",
+              vertical: "crm",
+              target_tab: "CRM_Leads",
+              data: updated,
+            });
+          }
           return json({ status: "ok", lead: updated });
         }
 
@@ -1199,16 +1232,29 @@ export default {
         if (pathname === "/api/crm/integrations/sync-sheets" && method === "POST") {
           const settings = await readSettings(env.DB);
           const { results: leads } = await env.DB.prepare("SELECT * FROM leads").all();
+          const { results: clinicLeads } = await env.DB.prepare("SELECT * FROM demo_clinic_leads").all();
+          const { results: clinicAppts } = await env.DB.prepare("SELECT * FROM demo_clinic_appointments").all();
+          const { results: gymLeads } = await env.DB.prepare("SELECT * FROM demo_gym_leads").all();
+          const { results: gymMembers } = await env.DB.prepare("SELECT * FROM demo_gym_members").all();
+          const totalCount = leads.length + clinicLeads.length + clinicAppts.length + gymLeads.length + gymMembers.length;
           if (!settings.google_sheet_sync_url) {
-            await logWebhook(env.DB, "google_sheet_sync", "dry_run", "not_configured", `Prepared ${leads.length} leads`);
-            return json({ status: "simulated", synced: leads.length, message: `Prepared ${leads.length} leads. Add your Google Sheet Webhook URL or use Export CSV.` });
+            await logWebhook(env.DB, "google_sheet_sync", "dry_run", "not_configured", `Prepared ${totalCount} CRM + Clinic + Gym rows`);
+            return json({
+              status: "simulated",
+              synced: totalCount,
+              message: `Prepared ${totalCount} rows across CRM, Clinic & Gym. Add your Google Sheet Apps Script URL or n8n webhook URL in Settings.`,
+            });
           }
           const delivery = await dispatchWebhook(env, settings.google_sheet_sync_url, "google_sheet_bulk_sync", {
             event: "google_sheet_bulk_sync",
-            count: leads.length,
+            count: totalCount,
             leads,
+            clinic_leads: clinicLeads,
+            clinic_appointments: clinicAppts,
+            gym_leads: gymLeads,
+            gym_members: gymMembers,
           });
-          return json({ status: delivery, synced: leads.length, message: `Synced ${leads.length} leads (${delivery}).` });
+          return json({ status: delivery, synced: totalCount, message: `Synced ${totalCount} CRM + Clinic + Gym rows (${delivery}).` });
         }
 
         if (pathname === "/api/crm/digest/send" && method === "POST") {

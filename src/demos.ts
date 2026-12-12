@@ -16,6 +16,58 @@ function j(data: unknown, status = 200): Response {
   });
 }
 
+async function dispatchDemoWebhooks(
+  db: D1Database,
+  params: { event: string; vertical: "clinic" | "gym"; targetTab: string; record: Record<string, unknown>; message?: string }
+): Promise<{ n8n: string; sheets: string; whatsapp: string }> {
+  const settings = await db
+    .prepare("SELECT n8n_inbound_webhook_url, google_sheet_sync_url, whatsapp_phone_number_id FROM agency_settings WHERE id = 1")
+    .first<{ n8n_inbound_webhook_url?: string; google_sheet_sync_url?: string; whatsapp_phone_number_id?: string }>();
+
+  const ts = nowIstIso();
+  const whatsappMode = settings?.whatsapp_phone_number_id ? "ready" : "standby";
+  const payload = {
+    event: params.event,
+    vertical: params.vertical,
+    target_tab: params.targetTab,
+    whatsapp_mode: whatsappMode,
+    message: params.message || "",
+    data: params.record,
+    timestamp_ist: ts,
+  };
+
+  const postTarget = async (url: string | undefined, label: string): Promise<string> => {
+    const clean = String(url || "").trim();
+    if (!clean) return "not_configured";
+    try {
+      const resp = await fetch(clean, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(4000),
+      });
+      await db
+        .prepare("INSERT INTO webhook_events (event_type, status, target, client_name, details, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(params.event, resp.ok ? "ok" : "failed", label, params.vertical, `HTTP ${resp.status} -> ${params.targetTab}`, ts)
+        .run();
+      return resp.ok ? "sent" : `http_${resp.status}`;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      await db
+        .prepare("INSERT INTO webhook_events (event_type, status, target, client_name, details, created_at) VALUES (?, 'failed', ?, ?, ?, ?)")
+        .bind(params.event, label, params.vertical, msg.slice(0, 140), ts)
+        .run();
+      return "failed";
+    }
+  };
+
+  const [n8nStatus, sheetsStatus] = await Promise.all([
+    postTarget(settings?.n8n_inbound_webhook_url, "n8n"),
+    postTarget(settings?.google_sheet_sync_url, "google_sheets"),
+  ]);
+  return { n8n: n8nStatus, sheets: sheetsStatus, whatsapp: whatsappMode };
+}
+
 async function ensureClinicSeeds(db: D1Database): Promise<void> {
   const ts = nowIstIso();
   const leadCount = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_clinic_leads").first<{ cnt: number }>();
@@ -144,13 +196,22 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       .bind(name, phone, source, tx, score, doctor, botReply, ts)
       .run();
 
+    const created = await db.prepare("SELECT * FROM demo_clinic_leads WHERE id = ?").bind(res.meta.last_row_id).first<Record<string, unknown>>();
+    const hooks = await dispatchDemoWebhooks(db, {
+      event: "clinic_lead_captured",
+      vertical: "clinic",
+      targetTab: "Clinic_Leads",
+      record: created || { id: res.meta.last_row_id, lead_name: name, phone, source, treatment_interest: tx, ai_score: score, stage: "NEW_ENQUIRY", assigned_doctor: doctor },
+      message: botReply,
+    });
+
     const trace: TraceStep[] = [
       { stage: 1, node: source, detail: `Captured enquiry from ${name} (${phone})`, ms: 14 },
       { stage: 2, node: "AI Intent & Score", detail: `Scored ${score}/100 · High intent for ${tx}`, ms: 78 },
-      { stage: 3, node: "WhatsApp Bot", detail: "Replied in <12 sec in Hinglish + English", ms: 46 },
-      { stage: 4, node: "Clinic Lead CRM", detail: `Created Lead #${res.meta.last_row_id} (${doctor})`, ms: 12 },
+      { stage: 3, node: "WhatsApp Bot", detail: `Drafted Hinglish+EN reply (API: ${hooks.whatsapp})`, ms: 46 },
+      { stage: 4, node: "Clinic CRM + Sync", detail: `Lead #${res.meta.last_row_id} · n8n:${hooks.n8n} · sheet:${hooks.sheets}`, ms: 12 },
     ];
-    return j({ status: "ok", lead_id: res.meta.last_row_id, bot_reply: botReply, trace });
+    return j({ status: "ok", lead_id: res.meta.last_row_id, bot_reply: botReply, hooks, trace });
   }
 
   if (pathname === "/api/demo/clinic/lead-action" && method === "POST") {
@@ -214,16 +275,39 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       await db.prepare("UPDATE demo_clinic_leads SET stage = 'APPOINTMENT_BOOKED', last_message = 'Converted to Chair Booking!' WHERE id = ?")
         .bind(lead.id)
         .run();
-      await db
+      const apptRes = await db
         .prepare("INSERT INTO demo_clinic_appointments (patient_name, phone, treatment, slot_time, status, reminder_stage, doctor_name, fee_inr, gcal_url, created_at) VALUES (?, ?, ?, ?, 'PENDING_CONFIRMATION', '24h Reminder Scheduled', ?, ?, ?, ?)")
         .bind(lead.lead_name, lead.phone, lead.treatment_interest, slot, lead.assigned_doctor, fee, gcal, nowIstIso())
         .run();
+      await dispatchDemoWebhooks(db, {
+        event: "clinic_lead_converted",
+        vertical: "clinic",
+        targetTab: "Clinic_Leads",
+        record: { ...lead, stage: "APPOINTMENT_BOOKED", last_message: "Converted to Chair Booking!" },
+      });
+      await dispatchDemoWebhooks(db, {
+        event: "clinic_appointment_created",
+        vertical: "clinic",
+        targetTab: "Clinic_Appointments",
+        record: { id: apptRes.meta.last_row_id, patient_name: lead.lead_name, phone: lead.phone, treatment: lead.treatment_interest, slot_time: slot, status: "PENDING_CONFIRMATION", doctor_name: lead.assigned_doctor, fee_inr: fee },
+      });
       botReply = `Confirmed ${lead.lead_name} ji! Aapka **${lead.treatment_interest}** slot **${slot}** (${lead.assigned_doctor}) book ho gaya hai aur lead follow-up drip automatically STOP ho gaya hai.`;
       trace = [
         { stage: 4, node: "Lead Converted", detail: `${lead.lead_name} moved to APPOINTMENT_BOOKED`, ms: 14 },
         { stage: 5, node: "Calendar + Sheet", detail: `Booked ${slot} with ${lead.assigned_doctor} (Rs. ${fee})`, ms: 26 },
         { stage: 6, node: "Reminder Engine", detail: "Queued 24h & 2h no-show reminders", ms: 12 },
       ];
+    }
+
+    if (action !== "convert_to_appointment") {
+      const updatedLead = await db.prepare("SELECT * FROM demo_clinic_leads WHERE id = ?").bind(lead.id).first<Record<string, unknown>>();
+      await dispatchDemoWebhooks(db, {
+        event: `clinic_${action}`,
+        vertical: "clinic",
+        targetTab: "Clinic_Leads",
+        record: updatedLead || lead,
+        message: botReply,
+      });
     }
 
     return j({ status: "ok", bot_reply: botReply, trace });
@@ -312,6 +396,14 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
         ];
       }
     }
+    const updatedAppt = await db.prepare("SELECT * FROM demo_clinic_appointments WHERE id = ?").bind(appt.id).first<Record<string, unknown>>();
+    await dispatchDemoWebhooks(db, {
+      event: `clinic_appt_${action}`,
+      vertical: "clinic",
+      targetTab: "Clinic_Appointments",
+      record: updatedAppt || appt,
+      message: botReply,
+    });
     return j({ status: "ok", bot_reply: botReply, trace });
   }
 
@@ -396,13 +488,22 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       .bind(name, phone, source, goal, score, trainer, botReply, ts)
       .run();
 
+    const createdGymLead = await db.prepare("SELECT * FROM demo_gym_leads WHERE id = ?").bind(res.meta.last_row_id).first<Record<string, unknown>>();
+    const hooks = await dispatchDemoWebhooks(db, {
+      event: "gym_lead_captured",
+      vertical: "gym",
+      targetTab: "Gym_Leads",
+      record: createdGymLead || { id: res.meta.last_row_id, lead_name: name, phone, source, fitness_goal: goal, ai_score: score, stage: "NEW_LEAD", assigned_trainer: trainer },
+      message: botReply,
+    });
+
     const trace: TraceStep[] = [
       { stage: 1, node: source, detail: `Captured lead ${name} (${phone})`, ms: 15 },
       { stage: 2, node: "AI Lead Scorer", detail: `Score ${score}/100 · Assigned ${trainer}`, ms: 71 },
-      { stage: 3, node: "WhatsApp Trial Bot", detail: "Sent instant Hinglish Free Trial Pass (<12s)", ms: 49 },
-      { stage: 4, node: "Gym Lead CRM", detail: `Logged Lead #${res.meta.last_row_id} into LMS`, ms: 12 },
+      { stage: 3, node: "WhatsApp Trial Bot", detail: `Trial pass queued (API: ${hooks.whatsapp})`, ms: 49 },
+      { stage: 4, node: "Gym CRM + Sync", detail: `Lead #${res.meta.last_row_id} · n8n:${hooks.n8n} · sheet:${hooks.sheets}`, ms: 12 },
     ];
-    return j({ status: "ok", lead_id: res.meta.last_row_id, bot_reply: botReply, trace });
+    return j({ status: "ok", lead_id: res.meta.last_row_id, bot_reply: botReply, hooks, trace });
   }
 
   if (pathname === "/api/demo/gym/lead-action" && method === "POST") {
@@ -459,16 +560,39 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       await db.prepare("UPDATE demo_gym_leads SET stage = 'JOINED', last_message = 'Converted to Active Member!' WHERE id = ?")
         .bind(lead.id)
         .run();
-      await db
+      const memRes = await db
         .prepare("INSERT INTO demo_gym_members (member_name, phone, goal_or_plan, lead_type, days_metric, status, drip_day, last_bot_message, created_at) VALUES (?, ?, ?, 'RENEWED', 90, 'RENEWED', 1, 'Welcome to IronCore Family!', ?)")
         .bind(lead.lead_name, lead.phone, plan, nowIstIso())
         .run();
+      await dispatchDemoWebhooks(db, {
+        event: "gym_lead_converted",
+        vertical: "gym",
+        targetTab: "Gym_Leads",
+        record: { ...lead, stage: "JOINED", last_message: "Converted to Active Member!" },
+      });
+      await dispatchDemoWebhooks(db, {
+        event: "gym_member_joined",
+        vertical: "gym",
+        targetTab: "Gym_Members",
+        record: { id: memRes.meta.last_row_id, member_name: lead.lead_name, phone: lead.phone, goal_or_plan: plan, lead_type: "RENEWED", days_metric: 90, status: "RENEWED" },
+      });
       botReply = `Boom! ${lead.lead_name} converted to **${plan}**! Trial drip automatically HALT ho gaya aur member 90-day retention & renewal tracker mein add ho gaya.`;
       trace = [
         { stage: 4, node: "Lead Converted", detail: `${lead.lead_name} marked JOINED (Auto-Halt Drip)`, ms: 14 },
         { stage: 5, node: "Member Retention DB", detail: `Added active ${plan} (90d expiry monitor active)`, ms: 18 },
         { stage: 6, node: "Owner Digest", detail: "Credited new membership in 8 PM summary", ms: 12 },
       ];
+    }
+
+    if (action !== "convert_to_member") {
+      const updatedLead = await db.prepare("SELECT * FROM demo_gym_leads WHERE id = ?").bind(lead.id).first<Record<string, unknown>>();
+      await dispatchDemoWebhooks(db, {
+        event: `gym_${action}`,
+        vertical: "gym",
+        targetTab: "Gym_Leads",
+        record: updatedLead || lead,
+        message: botReply,
+      });
     }
 
     return j({ status: "ok", bot_reply: botReply, trace });
@@ -517,6 +641,15 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
         { stage: 6, node: "Win-Back Success", detail: `${member.member_name} -> RETURNING (Trainer alerted)`, ms: 19 },
       ];
     }
+
+    const updatedMember = await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(member.id).first<Record<string, unknown>>();
+    await dispatchDemoWebhooks(db, {
+      event: `gym_member_${action}`,
+      vertical: "gym",
+      targetTab: "Gym_Members",
+      record: updatedMember || member,
+      message: botReply,
+    });
 
     return j({ status: "ok", bot_reply: botReply, trace });
   }
