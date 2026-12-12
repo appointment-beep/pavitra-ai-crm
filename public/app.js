@@ -229,6 +229,8 @@ function renderIndustries() {
           ${pb.metrics.map((m) => `<div class="rounded-lg bg-white/5 px-3 py-2 text-[#a7f3d0]">• ${m}</div>`).join("")}
         </div>
         <button onclick="openAuditFor('${activePlaybookKey}')" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-2.5 text-xs font-extrabold text-[#18040a]">Request ${pb.title} Blueprint &rarr;</button>
+        ${activePlaybookKey === "clinic" ? `<a href="/demo/clinic" class="block w-full rounded-xl border border-[#a7f3d0]/40 py-2 text-center text-xs font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/10">▶ Launch Interactive Clinic Demo</a>` : ""}
+        ${activePlaybookKey === "gym" ? `<a href="/demo/gym" class="block w-full rounded-xl border border-[#bae6fd]/40 py-2 text-center text-xs font-bold text-[#bae6fd] hover:bg-[#bae6fd]/10">▶ Launch Interactive Gym Demo</a>` : ""}
       </div>
     </div>`;
 }

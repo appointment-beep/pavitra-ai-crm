@@ -8,6 +8,7 @@ import {
   timingSafeMatch,
   verifySessionToken,
 } from "./auth";
+import { handleDemoRequest } from "./demos";
 import {
   buildClientN8nWorkflow,
   buildGoogleCalendarUrl,
@@ -545,6 +546,11 @@ export default {
 
     try {
       // --- Public Routes ---
+      if (pathname.startsWith("/api/demo/")) {
+        const demoResp = await handleDemoRequest(request, env.DB, pathname);
+        if (demoResp) return demoResp;
+      }
+
       if (pathname === "/api/health" && method === "GET") {
         return json({ status: "ok", brand: "PavitraAI", runtime: "cloudflare-workers-d1", timestamp_ist: nowIstIso() });
       }

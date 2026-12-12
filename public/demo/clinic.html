@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PavitraAI Live Demo — Clinic &amp; Dental WhatsApp Automation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #160409;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(196, 181, 253, 0.18), transparent 38%),
+        radial-gradient(circle at 88% 15%, rgba(186, 230, 253, 0.14), transparent 36%),
+        radial-gradient(circle at 50% 85%, rgba(167, 243, 208, 0.11), transparent 44%),
+        linear-gradient(155deg, #160409 0%, #2a0713 52%, #130308 100%);
+      background-attachment: fixed;
+    }
+    .glass {
+      background: linear-gradient(135deg, rgba(58, 13, 27, 0.66), rgba(24, 5, 11, 0.76));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(196, 181, 253, 0.22);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 antialiased">
+  <header class="sticky top-0 z-30 border-b border-purple-200/15 bg-[#19050b]/85 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <a href="/" class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</a>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-extrabold text-white">Clinic Automation Demo</span>
+            <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">LIVE SANDBOX</span>
+          </div>
+          <p class="text-[11px] text-purple-200/70">SmileCraft Dental &amp; Ortho Studio • Powered by PavitraAI</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <a href="/demo/gym" class="rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1.5 font-bold text-[#bae6fd] hover:bg-[#bae6fd]/20">Switch to Gym Demo &rarr;</a>
+        <button onclick="resetDemo()" class="rounded-xl border border-purple-200/20 bg-black/30 px-3 py-1.5 font-semibold text-white hover:border-rose-300/50">Reset Demo</button>
+        <a href="/" class="rounded-xl bg-white/10 px-3 py-1.5 font-semibold text-white">Home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-6 space-y-6">
+    <!-- Scenario Intro Banner -->
+    <div class="glass rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-lg font-extrabold text-white sm:text-xl">Experience Zero-Staff Clinic Appointment &amp; Review Automation</h1>
+        <p class="mt-1 text-xs text-purple-200/75">Book a test patient, fire 24h/2h WhatsApp reminders, confirm or reschedule, and test the Smart 5-Star Google Review Filter in real time.</p>
+      </div>
+      <div class="grid grid-cols-3 gap-2.5 text-center">
+        <div class="rounded-2xl bg-black/35 px-3.5 py-2"><div id="stTotal" class="text-lg font-black text-white">0</div><div class="text-[10px] text-purple-200/70">Bookings</div></div>
+        <div class="rounded-2xl bg-black/35 px-3.5 py-2"><div id="stConf" class="text-lg font-black text-[#a7f3d0]">0</div><div class="text-[10px] text-purple-200/70">Confirmed</div></div>
+        <div class="rounded-2xl bg-black/35 px-3.5 py-2"><div id="stRev" class="text-lg font-black text-[#bae6fd]">0</div><div class="text-[10px] text-purple-200/70">Reviews</div></div>
+      </div>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-12">
+      <!-- LEFT: WhatsApp Patient Chat Simulator -->
+      <section class="lg:col-span-6 space-y-4">
+        <div class="glass rounded-3xl overflow-hidden flex flex-col">
+          <!-- WhatsApp Header -->
+          <div class="flex items-center justify-between bg-[#0f2d27] px-4 py-3 border-b border-emerald-400/20">
+            <div class="flex items-center gap-3">
+              <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[#a7f3d0] font-black text-[#0f2d27]">S</div>
+              <div>
+                <div class="text-sm font-bold text-white">SmileCraft Dental AI</div>
+                <div class="text-[11px] text-[#a7f3d0]">Online • WhatsApp Business Bot</div>
+              </div>
+            </div>
+            <span class="rounded-full bg-black/30 px-2.5 py-1 text-[10px] font-semibold text-[#bae6fd]">Active Patient: <span id="activePatientLabel">Latest</span></span>
+          </div>
+
+          <!-- Chat Thread -->
+          <div id="chatThread" class="h-80 overflow-y-auto bg-[#0b141a]/90 p-4 space-y-3 text-xs"></div>
+
+          <!-- Quick Simulation Controls -->
+          <div class="border-t border-purple-200/15 bg-black/40 p-3 space-y-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-[#c4b5fd]">1-Click Automation Triggers (For Selected Patient)</div>
+            <div class="flex flex-wrap gap-1.5 text-[11px]">
+              <button onclick="runAction('remind_24h')" class="rounded-lg bg-[#bae6fd]/20 px-2.5 py-1.5 font-bold text-[#bae6fd] hover:bg-[#bae6fd]/30">⏰ 24h Reminder</button>
+              <button onclick="runAction('remind_2h')" class="rounded-lg bg-[#c4b5fd]/20 px-2.5 py-1.5 font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/30">⚡ 2h Reminder</button>
+              <button onclick="runAction('confirm_yes')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1.5 font-extrabold text-[#160409]">✅ Reply "YES"</button>
+              <button onclick="runReschedule()" class="rounded-lg border border-purple-200/20 bg-white/5 px-2.5 py-1.5 font-semibold text-white">🔄 Reschedule</button>
+              <button onclick="runAction('recall_6m')" class="rounded-lg border border-[#c4b5fd]/30 bg-white/5 px-2.5 py-1.5 font-semibold text-[#c4b5fd]">🦷 6-Month Recall</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+              <span class="text-purple-200/75 font-semibold">Smart Review Filter:</span>
+              <button onclick="submitReview(5)" class="rounded-lg bg-emerald-400/20 px-2.5 py-1 font-bold text-emerald-200">5★ Happy Patient</button>
+              <button onclick="submitReview(2)" class="rounded-lg bg-rose-400/20 px-2.5 py-1 font-bold text-rose-200">2★ Unhappy (Private Escalation)</button>
+            </div>
+          </div>
+
+          <!-- Free-form Chat Input -->
+          <form onsubmit="sendCustomChat(event)" class="flex gap-2 border-t border-purple-200/15 bg-[#120307] p-3">
+            <input id="chatInput" placeholder='Type as patient (e.g. "Fees kitna hai?", "Kal slot book karna hai")' class="flex-1 rounded-xl border border-purple-200/20 bg-black/50 px-3 py-2 text-xs text-white" />
+            <button type="submit" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-4 py-2 text-xs font-extrabold text-[#160409]">Send</button>
+          </form>
+        </div>
+
+        <!-- Book New Test Appointment -->
+        <form onsubmit="bookTestAppointment(event)" class="glass rounded-3xl p-5 space-y-3 text-xs">
+          <h2 class="text-sm font-bold text-white">Simulate New Patient WhatsApp Booking</h2>
+          <div class="grid gap-2.5 sm:grid-cols-2">
+            <input id="bName" required placeholder="Patient Name (e.g. Anjali Verma)" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+            <input id="bPhone" required placeholder="WhatsApp Number" value="9820554433" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+            <select id="bTx" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
+              <option value="Dental Scaling & Checkup">Dental Scaling &amp; Checkup</option>
+              <option value="Aligner / Braces Consultation">Aligner / Braces Consultation</option>
+              <option value="Root Canal Treatment">Root Canal Treatment</option>
+              <option value="Toothache Emergency">Toothache Emergency</option>
+            </select>
+            <select id="bSlot" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
+              <option value="Tomorrow 11:00 AM">Tomorrow 11:00 AM</option>
+              <option value="Tomorrow 04:30 PM">Tomorrow 04:30 PM</option>
+              <option value="Saturday 10:30 AM">Saturday 10:30 AM</option>
+            </select>
+          </div>
+          <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] py-2.5 text-xs font-extrabold text-[#160409]">
+            Book Appointment via AI Bot &rarr;
+          </button>
+        </form>
+      </section>
+
+      <!-- RIGHT: Live Backend Trace + Clinic Reception Board -->
+      <section class="lg:col-span-6 space-y-4">
+        <div class="glass rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[#bae6fd]">⚡ Live Backend Workflow Execution Trace</h2>
+            <span class="text-[10px] text-purple-200/70">Cloudflare Worker + D1</span>
+          </div>
+          <div id="traceBox" class="space-y-2 text-xs">
+            <div class="rounded-xl bg-black/35 p-3 text-purple-200/70">Trigger any booking, reminder, or chat message on the left to watch each backend automation node run live.</div>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[#a7f3d0]">📋 Live Clinic Reception Board (D1 Persisted)</h2>
+            <span class="text-[10px] text-purple-200/70">Click a row to target triggers</span>
+          </div>
+          <div id="clinicBoard" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let selectedApptId = null;
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function addBubble(sender, text) {
+      const box = document.getElementById("chatThread");
+      const isBot = sender === "bot";
+      const html = `
+        <div class="flex ${isBot ? "justify-start" : "justify-end"}">
+          <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${isBot ? "bg-[#202c33] text-slate-100 rounded-tl-none border border-emerald-400/15" : "bg-[#005c4b] text-white rounded-tr-none"}">
+            <div class="text-[10px] font-bold mb-0.5 ${isBot ? "text-[#a7f3d0]" : "text-[#bae6fd]"}">${isBot ? "SmileCraft AI Bot" : "Patient (WhatsApp)"}</div>
+            <div>${esc(text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</div>
+          </div>
+        </div>`;
+      box.insertAdjacentHTML("beforeend", html);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderTrace(steps) {
+      if (!steps || !steps.length) return;
+      document.getElementById("traceBox").innerHTML = steps
+        .map(
+          (s, idx) => `
+        <div class="flex items-center justify-between rounded-xl border border-purple-200/15 bg-black/40 px-3.5 py-2">
+          <div class="flex items-center gap-2.5">
+            <span class="rounded-md bg-[#a7f3d0]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#a7f3d0]">${idx + 1}. ${esc(s.node)}</span>
+            <span class="text-slate-200">${esc(s.detail)}</span>
+          </div>
+          <span class="font-mono text-[10px] text-[#bae6fd]">${s.ms}ms</span>
+        </div>`
+        )
+        .join("");
+    }
+
+    async function loadState() {
+      const res = await fetch("/api/demo/clinic/state");
+      const data = await res.json();
+      document.getElementById("stTotal").textContent = data.stats.total;
+      document.getElementById("stConf").textContent = data.stats.confirmed;
+      document.getElementById("stRev").textContent = data.stats.reviews;
+
+      const list = data.appointments || [];
+      if (!selectedApptId && list.length) selectedApptId = list[0].id;
+      const active = list.find((a) => a.id === selectedApptId) || list[0];
+      if (active) {
+        selectedApptId = active.id;
+        document.getElementById("activePatientLabel").textContent = active.patient_name;
+      }
+
+      document.getElementById("clinicBoard").innerHTML = list
+        .map((a) => {
+          const isSel = a.id === selectedApptId;
+          const badgeCls =
+            a.status === "CONFIRMED" || a.status === "COMPLETED"
+              ? "bg-[#a7f3d0]/20 text-[#a7f3d0]"
+              : a.status === "RESCHEDULED"
+              ? "bg-[#bae6fd]/20 text-[#bae6fd]"
+              : "bg-[#c4b5fd]/20 text-[#c4b5fd]";
+          return `
+          <div onclick="selectAppt(${a.id}, '${esc(a.patient_name)}')" class="cursor-pointer rounded-2xl border p-3.5 transition ${isSel ? "border-[#a7f3d0] bg-black/55" : "border-purple-200/15 bg-black/30 hover:border-purple-200/40"}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-white">${esc(a.patient_name)} <span class="text-purple-200/60 font-normal">(${esc(a.phone)})</span></div>
+                <div class="text-[11px] text-[#bae6fd]">${esc(a.treatment)} • ${esc(a.slot_time)}</div>
+                <div class="mt-0.5 text-[10px] text-purple-200/70">Automation: ${esc(a.reminder_stage)} ${a.rating ? `• Rated ${a.rating}★` : ""}</div>
+              </div>
+              <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badgeCls}">${esc(a.status)}</span>
+            </div>
+            ${a.gcal_url ? `<a href="${esc(a.gcal_url)}" target="_blank" onclick="event.stopPropagation()" class="mt-2 inline-block text-[10px] font-bold text-[#a7f3d0] hover:underline">📅 Open Google Calendar Invite &rarr;</a>` : ""}
+          </div>`;
+        })
+        .join("");
+    }
+
+    function selectAppt(id, name) {
+      selectedApptId = id;
+      document.getElementById("activePatientLabel").textContent = name;
+      loadState();
+    }
+
+    async function bookTestAppointment(e) {
+      e.preventDefault();
+      const name = document.getElementById("bName").value;
+      const tx = document.getElementById("bTx").value;
+      const slot = document.getElementById("bSlot").value;
+      addBubble("patient", `Hi, I'm ${name}. Need to book ${tx} for ${slot}.`);
+
+      const res = await fetch("/api/demo/clinic/book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ patient_name: name, phone: document.getElementById("bPhone").value, treatment: tx, slot_time: slot }),
+      });
+      const data = await res.json();
+      selectedApptId = data.appointment_id;
+      addBubble("bot", data.bot_reply);
+      renderTrace(data.trace);
+      e.target.reset();
+      document.getElementById("bPhone").value = "9820554433";
+      loadState();
+    }
+
+    async function runAction(action, extra = {}) {
+      if (action === "confirm_yes") addBubble("patient", "YES, confirmed!");
+      const res = await fetch("/api/demo/clinic/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, id: selectedApptId, ...extra }),
+      });
+      const data = await res.json();
+      if (data.bot_reply) addBubble("bot", data.bot_reply);
+      renderTrace(data.trace);
+      loadState();
+    }
+
+    function runReschedule() {
+      addBubble("patient", "Can we reschedule my slot to Sunday 11:30 AM?");
+      runAction("reschedule", { new_slot: "Sunday 11:30 AM" });
+    }
+
+    function submitReview(stars) {
+      const feedback = stars >= 4 ? "Great painless experience!" : "Had to wait 25 mins past my slot time.";
+      addBubble("patient", `Submitted ${stars}★ rating: "${feedback}"`);
+      runAction("review_submit", { rating: stars, feedback });
+    }
+
+    async function sendCustomChat(e) {
+      e.preventDefault();
+      const inp = document.getElementById("chatInput");
+      const msg = inp.value.trim();
+      if (!msg) return;
+      inp.value = "";
+      addBubble("patient", msg);
+      const res = await fetch("/api/demo/clinic/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: msg }),
+      });
+      const data = await res.json();
+      addBubble("bot", data.bot_reply);
+      renderTrace(data.trace);
+    }
+
+    async function resetDemo() {
+      await fetch("/api/demo/clinic/reset", { method: "POST" });
+      selectedApptId = null;
+      document.getElementById("chatThread").innerHTML = "";
+      addBubble("bot", "Demo reset! Namaste — welcome to SmileCraft Dental AI. Book a slot or click any trigger below!");
+      loadState();
+    }
+
+    addBubble("bot", "Namaste! Welcome to SmileCraft Dental AI. Select any patient on the right to test 24h/2h reminders, confirmations, 6-month recalls, or our 5-star Google Review Filter!");
+    loadState();
+  </script>
+</body>
+</html>
