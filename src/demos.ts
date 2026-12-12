@@ -1,8 +1,9 @@
-/** Real D1-backed Interactive Automation Demos for Clinic & Gym Prospects (Zero Payment/UPI Links). */
+/** Full-Fledged D1-Backed Lead Management + Operations Automation Demos for Clinic & Gym. */
 
-import { buildGoogleCalendarUrl, normalizeIndianPhone, nowIstIso } from "./helpers";
+import { buildClientN8nWorkflow, buildGoogleCalendarUrl, normalizeIndianPhone, nowIstIso } from "./helpers";
 
 interface TraceStep {
+  stage: number; // 1..6 for visual workflow map highlight
   node: string;
   detail: string;
   ms: number;
@@ -15,61 +16,217 @@ function j(data: unknown, status = 200): Response {
   });
 }
 
-async function ensureClinicSeed(db: D1Database): Promise<void> {
-  const count = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_clinic_appointments").first<{ cnt: number }>();
-  if ((count?.cnt || 0) > 0) return;
-
+async function ensureClinicSeeds(db: D1Database): Promise<void> {
   const ts = nowIstIso();
-  const seeds = [
-    ["Aarav Mehta", "+919820112233", "Dental Scaling & Polish", "Tomorrow 11:00 AM", "PENDING_CONFIRMATION", "24h Reminder Pending"],
-    ["Priya Kulkarni", "+919845098765", "Aligner / Braces Consult", "Tomorrow 04:30 PM", "CONFIRMED", "Confirmed via WhatsApp"],
-    ["Rohan Verma", "+919811223344", "Root Canal Follow-up", "Saturday 10:30 AM", "COMPLETED", "6-Month Recall Due"],
-  ];
-  for (const [name, phone, tx, slot, st, rem] of seeds) {
-    const gcal = buildGoogleCalendarUrl({ title: `${tx} — ${name}`, scheduledAtIso: new Date(Date.now() + 86400000).toISOString(), details: `SmileCraft Dental Clinic | Phone: ${phone}` });
-    await db
-      .prepare("INSERT INTO demo_clinic_appointments (patient_name, phone, treatment, slot_time, status, reminder_stage, gcal_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(name, phone, tx, slot, st, rem, gcal, ts)
-      .run();
+  const leadCount = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_clinic_leads").first<{ cnt: number }>();
+  if ((leadCount?.cnt || 0) === 0) {
+    const clinicLeadSeeds = [
+      ["Sneha Deshmukh", "+919820334455", "Meta Lead Ad", "Invisalign / Aligners", 94, "AI_QUALIFIED", 1, "Dr. Ananya Rao", "Tomorrow 11:00 AM", "Interested in clear aligners — asked about EMI & duration."],
+      ["Rajeev Malhotra", "+919845667788", "Google Maps Call", "Dental Implant Consult", 91, "NEW_ENQUIRY", 0, "Dr. Siddharth", "Today 05:00 PM", "Missed clinic call — AI auto-replied in 9 sec on WhatsApp."],
+      ["Kavita Joshi", "+919811556677", "Website Form", "Root Canal & Crown", 86, "FOLLOW_UP_DRIP", 3, "Dr. Ananya Rao", "Tomorrow 04:00 PM", "Sent Day-3 painless RCT reassurance + slot options."],
+      ["Aarav Mehta", "+919820112233", "Walk-In", "Dental Scaling & Polish", 88, "APPOINTMENT_BOOKED", 1, "Dr. Ananya Rao", "Tomorrow 11:00 AM", "Converted from enquiry to chair booking."],
+    ];
+    for (const [name, phone, src, tx, score, st, drip, doc, fu, msg] of clinicLeadSeeds) {
+      await db
+        .prepare("INSERT INTO demo_clinic_leads (lead_name, phone, source, treatment_interest, ai_score, stage, drip_step, assigned_doctor, next_followup, last_message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(name, phone, src, tx, score, st, drip, doc, fu, msg, ts)
+        .run();
+    }
+  }
+
+  const apptCount = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_clinic_appointments").first<{ cnt: number }>();
+  if ((apptCount?.cnt || 0) === 0) {
+    const apptSeeds = [
+      ["Aarav Mehta", "+919820112233", "Dental Scaling & Polish", "Tomorrow 11:00 AM", "PENDING_CONFIRMATION", "24h Reminder Pending", "Dr. Ananya Rao", 1500],
+      ["Priya Kulkarni", "+919845098765", "Aligner / Braces Consult", "Tomorrow 04:30 PM", "CONFIRMED", "Confirmed via WhatsApp", "Dr. Ananya Rao", 3500],
+      ["Rohan Verma", "+919811223344", "Root Canal Follow-up", "Saturday 10:30 AM", "COMPLETED", "6-Month Recall Due", "Dr. Siddharth", 4500],
+    ];
+    for (const [name, phone, tx, slot, st, rem, doc, fee] of apptSeeds) {
+      const gcal = buildGoogleCalendarUrl({
+        title: `${tx} — ${name}`,
+        scheduledAtIso: new Date(Date.now() + 86400000).toISOString(),
+        details: `SmileCraft Dental Studio | Doctor: ${doc} | Phone: ${phone}`,
+      });
+      await db
+        .prepare("INSERT INTO demo_clinic_appointments (patient_name, phone, treatment, slot_time, status, reminder_stage, doctor_name, fee_inr, gcal_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(name, phone, tx, slot, st, rem, doc, fee, gcal, ts)
+        .run();
+    }
   }
 }
 
-async function ensureGymSeed(db: D1Database): Promise<void> {
-  const count = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_gym_members").first<{ cnt: number }>();
-  if ((count?.cnt || 0) > 0) return;
-
+async function ensureGymSeeds(db: D1Database): Promise<void> {
   const ts = nowIstIso();
-  const seeds = [
-    ["Kabir Malhotra", "+919820445566", "Fat Loss Trial Lead (Meta Ad)", "TRIAL", 1, "TRIAL_BOOKED", 1, "Hi Kabir! IronCore Fitness mein aapka Free Trial Pass ready hai. Kal subah 7 AM ya shaam 6 PM prefer karenge?"],
-    ["Neha Kapoor", "+919845112233", "Quarterly Plan (Rs. 4,500)", "EXPIRING", 2, "ACTIVE_DRIP", 0, "Hi Neha! Aapki IronCore membership 2 din mein expire ho rahi hai. Early renewal slot lock karne ke liye YES reply karein."],
-    ["Siddharth Nair", "+919900223344", "Annual Strength Plan", "ABSENTEE", 16, "ACTIVE_DRIP", 0, "Hey Siddharth! 16 din se gym mein dikhe nahi — sab theek hai? Monday ko light comeback session book karein?"],
-    ["Vikram Singh", "+919876112233", "Monthly Transformation Plan", "EXPIRING", 7, "ACTIVE_DRIP", 0, "Hi Vikram! 7-day renewal heads-up: apna current rate lock rakhne ke liye reply karein."],
-  ];
-  for (const [name, phone, plan, ltype, days, st, drip, msg] of seeds) {
-    await db
-      .prepare("INSERT INTO demo_gym_members (member_name, phone, goal_or_plan, lead_type, days_metric, status, drip_day, last_bot_message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(name, phone, plan, ltype, days, st, drip, msg, ts)
-      .run();
+  const leadCount = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_gym_leads").first<{ cnt: number }>();
+  if ((leadCount?.cnt || 0) === 0) {
+    const gymLeadSeeds = [
+      ["Arjun Kapoor", "+919820889900", "Instagram Ad", "Fat Loss (90-Day)", 93, "AI_QUALIFIED", 1, "Tomorrow 07:00 AM", "Coach Vikram", "AI qualified morning batch preference & sent Free Trial Pass."],
+      ["Mehek Sharma", "+919845223311", "Google Maps Call", "PCOS & Strength", 90, "NEW_LEAD", 0, "Pending Slot", "Coach Rhea", "Missed enquiry call auto-answered in 8 sec on WhatsApp."],
+      ["Devansh Patel", "+919811998877", "Walk-In", "Muscle Gain + PT", 87, "TRIAL_BOOKED", 3, "Today 06:30 PM", "Coach Vikram", "Day-3 trial reminder & coach intro sent automatically."],
+      ["Kabir Malhotra", "+919820445566", "Referral", "CrossFit & Conditioning", 95, "JOINED", 1, "Attended", "Coach Rhea", "Joined Quarterly Plan — automated drip halted."],
+    ];
+    for (const [name, phone, src, goal, score, st, drip, slot, trainer, msg] of gymLeadSeeds) {
+      await db
+        .prepare("INSERT INTO demo_gym_leads (lead_name, phone, source, fitness_goal, ai_score, stage, drip_step, trial_slot, assigned_trainer, last_message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(name, phone, src, goal, score, st, drip, slot, trainer, msg, ts)
+        .run();
+    }
+  }
+
+  const memCount = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_gym_members").first<{ cnt: number }>();
+  if ((memCount?.cnt || 0) === 0) {
+    const memSeeds = [
+      ["Neha Kapoor", "+919845112233", "Quarterly Plan (Rs. 4,500)", "EXPIRING", 2, "ACTIVE_DRIP", 0, "Hi Neha! Aapki IronCore membership 2 din mein expire ho rahi hai. Early renewal slot lock karne ke liye RENEW 3M reply karein."],
+      ["Siddharth Nair", "+919900223344", "Annual Strength Plan (Rs. 12,000)", "ABSENTEE", 16, "ACTIVE_DRIP", 0, "Hey Siddharth! 16 din se gym mein dikhe nahi — sab theek hai? Monday ko light comeback session book karein?"],
+      ["Vikram Singh", "+919876112233", "Monthly Transformation (Rs. 2,000)", "EXPIRING", 7, "ACTIVE_DRIP", 0, "Hi Vikram! 7-day renewal heads-up: apna current rate lock rakhne ke liye reply karein."],
+      ["Kabir Malhotra", "+919820445566", "Quarterly Plan (Rs. 4,500)", "RENEWED", 90, "RENEWED", 1, "Welcome to IronCore Family! Membership active."],
+    ];
+    for (const [name, phone, plan, ltype, days, st, drip, msg] of memSeeds) {
+      await db
+        .prepare("INSERT INTO demo_gym_members (member_name, phone, goal_or_plan, lead_type, days_metric, status, drip_day, last_bot_message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(name, phone, plan, ltype, days, st, drip, msg, ts)
+        .run();
+    }
   }
 }
 
 export async function handleDemoRequest(request: Request, db: D1Database, pathname: string): Promise<Response | null> {
   const method = request.method.toUpperCase();
+  const origin = new URL(request.url).origin;
 
-  // ================= CLINIC DEMO APIs =================
+  // ==================== CLINIC FULL AUTOMATION + LMS ====================
   if (pathname === "/api/demo/clinic/state" && method === "GET") {
-    await ensureClinicSeed(db);
-    const { results } = await db.prepare("SELECT * FROM demo_clinic_appointments ORDER BY id DESC").all<Record<string, unknown>>();
-    const confirmed = results.filter((r) => r.status === "CONFIRMED").length;
-    const pending = results.filter((r) => r.status === "PENDING_CONFIRMATION").length;
-    const reviews = results.filter((r) => r.rating !== null).length;
-    return j({ clinic_name: "SmileCraft Dental & Ortho Studio", appointments: results, stats: { total: results.length, confirmed, pending, reviews } });
+    await ensureClinicSeeds(db);
+    const { results: leads } = await db.prepare("SELECT * FROM demo_clinic_leads ORDER BY id DESC").all<Record<string, unknown>>();
+    const { results: appointments } = await db.prepare("SELECT * FROM demo_clinic_appointments ORDER BY id DESC").all<Record<string, unknown>>();
+    const qualified = leads.filter((l) => l.stage !== "NEW_ENQUIRY" && l.stage !== "LOST").length;
+    const confirmed = appointments.filter((a) => a.status === "CONFIRMED" || a.status === "COMPLETED").length;
+    const reviews = appointments.filter((a) => a.rating !== null).length;
+    const estRevenue = appointments
+      .filter((a) => a.status === "CONFIRMED" || a.status === "COMPLETED")
+      .reduce((sum, a) => sum + Number(a.fee_inr || 1500), 0);
+
+    return j({
+      clinic_name: "SmileCraft Dental & Ortho Studio",
+      leads,
+      appointments,
+      stats: {
+        total_leads: leads.length,
+        qualified_leads: qualified,
+        total_appointments: appointments.length,
+        confirmed,
+        reviews,
+        est_revenue_inr: estRevenue,
+      },
+    });
   }
 
   if (pathname === "/api/demo/clinic/reset" && method === "POST") {
+    await db.prepare("DELETE FROM demo_clinic_leads").run();
     await db.prepare("DELETE FROM demo_clinic_appointments").run();
-    await ensureClinicSeed(db);
+    await ensureClinicSeeds(db);
     return j({ status: "reset" });
+  }
+
+  if (pathname === "/api/demo/clinic/lead" && method === "POST") {
+    const body = (await request.json()) as Record<string, unknown>;
+    const name = String(body.lead_name || "New Clinic Enquiry").trim();
+    const phone = normalizeIndianPhone(String(body.phone || "9820123456"));
+    const source = String(body.source || "Meta Lead Ad");
+    const tx = String(body.treatment_interest || "Aligner / Braces Consult");
+    const doctor = String(body.assigned_doctor || "Dr. Ananya Rao");
+    const score = /implant|aligner|root canal/i.test(tx) ? 92 : 84;
+    const botReply = `Namaste ${name} ji! SmileCraft Dental mein aapki **${tx}** enquiry (${source}) receive hui. ${doctor} ke saath kal 11:00 AM ya 04:30 PM ka slot reserve karein?`;
+    const ts = nowIstIso();
+
+    const res = await db
+      .prepare("INSERT INTO demo_clinic_leads (lead_name, phone, source, treatment_interest, ai_score, stage, drip_step, assigned_doctor, next_followup, last_message, created_at) VALUES (?, ?, ?, ?, ?, 'NEW_ENQUIRY', 1, ?, 'Today 05:00 PM', ?, ?)")
+      .bind(name, phone, source, tx, score, doctor, botReply, ts)
+      .run();
+
+    const trace: TraceStep[] = [
+      { stage: 1, node: source, detail: `Captured enquiry from ${name} (${phone})`, ms: 14 },
+      { stage: 2, node: "AI Intent & Score", detail: `Scored ${score}/100 · High intent for ${tx}`, ms: 78 },
+      { stage: 3, node: "WhatsApp Bot", detail: "Replied in <12 sec in Hinglish + English", ms: 46 },
+      { stage: 4, node: "Clinic Lead CRM", detail: `Created Lead #${res.meta.last_row_id} (${doctor})`, ms: 12 },
+    ];
+    return j({ status: "ok", lead_id: res.meta.last_row_id, bot_reply: botReply, trace });
+  }
+
+  if (pathname === "/api/demo/clinic/lead-action" && method === "POST") {
+    const body = (await request.json()) as Record<string, unknown>;
+    const action = String(body.action || "");
+    const leadId = Number(body.id || 0);
+    const lead = leadId
+      ? await db.prepare("SELECT * FROM demo_clinic_leads WHERE id = ?").bind(leadId).first<Record<string, unknown>>()
+      : await db.prepare("SELECT * FROM demo_clinic_leads ORDER BY id DESC LIMIT 1").first<Record<string, unknown>>();
+    if (!lead) return j({ error: true, detail: "Clinic lead not found" }, 404);
+
+    let botReply = "";
+    let trace: TraceStep[] = [];
+
+    if (action === "update_stage") {
+      const stage = String(body.stage || "AI_QUALIFIED");
+      await db.prepare("UPDATE demo_clinic_leads SET stage = ? WHERE id = ?").bind(stage, lead.id).run();
+      return j({
+        status: "ok",
+        trace: [{ stage: 4, node: "Lead Stage Updated", detail: `${lead.lead_name} -> ${stage}`, ms: 10 }],
+      });
+    }
+
+    if (action === "qualify_ai") {
+      botReply = `Namaste ${lead.lead_name} ji! Quick 2 questions taaki ${lead.assigned_doctor} aapke liye best slot reserve karein: 1) Pain/urgency hai? 2) Morning ya Evening prefer karenge?`;
+      await db.prepare("UPDATE demo_clinic_leads SET stage = 'AI_QUALIFIED', ai_score = MIN(99, ai_score + 5), last_message = ? WHERE id = ?")
+        .bind(botReply, lead.id)
+        .run();
+      trace = [
+        { stage: 2, node: "AI Qualifier", detail: `Sent treatment & timing qualification to ${lead.lead_name}`, ms: 64 },
+        { stage: 3, node: "WhatsApp API", detail: "Interactive quick-reply prompt delivered", ms: 41 },
+        { stage: 4, node: "Lead CRM", detail: "Updated stage -> AI_QUALIFIED", ms: 11 },
+      ];
+    } else if (action === "drip_next") {
+      if (["APPOINTMENT_BOOKED", "CONVERTED", "LOST"].includes(String(lead.stage))) {
+        return j({
+          status: "halted",
+          bot_reply: `Auto-Halt Guard: ${lead.lead_name} is already ${lead.stage}. No follow-up spam sent!`,
+          trace: [{ stage: 4, node: "Auto-Halt Guard", detail: `Skipped drip — lead already ${lead.stage}`, ms: 8 }],
+        });
+      }
+      const nextStep = Number(lead.drip_step || 0) < 1 ? 1 : Number(lead.drip_step) < 3 ? 3 : 7;
+      botReply = nextStep === 3
+        ? `Namaste ${lead.lead_name} ji! SmileCraft mein **${lead.treatment_interest}** 100% painless protocol se hota hai. Is week ke morning slots open hain — book karein?`
+        : `Hi ${lead.lead_name} ji, last reminder from SmileCraft Dental — jab bhi checkup plan ho bas YES reply kar dena!`;
+      await db.prepare("UPDATE demo_clinic_leads SET stage = 'FOLLOW_UP_DRIP', drip_step = ?, last_message = ? WHERE id = ?")
+        .bind(nextStep, botReply, lead.id)
+        .run();
+      trace = [
+        { stage: 3, node: `Day-${nextStep} Drip`, detail: `Dispatched follow-up to ${lead.lead_name}`, ms: 52 },
+        { stage: 4, node: "Lead CRM", detail: `stage -> FOLLOW_UP_DRIP (Step Day ${nextStep})`, ms: 10 },
+      ];
+    } else if (action === "convert_to_appointment") {
+      const slot = String(body.slot_time || "Tomorrow 11:00 AM");
+      const fee = /implant/i.test(String(lead.treatment_interest)) ? 8500 : /aligner|brace/i.test(String(lead.treatment_interest)) ? 4500 : 1800;
+      const gcal = buildGoogleCalendarUrl({
+        title: `${lead.treatment_interest} — ${lead.lead_name}`,
+        scheduledAtIso: new Date(Date.now() + 86400000).toISOString(),
+        details: `Converted from Lead (${lead.source}) | Doctor: ${lead.assigned_doctor}`,
+      });
+      await db.prepare("UPDATE demo_clinic_leads SET stage = 'APPOINTMENT_BOOKED', last_message = 'Converted to Chair Booking!' WHERE id = ?")
+        .bind(lead.id)
+        .run();
+      await db
+        .prepare("INSERT INTO demo_clinic_appointments (patient_name, phone, treatment, slot_time, status, reminder_stage, doctor_name, fee_inr, gcal_url, created_at) VALUES (?, ?, ?, ?, 'PENDING_CONFIRMATION', '24h Reminder Scheduled', ?, ?, ?, ?)")
+        .bind(lead.lead_name, lead.phone, lead.treatment_interest, slot, lead.assigned_doctor, fee, gcal, nowIstIso())
+        .run();
+      botReply = `Confirmed ${lead.lead_name} ji! Aapka **${lead.treatment_interest}** slot **${slot}** (${lead.assigned_doctor}) book ho gaya hai aur lead follow-up drip automatically STOP ho gaya hai.`;
+      trace = [
+        { stage: 4, node: "Lead Converted", detail: `${lead.lead_name} moved to APPOINTMENT_BOOKED`, ms: 14 },
+        { stage: 5, node: "Calendar + Sheet", detail: `Booked ${slot} with ${lead.assigned_doctor} (Rs. ${fee})`, ms: 26 },
+        { stage: 6, node: "Reminder Engine", detail: "Queued 24h & 2h no-show reminders", ms: 12 },
+      ];
+    }
+
+    return j({ status: "ok", bot_reply: botReply, trace });
   }
 
   if (pathname === "/api/demo/clinic/book" && method === "POST") {
@@ -78,23 +235,22 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     const phone = normalizeIndianPhone(String(body.phone || "9820112233"));
     const treatment = String(body.treatment || "Dental Checkup & Scaling");
     const slot = String(body.slot_time || "Tomorrow 11:00 AM");
+    const doctor = String(body.doctor_name || "Dr. Ananya Rao");
     const ts = nowIstIso();
-    const gcal = buildGoogleCalendarUrl({ title: `${treatment} — ${name}`, scheduledAtIso: new Date(Date.now() + 86400000).toISOString(), details: `Booked via PavitraAI Clinic WhatsApp Bot | ${phone}` });
+    const gcal = buildGoogleCalendarUrl({ title: `${treatment} — ${name}`, scheduledAtIso: new Date(Date.now() + 86400000).toISOString(), details: `Booked via PavitraAI Clinic Bot | ${phone}` });
 
     const res = await db
-      .prepare("INSERT INTO demo_clinic_appointments (patient_name, phone, treatment, slot_time, status, reminder_stage, gcal_url, created_at) VALUES (?, ?, ?, ?, 'PENDING_CONFIRMATION', '24h Reminder Scheduled', ?, ?)")
-      .bind(name, phone, treatment, slot, gcal, ts)
+      .prepare("INSERT INTO demo_clinic_appointments (patient_name, phone, treatment, slot_time, status, reminder_stage, doctor_name, fee_inr, gcal_url, created_at) VALUES (?, ?, ?, ?, 'PENDING_CONFIRMATION', '24h Reminder Scheduled', ?, 1800, ?, ?)")
+      .bind(name, phone, treatment, slot, doctor, gcal, ts)
       .run();
 
     const trace: TraceStep[] = [
-      { node: "WhatsApp Webhook", detail: `Incoming booking from ${name} (${phone})`, ms: 18 },
-      { node: "AI Intent Engine", detail: `Extracted treatment="${treatment}", slot="${slot}"`, ms: 94 },
-      { node: "D1 Clinic Sheet", detail: `Inserted appointment #${res.meta.last_row_id}`, ms: 14 },
-      { node: "Google Calendar", detail: "Generated instant patient calendar invite", ms: 22 },
-      { node: "Reminder Scheduler", detail: "Queued 24h & 2h WhatsApp confirmation nudges", ms: 11 },
+      { stage: 1, node: "WhatsApp Webhook", detail: `Direct booking from ${name} (${phone})`, ms: 16 },
+      { stage: 2, node: "AI Slot Parser", detail: `Extracted "${treatment}" @ "${slot}"`, ms: 72 },
+      { stage: 5, node: "Google Calendar", detail: `Synced ${doctor} chair & invite link`, ms: 21 },
+      { stage: 6, node: "Reminder Queue", detail: "Scheduled 24h & 2h patient confirmation", ms: 11 },
     ];
-
-    const botReply = `Namaste ${name} ji! Aapki **${treatment}** appointment **${slot}** ke liye SmileCraft Dental mein reserve ho gayi hai. Hum aapko visit se 24h aur 2h pehle WhatsApp reminder bhejenge. Calendar add karein ya koi question ho toh poochiye!`;
+    const botReply = `Namaste ${name} ji! Aapki **${treatment}** appointment **${slot}** (${doctor}) reserve ho gayi hai. Visit se 24h aur 2h pehle reminder milega!`;
     return j({ status: "ok", appointment_id: res.meta.last_row_id, gcal_url: gcal, bot_reply: botReply, trace });
   }
 
@@ -113,34 +269,30 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     if (action === "remind_24h" || action === "remind_2h") {
       const label = action === "remind_24h" ? "24-Hour Reminder Sent" : "2-Hour Reminder Sent";
       await db.prepare("UPDATE demo_clinic_appointments SET reminder_stage = ? WHERE id = ?").bind(label, appt.id).run();
-      botReply = `Namaste ${appt.patient_name} ji! Gentle reminder from SmileCraft Dental: kal/aaj aapka **${appt.treatment}** slot **${appt.slot_time}** par hai. Confirm karne ke liye **YES** reply karein ya time change karne ke liye **RESCHEDULE** bolein.`;
+      botReply = `Namaste ${appt.patient_name} ji! Gentle reminder from SmileCraft Dental: aapka **${appt.treatment}** slot **${appt.slot_time}** (${appt.doctor_name}) par hai. Confirm karne ke liye **YES** reply karein!`;
       trace = [
-        { node: "Cron Trigger", detail: `${label} batch matched ${appt.patient_name}`, ms: 12 },
-        { node: "WhatsApp Cloud API", detail: `Template delivered to ${appt.phone}`, ms: 65 },
-        { node: "CRM Update", detail: `reminder_stage -> "${label}"`, ms: 9 },
+        { stage: 5, node: "Reminder Cron", detail: `${label} fired for ${appt.patient_name}`, ms: 13 },
+        { stage: 3, node: "WhatsApp API", detail: `Delivered to ${appt.phone}`, ms: 58 },
       ];
     } else if (action === "confirm_yes") {
       await db.prepare("UPDATE demo_clinic_appointments SET status = 'CONFIRMED', reminder_stage = 'Confirmed via WhatsApp' WHERE id = ?").bind(appt.id).run();
-      botReply = `Thank you ${appt.patient_name} ji! Aapka **${appt.slot_time}** slot **CONFIRMED** ho gaya hai. Doctor aapka wait karenge — clinic location pin map par ready hai!`;
+      botReply = `Thank you ${appt.patient_name} ji! Aapka **${appt.slot_time}** slot **CONFIRMED** ho gaya hai. ${appt.doctor_name} aapka wait karenge!`;
       trace = [
-        { node: "Inbound Reply", detail: `Patient ${appt.patient_name} replied "YES"`, ms: 15 },
-        { node: "AI Sentiment", detail: "Positive confirmation detected (confidence 0.99)", ms: 48 },
-        { node: "D1 Clinic Board", detail: `Status flipped to CONFIRMED`, ms: 11 },
+        { stage: 3, node: "Inbound Reply", detail: `${appt.patient_name} replied "YES"`, ms: 14 },
+        { stage: 5, node: "Clinic Calendar", detail: "Appointment status -> CONFIRMED", ms: 12 },
       ];
     } else if (action === "reschedule") {
       const newSlot = String(body.new_slot || "Sunday 11:30 AM");
       await db.prepare("UPDATE demo_clinic_appointments SET status = 'RESCHEDULED', slot_time = ?, reminder_stage = 'Rescheduled Auto' WHERE id = ?").bind(newSlot, appt.id).run();
-      botReply = `No problem ${appt.patient_name} ji! Humne aapka slot **${newSlot}** par shift kar diya hai taaki chair waste na ho. Updated Google Calendar invite bhej diya hai!`;
+      botReply = `No problem ${appt.patient_name} ji! Slot **${newSlot}** par shift ho gaya hai aur purana slot waitlist patients ke liye open ho gaya!`;
       trace = [
-        { node: "AI Rescheduler", detail: `Parsed new preferred slot: ${newSlot}`, ms: 72 },
-        { node: "D1 Clinic Board", detail: `Updated slot_time -> ${newSlot}`, ms: 13 },
-        { node: "Reception Alert", detail: "Old slot freed automatically for waitlist patients", ms: 19 },
+        { stage: 2, node: "AI Rescheduler", detail: `Moved slot to ${newSlot}`, ms: 65 },
+        { stage: 5, node: "Waitlist Notify", detail: "Freed old chair slot automatically", ms: 22 },
       ];
     } else if (action === "recall_6m") {
-      botReply = `Namaste ${appt.patient_name} ji! Aapki last dental scaling ko 6 months ho gaye hain. Healthy teeth ke liye 15-min preventive checkup book karein? Is week morning/evening slots open hain!`;
+      botReply = `Namaste ${appt.patient_name} ji! Aapki last dental scaling ko 6 months ho gaye hain. Preventive checkup book karein?`;
       trace = [
-        { node: "6-Month Recall Cron", detail: `Identified ${appt.patient_name} (>180 days since visit)`, ms: 21 },
-        { node: "WhatsApp Cloud API", detail: "Sent personalized 6-month recall check-in", ms: 61 },
+        { stage: 6, node: "6-Month Recall", detail: `Sent preventive recall to ${appt.patient_name}`, ms: 34 },
       ];
     } else if (action === "review_submit") {
       const rating = Number(body.rating || 5);
@@ -149,20 +301,17 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
         .bind(rating, feedback, `Rated ${rating}★`, appt.id)
         .run();
       if (rating >= 4) {
-        botReply = `Thank you so much ${appt.patient_name} ji for the **${rating}★ rating**! Agar aapko Dr. Ananya ka treatment accha laga, toh bas 10 seconds mein Google Maps par apna review share kar dein: https://g.page/r/smilecraft-dental-review`;
+        botReply = `Thank you ${appt.patient_name} ji for **${rating}★**! 10 seconds mein Google Maps par review share karein: https://g.page/r/smilecraft-dental-review`;
         trace = [
-          { node: "Feedback Filter", detail: `High rating (${rating}/5) detected`, ms: 16 },
-          { node: "Review Router", detail: "Routed patient directly to 5-Star Google Maps link", ms: 24 },
+          { stage: 6, node: "Review Router", detail: `5★ rating -> sent public Google Maps link`, ms: 21 },
         ];
       } else {
-        botReply = `Thank you for your honest feedback ${appt.patient_name} ji (${rating}/5). Humne aapka concern **privately** Senior Doctor ko escalate kar diya hai — clinic manager aapko 15 mins mein call karenge.`;
+        botReply = `Thank you for honest feedback ${appt.patient_name} ji (${rating}/5). Humne concern **privately** Senior Doctor ko bhej diya hai — 15 mins mein call aayega.`;
         trace = [
-          { node: "Feedback Filter", detail: `Low rating (${rating}/5) intercepted privately`, ms: 18 },
-          { node: "Owner Alert", detail: "Bypassed Google link & alerted Clinic Owner on WhatsApp", ms: 34 },
+          { stage: 6, node: "Private Escalation", detail: `Intercepted ${rating}★ -> alerted Senior Doctor privately`, ms: 28 },
         ];
       }
     }
-
     return j({ status: "ok", bot_reply: botReply, trace });
   }
 
@@ -170,73 +319,159 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     const body = (await request.json()) as Record<string, unknown>;
     const msg = String(body.message || "").trim();
     const low = msg.toLowerCase();
-    let reply = "Namaste! Main SmileCraft Dental ki AI Assistant hoon. Aap appointment book kar sakte hain, clinic timings (10 AM–8 PM) pooch sakte hain, ya consultation charges jaan sakte hain.";
-    let intent = "general_faq";
-
-    if (/yes|confirm|ok|done|haa/.test(low)) {
-      reply = "Bahut badhiya! Aapki appointment CONFIRMED mark kar di gayi hai. Visit se 2 hours pehle reminder aa jayega.";
-      intent = "confirm_appointment";
-    } else if (/book|slot|appointment|tomorrow|kal|checkup|scaling|pain|tooth/.test(low)) {
-      reply = "Bilkul! Kal ke liye **11:00 AM**, **04:30 PM**, aur **06:15 PM** slots available hain. Aap upar Booking form se ya slot likh kar instant lock kar sakte hain!";
-      intent = "booking_request";
-    } else if (/fee|price|cost|charge|kitna/.test(low)) {
-      reply = "SmileCraft Dental mein initial consultation Rs. 400 hai (treatment ke saath adjust ho jaata hai), aur Ultrasonic Scaling Rs. 1,200 se start hota hai. Kya main kal ka slot book kar doon?";
-      intent = "pricing_faq";
-    } else if (/reschedule|cancel|shift|change/.test(low)) {
-      reply = "Koi dikkat nahi ji! Aap apna naya preferred day/time bataiye, main turant Google Calendar par shift kar deti hoon.";
-      intent = "reschedule_request";
-    }
-
+    let reply = "Namaste! Main SmileCraft Dental ki AI Receptionist hoon. Aap appointment book kar sakte hain, fees pooch sakte hain, ya slot confirm kar sakte hain.";
+    if (/yes|confirm|ok|haa/.test(low)) reply = "Aapki appointment CONFIRMED mark ho gayi hai! Reminder 2 hours pehle aa jayega.";
+    else if (/fee|price|cost|kitna/.test(low)) reply = "Initial consultation Rs. 400 hai (treatment mein adjust hota hai) aur Ultrasonic Scaling Rs. 1,200 se start hai. Slot book karein?";
+    else if (/book|slot|tomorrow|kal|pain|implant|braces/.test(low)) reply = "Kal 11:00 AM, 04:30 PM & 06:15 PM slots open hain! Upar Lead/Booking form se turant lock karein.";
     return j({
       status: "ok",
       bot_reply: reply,
       trace: [
-        { node: "WhatsApp Webhook", detail: `Received: "${msg.slice(0, 45)}"`, ms: 14 },
-        { node: "PavitraAI Intent", detail: `Classified intent="${intent}" (Hinglish+EN)`, ms: 88 },
-        { node: "WhatsApp Reply", detail: "Dispatched automated response in <120ms", ms: 31 },
+        { stage: 1, node: "WhatsApp Hook", detail: `Msg: "${msg.slice(0, 40)}"`, ms: 12 },
+        { stage: 2, node: "PavitraAI LLM", detail: "Generated Hinglish+EN clinic reply", ms: 79 },
+        { stage: 3, node: "WhatsApp Reply", detail: "Delivered <120ms", ms: 24 },
       ],
     });
   }
 
-  // ================= GYM DEMO APIs =================
+  if (pathname === "/api/demo/clinic/n8n-blueprint" && method === "GET") {
+    const wf = buildClientN8nWorkflow({
+      clientName: "SmileCraft Dental & Ortho Studio",
+      clientSlug: "smilecraft-dental",
+      category: "clinic",
+      whatsappPhoneId: "YOUR_WHATSAPP_PHONE_ID",
+      statusCallbackUrl: `${origin}/api/webhooks/n8n-status`,
+    });
+    return new Response(JSON.stringify(wf, null, 2), {
+      headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="pavitra_ai_clinic_automation.json"' },
+    });
+  }
+
+  // ==================== GYM FULL AUTOMATION + LMS ====================
   if (pathname === "/api/demo/gym/state" && method === "GET") {
-    await ensureGymSeed(db);
-    const { results } = await db.prepare("SELECT * FROM demo_gym_members ORDER BY id DESC").all<Record<string, unknown>>();
-    const renewed = results.filter((r) => r.status === "RENEWED" || r.status === "JOINED").length;
-    const trials = results.filter((r) => r.lead_type === "TRIAL").length;
-    const returning = results.filter((r) => r.status === "RETURNING").length;
-    return j({ gym_name: "IronCore Fitness Club", members: results, stats: { total: results.length, renewed, trials, returning } });
+    await ensureGymSeeds(db);
+    const { results: leads } = await db.prepare("SELECT * FROM demo_gym_leads ORDER BY id DESC").all<Record<string, unknown>>();
+    const { results: members } = await db.prepare("SELECT * FROM demo_gym_members ORDER BY id DESC").all<Record<string, unknown>>();
+    const trials = leads.filter((l) => l.stage === "TRIAL_BOOKED" || l.stage === "TRIAL_ATTENDED").length;
+    const joined = leads.filter((l) => l.stage === "JOINED").length;
+    const renewed = members.filter((m) => m.status === "RENEWED").length;
+    const winbacks = members.filter((m) => m.status === "RETURNING").length;
+    const estMrr = (joined + renewed) * 4500;
+
+    return j({
+      gym_name: "IronCore Fitness Club",
+      leads,
+      members,
+      stats: {
+        total_leads: leads.length,
+        trials_booked: trials,
+        total_members: members.length,
+        renewed_joined: joined + renewed,
+        winbacks,
+        est_mrr_inr: estMrr,
+      },
+    });
   }
 
   if (pathname === "/api/demo/gym/reset" && method === "POST") {
+    await db.prepare("DELETE FROM demo_gym_leads").run();
     await db.prepare("DELETE FROM demo_gym_members").run();
-    await ensureGymSeed(db);
+    await ensureGymSeeds(db);
     return j({ status: "reset" });
   }
 
-  if (pathname === "/api/demo/gym/trial" && method === "POST") {
+  if (pathname === "/api/demo/gym/lead" && method === "POST") {
     const body = (await request.json()) as Record<string, unknown>;
-    const name = String(body.member_name || "New Walk-In").trim();
-    const phone = normalizeIndianPhone(String(body.phone || "9820998877"));
-    const goal = String(body.goal || "Fat Loss & Strength");
+    const name = String(body.lead_name || "New Gym Lead").trim();
+    const phone = normalizeIndianPhone(String(body.phone || "9820776655"));
+    const source = String(body.source || "Instagram Ad");
+    const goal = String(body.fitness_goal || "Fat Loss Transformation");
+    const trainer = /crossfit|strength/i.test(goal) ? "Coach Vikram" : "Coach Rhea";
+    const score = /pt|fat loss|transformation/i.test(goal) ? 91 : 84;
+    const botReply = `Hey ${name}! IronCore Fitness Club mein aapka swagat hai (${source})! **${goal}** ke liye ${trainer} ke saath aapka **1-Day Free Trial Pass** ready hai. Morning 7 AM ya Evening 6 PM prefer karenge?`;
     const ts = nowIstIso();
-    const botReply = `Hey ${name}! IronCore Fitness Club mein aapka swagat hai! Aapka **1-Day Free Trial Pass (${goal})** activate ho gaya hai. Trainer kal subah 7 AM ya shaam 6 PM wait karenge — kaunsa slot lock karein?`;
 
     const res = await db
-      .prepare("INSERT INTO demo_gym_members (member_name, phone, goal_or_plan, lead_type, days_metric, status, drip_day, last_bot_message, created_at) VALUES (?, ?, ?, 'TRIAL', 1, 'TRIAL_BOOKED', 1, ?, ?)")
-      .bind(name, phone, `${goal} (Trial Lead)`, botReply, ts)
+      .prepare("INSERT INTO demo_gym_leads (lead_name, phone, source, fitness_goal, ai_score, stage, drip_step, trial_slot, assigned_trainer, last_message, created_at) VALUES (?, ?, ?, ?, ?, 'NEW_LEAD', 1, 'Pending Slot', ?, ?, ?)")
+      .bind(name, phone, source, goal, score, trainer, botReply, ts)
       .run();
 
-    return j({
-      status: "ok",
-      member_id: res.meta.last_row_id,
-      bot_reply: botReply,
-      trace: [
-        { node: "Meta Ad / Walk-in Hook", detail: `Captured ${name} (${goal})`, ms: 16 },
-        { node: "Instant WhatsApp Reply", detail: "Replied in <12 sec with Free Trial Pass", ms: 58 },
-        { node: "Drip Sequencer", detail: "Scheduled Day 1 / Day 3 / Day 7 trial follow-ups", ms: 14 },
-      ],
-    });
+    const trace: TraceStep[] = [
+      { stage: 1, node: source, detail: `Captured lead ${name} (${phone})`, ms: 15 },
+      { stage: 2, node: "AI Lead Scorer", detail: `Score ${score}/100 · Assigned ${trainer}`, ms: 71 },
+      { stage: 3, node: "WhatsApp Trial Bot", detail: "Sent instant Hinglish Free Trial Pass (<12s)", ms: 49 },
+      { stage: 4, node: "Gym Lead CRM", detail: `Logged Lead #${res.meta.last_row_id} into LMS`, ms: 12 },
+    ];
+    return j({ status: "ok", lead_id: res.meta.last_row_id, bot_reply: botReply, trace });
+  }
+
+  if (pathname === "/api/demo/gym/lead-action" && method === "POST") {
+    const body = (await request.json()) as Record<string, unknown>;
+    const action = String(body.action || "");
+    const leadId = Number(body.id || 0);
+    const lead = leadId
+      ? await db.prepare("SELECT * FROM demo_gym_leads WHERE id = ?").bind(leadId).first<Record<string, unknown>>()
+      : await db.prepare("SELECT * FROM demo_gym_leads ORDER BY id DESC LIMIT 1").first<Record<string, unknown>>();
+    if (!lead) return j({ error: true, detail: "Gym lead not found" }, 404);
+
+    let botReply = "";
+    let trace: TraceStep[] = [];
+
+    if (action === "update_stage") {
+      const stage = String(body.stage || "AI_QUALIFIED");
+      await db.prepare("UPDATE demo_gym_leads SET stage = ? WHERE id = ?").bind(stage, lead.id).run();
+      return j({
+        status: "ok",
+        trace: [{ stage: 4, node: "Lead Stage Updated", detail: `${lead.lead_name} -> ${stage}`, ms: 10 }],
+      });
+    }
+
+    if (action === "book_trial") {
+      const slot = String(body.trial_slot || "Tomorrow 07:00 AM");
+      botReply = `Done ${lead.lead_name}! Aapka **Free Trial Session (${lead.fitness_goal})** **${slot}** ko ${lead.assigned_trainer} ke saath lock ho gaya hai. Reminder 2 hrs pehle aa jayega!`;
+      await db.prepare("UPDATE demo_gym_leads SET stage = 'TRIAL_BOOKED', trial_slot = ?, last_message = ? WHERE id = ?")
+        .bind(slot, botReply, lead.id)
+        .run();
+      trace = [
+        { stage: 3, node: "WhatsApp Bot", detail: `Confirmed trial slot ${slot}`, ms: 42 },
+        { stage: 4, node: "Gym Lead CRM", detail: `Stage -> TRIAL_BOOKED (${lead.assigned_trainer})`, ms: 12 },
+        { stage: 5, node: "Coach Alert", detail: `Pinged ${lead.assigned_trainer} with trial brief`, ms: 21 },
+      ];
+    } else if (action === "drip_next") {
+      if (["JOINED", "LOST"].includes(String(lead.stage))) {
+        return j({
+          status: "halted",
+          bot_reply: `Auto-Halt Guard: ${lead.lead_name} is already ${lead.stage}. Trial drip paused automatically — zero spam!`,
+          trace: [{ stage: 4, node: "Auto-Halt Guard", detail: `Stopped drip — ${lead.lead_name} already ${lead.stage}`, ms: 8 }],
+        });
+      }
+      const nextStep = Number(lead.drip_step || 0) < 1 ? 1 : Number(lead.drip_step) < 3 ? 3 : 7;
+      botReply = nextStep === 3
+        ? `Hey ${lead.lead_name}! Day-3 check-in: is week 14 members ne **${lead.fitness_goal}** batch join kiya. Aaj free trial try karna chahoge?`
+        : `Hi ${lead.lead_name}! Last quick ping from IronCore — sirf 4 free assessment slots bache hain. Reply JOINED jab ready ho!`;
+      await db.prepare("UPDATE demo_gym_leads SET drip_step = ?, last_message = ? WHERE id = ?").bind(nextStep, botReply, lead.id).run();
+      trace = [
+        { stage: 3, node: `Day-${nextStep} Trial Drip`, detail: `Sent conversion nudge to ${lead.lead_name}`, ms: 48 },
+        { stage: 4, node: "Gym Lead CRM", detail: `Updated drip_step -> Day ${nextStep}`, ms: 10 },
+      ];
+    } else if (action === "convert_to_member") {
+      const plan = String(body.plan || "Quarterly Plan (Rs. 4,500)");
+      await db.prepare("UPDATE demo_gym_leads SET stage = 'JOINED', last_message = 'Converted to Active Member!' WHERE id = ?")
+        .bind(lead.id)
+        .run();
+      await db
+        .prepare("INSERT INTO demo_gym_members (member_name, phone, goal_or_plan, lead_type, days_metric, status, drip_day, last_bot_message, created_at) VALUES (?, ?, ?, 'RENEWED', 90, 'RENEWED', 1, 'Welcome to IronCore Family!', ?)")
+        .bind(lead.lead_name, lead.phone, plan, nowIstIso())
+        .run();
+      botReply = `Boom! ${lead.lead_name} converted to **${plan}**! Trial drip automatically HALT ho gaya aur member 90-day retention & renewal tracker mein add ho gaya.`;
+      trace = [
+        { stage: 4, node: "Lead Converted", detail: `${lead.lead_name} marked JOINED (Auto-Halt Drip)`, ms: 14 },
+        { stage: 5, node: "Member Retention DB", detail: `Added active ${plan} (90d expiry monitor active)`, ms: 18 },
+        { stage: 6, node: "Owner Digest", detail: "Credited new membership in 8 PM summary", ms: 12 },
+      ];
+    }
+
+    return j({ status: "ok", bot_reply: botReply, trace });
   }
 
   if (pathname === "/api/demo/gym/action" && method === "POST") {
@@ -251,61 +486,35 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     let botReply = "";
     let trace: TraceStep[] = [];
 
-    if (action === "drip_next") {
-      if (member.status === "JOINED" || member.status === "RENEWED") {
-        return j({
-          status: "halted",
-          bot_reply: `Automation already auto-paused for ${member.member_name} because status is ${member.status}! Zero spam sent.`,
-          trace: [{ node: "Auto-Halt Guard", detail: `Skipped drip — ${member.member_name} already ${member.status}`, ms: 8 }],
-        });
-      }
-      const curDay = Number(member.drip_day || 0);
-      const nextDay = curDay < 1 ? 1 : curDay < 3 ? 3 : 7;
-      botReply = nextDay === 3
-        ? `Hi ${member.member_name}! Day 3 check-in from IronCore: is week 12 members ne transformation batch join kiya. Aaj trial session ke liye aana chahoge?`
-        : `Hey ${member.member_name}! Last quick ping from IronCore Fitness — is month sirf 5 personal assessment slots bache hain. Reply JOINED jab ready ho!`;
-      await db.prepare("UPDATE demo_gym_members SET drip_day = ?, last_bot_message = ? WHERE id = ?").bind(nextDay, botReply, member.id).run();
-      trace = [
-        { node: "Drip Sequencer", detail: `Advanced ${member.member_name} to Day ${nextDay} follow-up`, ms: 15 },
-        { node: "WhatsApp Cloud API", detail: `Sent Hinglish conversion nudge to ${member.phone}`, ms: 59 },
-      ];
-    } else if (action === "mark_joined") {
-      await db.prepare("UPDATE demo_gym_members SET status = 'JOINED', lead_type = 'RENEWED', last_bot_message = 'Welcome to IronCore Family!' WHERE id = ?").bind(member.id).run();
-      botReply = `Boom! Welcome to IronCore Fitness, ${member.member_name}! Aapki membership active ho gayi hai aur saare follow-up drips automatically STOP ho gaye hain.`;
-      trace = [
-        { node: "CRM Conversion", detail: `${member.member_name} marked JOINED`, ms: 12 },
-        { node: "Auto-Halt Guard", detail: "Stopped Day 3/7 trial drip immediately", ms: 9 },
-      ];
-    } else if (action === "send_renewal") {
-      botReply = `Hi ${member.member_name}! IronCore Fitness reminder: aapka **${member.goal_or_plan}** ${member.days_metric} din mein expire ho raha hai. Reception par renewal slot lock karne ke liye **RENEW 3M** ya **RENEW ANNUAL** reply karein!`;
+    if (action === "send_renewal") {
+      botReply = `Hi ${member.member_name}! IronCore reminder: aapka **${member.goal_or_plan}** ${member.days_metric} din mein expire ho raha hai. Desk par rate lock karne ke liye **RENEW 3M** reply karein!`;
       await db.prepare("UPDATE demo_gym_members SET last_bot_message = ? WHERE id = ?").bind(botReply, member.id).run();
       trace = [
-        { node: "Expiry Monitor", detail: `Detected ${member.days_metric}d remaining for ${member.member_name}`, ms: 14 },
-        { node: "WhatsApp Renewal Bot", detail: "Sent Hinglish renewal options (Quarterly / Annual)", ms: 54 },
+        { stage: 5, node: "Expiry Monitor", detail: `${member.days_metric}d left for ${member.member_name}`, ms: 14 },
+        { stage: 3, node: "WhatsApp Renewal", detail: "Sent Hinglish renewal options", ms: 49 },
       ];
     } else if (action === "confirm_renewal") {
-      const plan = String(body.plan || "Quarterly Renewal (3 Months)");
-      await db.prepare("UPDATE demo_gym_members SET status = 'RENEWED', lead_type = 'RENEWED', goal_or_plan = ?, last_bot_message = 'Renewal Confirmed!' WHERE id = ?")
+      const plan = String(body.plan || "Quarterly Renewal (Rs. 4,500)");
+      await db.prepare("UPDATE demo_gym_members SET status = 'RENEWED', lead_type = 'RENEWED', days_metric = 90, goal_or_plan = ?, last_bot_message = 'Renewal Confirmed!' WHERE id = ?")
         .bind(plan, member.id)
         .run();
-      botReply = `Awesome ${member.member_name}! Aapka **${plan}** desk par confirm ho gaya hai. No break in your streak — see you on the floor!`;
+      botReply = `Awesome ${member.member_name}! Aapka **${plan}** desk par confirm ho gaya — 90 days added!`;
       trace = [
-        { node: "Inbound Reply", detail: `Member replied "${plan}"`, ms: 13 },
-        { node: "D1 Retention Sheet", detail: "Status updated to RENEWED & MRR credited", ms: 15 },
+        { stage: 3, node: "Inbound Reply", detail: `Member replied "${plan}"`, ms: 13 },
+        { stage: 6, node: "Retention Updated", detail: "Status -> RENEWED & MRR updated", ms: 16 },
       ];
     } else if (action === "send_absentee_checkin") {
-      botReply = `Hey ${member.member_name}! ${member.days_metric} din se IronCore par dikhe nahi — sab theek hai? Chota sa 30-min comeback workout plan ready rakha hai, Monday ko start karein?`;
+      botReply = `Hey ${member.member_name}! ${member.days_metric} din se gym miss ho raha hai — sab theek hai? Monday ke liye 30-min comeback session book karein?`;
       await db.prepare("UPDATE demo_gym_members SET last_bot_message = ? WHERE id = ?").bind(botReply, member.id).run();
       trace = [
-        { node: "Absentee Detector", detail: `Flagged ${member.days_metric} days inactivity`, ms: 17 },
-        { node: "WhatsApp Win-Back", detail: "Sent empathetic Hinglish check-in", ms: 52 },
+        { stage: 5, node: "Absentee Detector", detail: `Detected ${member.days_metric}d absence`, ms: 15 },
+        { stage: 3, node: "WhatsApp Win-Back", detail: "Sent caring Hinglish check-in", ms: 46 },
       ];
     } else if (action === "reply_returning") {
-      await db.prepare("UPDATE demo_gym_members SET status = 'RETURNING', last_bot_message = 'Returning Monday!' WHERE id = ?").bind(member.id).run();
-      botReply = `Great to hear ${member.member_name}! Trainer ko Monday morning session ke liye alert kar diya hai. Welcome back!`;
+      await db.prepare("UPDATE demo_gym_members SET status = 'RETURNING', last_bot_message = 'Returning Monday 7 AM!' WHERE id = ?").bind(member.id).run();
+      botReply = `Great to hear ${member.member_name}! Trainer ko Monday session ke liye alert kar diya hai!`;
       trace = [
-        { node: "Win-Back Success", detail: `${member.member_name} confirmed comeback`, ms: 14 },
-        { node: "Trainer Alert", detail: "Notified floor coach for Monday check-in", ms: 29 },
+        { stage: 6, node: "Win-Back Success", detail: `${member.member_name} -> RETURNING (Trainer alerted)`, ms: 19 },
       ];
     }
 
@@ -316,31 +525,31 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     const body = (await request.json()) as Record<string, unknown>;
     const msg = String(body.message || "").trim();
     const low = msg.toLowerCase();
-    let reply = "Hey! Main IronCore Fitness ki AI Concierge hoon. Aap gym timings (5:30 AM – 10 PM), membership plans, ya 1-Day Free Trial Pass ke baare mein pooch sakte hain!";
-    let intent = "general_gym_faq";
-
-    if (/renew|3m|quarter|annual|extend/.test(low)) {
-      reply = "Awesome! Quarterly Plan (3 Months) Rs. 4,500 aur Annual Plan Rs. 12,000 hai. Maine reception desk par aapka renewal slot reserve kar diya hai!";
-      intent = "membership_renewal";
-    } else if (/trial|free|visit|join|demo/.test(low)) {
-      reply = "Bilkul! Aapka 1-Day Free Trial Pass ready hai. Morning (7 AM) ya Evening (6 PM) mein se time choose karein aur upar Trial Form submit kar dein!";
-      intent = "trial_booking";
-    } else if (/fee|price|plan|kitna|cost/.test(low)) {
-      reply = "IronCore mein Monthly Rs. 2,000, Quarterly Rs. 4,500, aur Annual Rs. 12,000 plans available hain (certified trainer guidance included). Free Trial book karein?";
-      intent = "pricing_inquiry";
-    } else if (/monday|coming|busy|back/.test(low)) {
-      reply = "Full support bhai! Monday ka comeback slot mark kar diya hai — bas gym pahunch kar reception par hi bol dena!";
-      intent = "absentee_comeback";
-    }
-
+    let reply = "Hey! Main IronCore Fitness ki AI Concierge hoon. Aap timings (5:30 AM – 10 PM), membership plans, ya 1-Day Free Trial Pass ke baare mein pooch sakte hain!";
+    if (/renew|3m|quarter|annual/.test(low)) reply = "Quarterly Plan Rs. 4,500 aur Annual Rs. 12,000 hai. Reception par aapka renewal slot reserve kar diya hai!";
+    else if (/trial|free|visit|join/.test(low)) reply = "Aapka 1-Day Free Trial Pass ready hai! Upar Lead Form se Morning 7 AM ya Evening 6 PM lock kar dein.";
+    else if (/fee|price|plan|kitna/.test(low)) reply = "Monthly Rs. 2,000, Quarterly Rs. 4,500, aur Annual Rs. 12,000 plans hain (trainer support included).";
     return j({
       status: "ok",
       bot_reply: reply,
       trace: [
-        { node: "WhatsApp Webhook", detail: `Received: "${msg.slice(0, 45)}"`, ms: 13 },
-        { node: "PavitraAI Intent", detail: `Classified intent="${intent}" (Hinglish+EN)`, ms: 84 },
-        { node: "WhatsApp Reply", detail: "Sent automated gym concierge response", ms: 28 },
+        { stage: 1, node: "WhatsApp Hook", detail: `Msg: "${msg.slice(0, 40)}"`, ms: 12 },
+        { stage: 2, node: "PavitraAI LLM", detail: "Generated Hinglish+EN gym reply", ms: 74 },
+        { stage: 3, node: "WhatsApp Reply", detail: "Delivered <120ms", ms: 26 },
       ],
+    });
+  }
+
+  if (pathname === "/api/demo/gym/n8n-blueprint" && method === "GET") {
+    const wf = buildClientN8nWorkflow({
+      clientName: "IronCore Fitness Club",
+      clientSlug: "ironcore-fitness",
+      category: "gym",
+      whatsappPhoneId: "YOUR_WHATSAPP_PHONE_ID",
+      statusCallbackUrl: `${origin}/api/webhooks/n8n-status`,
+    });
+    return new Response(JSON.stringify(wf, null, 2), {
+      headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="pavitra_ai_gym_automation.json"' },
     });
   }
 

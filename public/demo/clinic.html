@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PavitraAI Live Demo — Clinic &amp; Dental WhatsApp Automation</title>
+  <title>PavitraAI — Full Clinic Automation &amp; Lead Management System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -26,201 +26,286 @@
 </head>
 <body class="min-h-screen text-slate-100 antialiased">
   <header class="sticky top-0 z-30 border-b border-purple-200/15 bg-[#19050b]/85 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div class="flex items-center gap-3">
         <a href="/" class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</a>
         <div>
           <div class="flex items-center gap-2">
-            <span class="text-sm font-extrabold text-white">Clinic Automation Demo</span>
-            <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">LIVE SANDBOX</span>
+            <span class="text-sm font-extrabold text-white">Clinic Automation &amp; Lead Management</span>
+            <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">FULL SYSTEM</span>
           </div>
           <p class="text-[11px] text-purple-200/70">SmileCraft Dental &amp; Ortho Studio • Powered by PavitraAI</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <a href="/demo/gym" class="rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1.5 font-bold text-[#bae6fd] hover:bg-[#bae6fd]/20">Switch to Gym Demo &rarr;</a>
-        <button onclick="resetDemo()" class="rounded-xl border border-purple-200/20 bg-black/30 px-3 py-1.5 font-semibold text-white hover:border-rose-300/50">Reset Demo</button>
+        <a href="/api/demo/clinic/n8n-blueprint" class="rounded-xl border border-[#c4b5fd]/35 bg-[#c4b5fd]/10 px-3 py-1.5 font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/20">⬇️ n8n Blueprint</a>
+        <a href="/demo/gym" class="rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1.5 font-bold text-[#bae6fd] hover:bg-[#bae6fd]/20">Gym System &rarr;</a>
+        <button onclick="resetDemo()" class="rounded-xl border border-purple-200/20 bg-black/30 px-3 py-1.5 font-semibold text-white hover:border-rose-300/50">Reset</button>
         <a href="/" class="rounded-xl bg-white/10 px-3 py-1.5 font-semibold text-white">Home</a>
       </div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-4 py-6 space-y-6">
-    <!-- Scenario Intro Banner -->
-    <div class="glass rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1 class="text-lg font-extrabold text-white sm:text-xl">Experience Zero-Staff Clinic Appointment &amp; Review Automation</h1>
-        <p class="mt-1 text-xs text-purple-200/75">Book a test patient, fire 24h/2h WhatsApp reminders, confirm or reschedule, and test the Smart 5-Star Google Review Filter in real time.</p>
-      </div>
-      <div class="grid grid-cols-3 gap-2.5 text-center">
-        <div class="rounded-2xl bg-black/35 px-3.5 py-2"><div id="stTotal" class="text-lg font-black text-white">0</div><div class="text-[10px] text-purple-200/70">Bookings</div></div>
-        <div class="rounded-2xl bg-black/35 px-3.5 py-2"><div id="stConf" class="text-lg font-black text-[#a7f3d0]">0</div><div class="text-[10px] text-purple-200/70">Confirmed</div></div>
-        <div class="rounded-2xl bg-black/35 px-3.5 py-2"><div id="stRev" class="text-lg font-black text-[#bae6fd]">0</div><div class="text-[10px] text-purple-200/70">Reviews</div></div>
-      </div>
+  <main class="mx-auto max-w-7xl px-4 py-5 space-y-5">
+    <!-- Top KPI Strip -->
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-purple-200/70">Clinic Leads</div><div id="stLeads" class="mt-0.5 text-2xl font-black text-white">0</div></div>
+      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-[#c4b5fd]">AI Qualified</div><div id="stQual" class="mt-0.5 text-2xl font-black text-[#c4b5fd]">0</div></div>
+      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-[#bae6fd]">Chair Bookings</div><div id="stAppts" class="mt-0.5 text-2xl font-black text-[#bae6fd]">0</div></div>
+      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-[#a7f3d0]">Confirmed &amp; Reviews</div><div id="stConf" class="mt-0.5 text-2xl font-black text-[#a7f3d0]">0</div></div>
+      <div class="col-span-2 glass rounded-2xl p-3.5 sm:col-span-1"><div class="text-[11px] text-[#a7f3d0]">Protected Revenue</div><div id="stRevInr" class="mt-0.5 text-2xl font-black text-white">₹0</div></div>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-12">
-      <!-- LEFT: WhatsApp Patient Chat Simulator -->
-      <section class="lg:col-span-6 space-y-4">
-        <div class="glass rounded-3xl overflow-hidden flex flex-col">
-          <!-- WhatsApp Header -->
-          <div class="flex items-center justify-between bg-[#0f2d27] px-4 py-3 border-b border-emerald-400/20">
-            <div class="flex items-center gap-3">
-              <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[#a7f3d0] font-black text-[#0f2d27]">S</div>
-              <div>
-                <div class="text-sm font-bold text-white">SmileCraft Dental AI</div>
-                <div class="text-[11px] text-[#a7f3d0]">Online • WhatsApp Business Bot</div>
-              </div>
-            </div>
-            <span class="rounded-full bg-black/30 px-2.5 py-1 text-[10px] font-semibold text-[#bae6fd]">Active Patient: <span id="activePatientLabel">Latest</span></span>
+    <!-- Visual 6-Node Connected Automation Flow -->
+    <div class="glass rounded-2xl p-4">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-purple-200/70 mb-2.5">Connected End-to-End Clinic Workflow Pipeline</div>
+      <div id="flowMap" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 text-center text-[11px]"></div>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-12">
+      <!-- LEFT: Multi-Source Lead Capture + WhatsApp AI Simulator -->
+      <section class="lg:col-span-5 space-y-4">
+        <form onsubmit="captureClinicLead(event)" class="glass rounded-3xl p-4 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[#a7f3d0]">1. Simulate Incoming Clinic Lead</h2>
+            <span class="text-[10px] text-purple-200/60">Auto-Scores &amp; Replies &lt;12s</span>
           </div>
-
-          <!-- Chat Thread -->
-          <div id="chatThread" class="h-80 overflow-y-auto bg-[#0b141a]/90 p-4 space-y-3 text-xs"></div>
-
-          <!-- Quick Simulation Controls -->
-          <div class="border-t border-purple-200/15 bg-black/40 p-3 space-y-2.5">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-[#c4b5fd]">1-Click Automation Triggers (For Selected Patient)</div>
-            <div class="flex flex-wrap gap-1.5 text-[11px]">
-              <button onclick="runAction('remind_24h')" class="rounded-lg bg-[#bae6fd]/20 px-2.5 py-1.5 font-bold text-[#bae6fd] hover:bg-[#bae6fd]/30">⏰ 24h Reminder</button>
-              <button onclick="runAction('remind_2h')" class="rounded-lg bg-[#c4b5fd]/20 px-2.5 py-1.5 font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/30">⚡ 2h Reminder</button>
-              <button onclick="runAction('confirm_yes')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1.5 font-extrabold text-[#160409]">✅ Reply "YES"</button>
-              <button onclick="runReschedule()" class="rounded-lg border border-purple-200/20 bg-white/5 px-2.5 py-1.5 font-semibold text-white">🔄 Reschedule</button>
-              <button onclick="runAction('recall_6m')" class="rounded-lg border border-[#c4b5fd]/30 bg-white/5 px-2.5 py-1.5 font-semibold text-[#c4b5fd]">🦷 6-Month Recall</button>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-              <span class="text-purple-200/75 font-semibold">Smart Review Filter:</span>
-              <button onclick="submitReview(5)" class="rounded-lg bg-emerald-400/20 px-2.5 py-1 font-bold text-emerald-200">5★ Happy Patient</button>
-              <button onclick="submitReview(2)" class="rounded-lg bg-rose-400/20 px-2.5 py-1 font-bold text-rose-200">2★ Unhappy (Private Escalation)</button>
-            </div>
-          </div>
-
-          <!-- Free-form Chat Input -->
-          <form onsubmit="sendCustomChat(event)" class="flex gap-2 border-t border-purple-200/15 bg-[#120307] p-3">
-            <input id="chatInput" placeholder='Type as patient (e.g. "Fees kitna hai?", "Kal slot book karna hai")' class="flex-1 rounded-xl border border-purple-200/20 bg-black/50 px-3 py-2 text-xs text-white" />
-            <button type="submit" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-4 py-2 text-xs font-extrabold text-[#160409]">Send</button>
-          </form>
-        </div>
-
-        <!-- Book New Test Appointment -->
-        <form onsubmit="bookTestAppointment(event)" class="glass rounded-3xl p-5 space-y-3 text-xs">
-          <h2 class="text-sm font-bold text-white">Simulate New Patient WhatsApp Booking</h2>
-          <div class="grid gap-2.5 sm:grid-cols-2">
-            <input id="bName" required placeholder="Patient Name (e.g. Anjali Verma)" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
-            <input id="bPhone" required placeholder="WhatsApp Number" value="9820554433" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
-            <select id="bTx" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
-              <option value="Dental Scaling & Checkup">Dental Scaling &amp; Checkup</option>
-              <option value="Aligner / Braces Consultation">Aligner / Braces Consultation</option>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="lName" required placeholder="Patient Name" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+            <input id="lPhone" required placeholder="WhatsApp Number" value="9820667788" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+            <select id="lSource" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
+              <option value="Meta Lead Ad">Meta / Instagram Ad</option>
+              <option value="Google Maps Call">Google Maps Missed Call</option>
+              <option value="Website Form">Website Enquiry Form</option>
+              <option value="Walk-In">Clinic Walk-In</option>
+            </select>
+            <select id="lTx" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
+              <option value="Invisalign / Aligners">Invisalign / Aligners</option>
+              <option value="Dental Implant Consult">Dental Implant Consult</option>
               <option value="Root Canal Treatment">Root Canal Treatment</option>
-              <option value="Toothache Emergency">Toothache Emergency</option>
-            </select>
-            <select id="bSlot" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
-              <option value="Tomorrow 11:00 AM">Tomorrow 11:00 AM</option>
-              <option value="Tomorrow 04:30 PM">Tomorrow 04:30 PM</option>
-              <option value="Saturday 10:30 AM">Saturday 10:30 AM</option>
+              <option value="Dental Scaling & Polish">Dental Scaling &amp; Polish</option>
             </select>
           </div>
-          <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] py-2.5 text-xs font-extrabold text-[#160409]">
-            Book Appointment via AI Bot &rarr;
+          <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] py-2.5 text-xs font-extrabold text-[#160409]">
+            Capture Lead &amp; Trigger AI Bot &rarr;
           </button>
         </form>
+
+        <!-- WhatsApp AI Simulator -->
+        <div class="glass rounded-3xl overflow-hidden flex flex-col">
+          <div class="flex items-center justify-between bg-[#0f2d27] px-4 py-3 border-b border-emerald-400/20">
+            <div class="flex items-center gap-2.5">
+              <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[#a7f3d0] font-black text-[#0f2d27]">S</div>
+              <div>
+                <div class="text-xs font-bold text-white">SmileCraft Dental AI</div>
+                <div class="text-[10px] text-[#a7f3d0]">Online • WhatsApp Business Bot</div>
+              </div>
+            </div>
+            <span class="rounded-full bg-black/30 px-2.5 py-0.5 text-[10px] text-[#bae6fd]">Target: <strong id="activeTargetLabel">Latest</strong></span>
+          </div>
+
+          <div id="chatThread" class="h-72 overflow-y-auto bg-[#0b141a]/90 p-3.5 space-y-2.5 text-xs"></div>
+
+          <form onsubmit="sendCustomChat(event)" class="flex gap-2 border-t border-purple-200/15 bg-[#120307] p-2.5">
+            <input id="chatInput" placeholder='Chat as patient (e.g. "Fees kitna hai?", "Slot book karo")' class="flex-1 rounded-xl border border-purple-200/20 bg-black/50 px-3 py-2 text-xs text-white" />
+            <button type="submit" class="rounded-xl bg-[#a7f3d0] px-4 py-2 text-xs font-extrabold text-[#160409]">Send</button>
+          </form>
+        </div>
       </section>
 
-      <!-- RIGHT: Live Backend Trace + Clinic Reception Board -->
-      <section class="lg:col-span-6 space-y-4">
-        <div class="glass rounded-3xl p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-[#bae6fd]">⚡ Live Backend Workflow Execution Trace</h2>
-            <span class="text-[10px] text-purple-200/70">Cloudflare Worker + D1</span>
+      <!-- RIGHT: Tabbed Lead Management + Appointments & Reviews + Trace -->
+      <section class="lg:col-span-7 space-y-4">
+        <div class="glass rounded-3xl p-4 sm:p-5 space-y-4">
+          <!-- Tabs -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200/15 pb-3">
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <button onclick="switchTab('leads')" id="tabBtn-leads" class="rounded-xl bg-[#c4b5fd] px-3.5 py-1.5 font-extrabold text-[#160409]">📋 Lead Management (<span id="cntLeadsTab">0</span>)</button>
+              <button onclick="switchTab('appts')" id="tabBtn-appts" class="rounded-xl bg-white/5 px-3.5 py-1.5 font-semibold text-purple-100">📅 Appointments &amp; Reviews (<span id="cntApptsTab">0</span>)</button>
+              <button onclick="switchTab('trace')" id="tabBtn-trace" class="rounded-xl bg-white/5 px-3.5 py-1.5 font-semibold text-purple-100">⚡ Execution Trace</button>
+            </div>
           </div>
-          <div id="traceBox" class="space-y-2 text-xs">
-            <div class="rounded-xl bg-black/35 p-3 text-purple-200/70">Trigger any booking, reminder, or chat message on the left to watch each backend automation node run live.</div>
-          </div>
-        </div>
 
-        <div class="glass rounded-3xl p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-[#a7f3d0]">📋 Live Clinic Reception Board (D1 Persisted)</h2>
-            <span class="text-[10px] text-purple-200/70">Click a row to target triggers</span>
+          <!-- TAB 1: CLINIC LEAD MANAGEMENT SYSTEM -->
+          <div id="tab-leads" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <input id="leadSearch" oninput="renderLeads()" placeholder="Search clinic lead, treatment, source..." class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-1.5 text-xs text-white sm:w-64" />
+              <select id="leadStageFilter" onchange="renderLeads()" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-2.5 py-1.5 text-xs text-white">
+                <option value="all">All Stages</option>
+                <option value="NEW_ENQUIRY">NEW_ENQUIRY</option>
+                <option value="AI_QUALIFIED">AI_QUALIFIED</option>
+                <option value="FOLLOW_UP_DRIP">FOLLOW_UP_DRIP</option>
+                <option value="APPOINTMENT_BOOKED">APPOINTMENT_BOOKED</option>
+                <option value="CONVERTED">CONVERTED</option>
+              </select>
+            </div>
+            <div id="clinicLeadsList" class="max-h-[420px] space-y-2.5 overflow-y-auto pr-1"></div>
           </div>
-          <div id="clinicBoard" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+
+          <!-- TAB 2: APPOINTMENTS, REMINDERS & REVIEWS -->
+          <div id="tab-appts" class="hidden space-y-3">
+            <div class="rounded-2xl border border-purple-200/15 bg-black/35 p-3 space-y-2">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-[#a7f3d0]">Patient Appointment Triggers (For Selected Booking)</div>
+              <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <button onclick="runApptAction('remind_24h')" class="rounded-lg bg-[#bae6fd]/20 px-2.5 py-1 font-bold text-[#bae6fd]">⏰ 24h Reminder</button>
+                <button onclick="runApptAction('remind_2h')" class="rounded-lg bg-[#c4b5fd]/20 px-2.5 py-1 font-bold text-[#c4b5fd]">⚡ 2h Reminder</button>
+                <button onclick="runApptAction('confirm_yes')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 font-extrabold text-[#160409]">✅ Confirm "YES"</button>
+                <button onclick="runReschedule()" class="rounded-lg border border-purple-200/20 bg-white/5 px-2.5 py-1 font-semibold text-white">🔄 Reschedule</button>
+                <button onclick="runApptAction('recall_6m')" class="rounded-lg border border-[#c4b5fd]/30 bg-white/5 px-2.5 py-1 font-semibold text-[#c4b5fd]">🦷 6-Mo Recall</button>
+                <button onclick="submitReview(5)" class="rounded-lg bg-emerald-400/20 px-2.5 py-1 font-bold text-emerald-200">5★ Google Review</button>
+                <button onclick="submitReview(2)" class="rounded-lg bg-rose-400/20 px-2.5 py-1 font-bold text-rose-200">2★ Private Escalation</button>
+              </div>
+            </div>
+            <div id="clinicBoard" class="max-h-[340px] space-y-2.5 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- TAB 3: EXECUTION TRACE -->
+          <div id="tab-trace" class="hidden space-y-3">
+            <div id="traceBox" class="space-y-2 text-xs">
+              <div class="rounded-xl bg-black/35 p-4 text-purple-200/70">Run any Lead Capture, AI Qualify, Drip, Appointment Conversion, or Review trigger to inspect millisecond backend execution.</div>
+            </div>
+          </div>
         </div>
       </section>
     </div>
   </main>
 
   <script>
+    let stateCache = { leads: [], appointments: [] };
     let selectedApptId = null;
+    const FLOW_NODES = [
+      "1. Lead Capture",
+      "2. AI Score & Qualify",
+      "3. WhatsApp Bot",
+      "4. Lead CRM",
+      "5. Calendar & Reminders",
+      "6. Reviews & Retention",
+    ];
 
     function esc(s) {
       return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
+    function renderFlowMap(activeStages = []) {
+      const activeSet = new Set(activeStages);
+      document.getElementById("flowMap").innerHTML = FLOW_NODES.map((label, idx) => {
+        const hit = activeSet.has(idx + 1);
+        return `<div class="rounded-xl border px-2.5 py-2 font-bold transition ${hit ? "border-[#a7f3d0] bg-[#a7f3d0]/15 text-[#a7f3d0] shadow-lg" : "border-purple-200/15 bg-black/30 text-purple-200/70"}">${label}</div>`;
+      }).join("");
+    }
+
+    function switchTab(tab) {
+      ["leads", "appts", "trace"].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tabBtn-${t}`).className =
+          t === tab ? "rounded-xl bg-[#c4b5fd] px-3.5 py-1.5 font-extrabold text-[#160409]" : "rounded-xl bg-white/5 px-3.5 py-1.5 font-semibold text-purple-100";
+      });
+    }
+
     function addBubble(sender, text) {
       const box = document.getElementById("chatThread");
       const isBot = sender === "bot";
-      const html = `
+      box.insertAdjacentHTML("beforeend", `
         <div class="flex ${isBot ? "justify-start" : "justify-end"}">
-          <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${isBot ? "bg-[#202c33] text-slate-100 rounded-tl-none border border-emerald-400/15" : "bg-[#005c4b] text-white rounded-tr-none"}">
-            <div class="text-[10px] font-bold mb-0.5 ${isBot ? "text-[#a7f3d0]" : "text-[#bae6fd]"}">${isBot ? "SmileCraft AI Bot" : "Patient (WhatsApp)"}</div>
+          <div class="max-w-[85%] rounded-2xl px-3.5 py-2 leading-relaxed ${isBot ? "bg-[#202c33] text-slate-100 rounded-tl-none border border-emerald-400/15" : "bg-[#005c4b] text-white rounded-tr-none"}">
+            <div class="text-[10px] font-bold mb-0.5 ${isBot ? "text-[#a7f3d0]" : "text-[#bae6fd]"}">${isBot ? "SmileCraft AI Bot" : "Patient / Lead"}</div>
             <div>${esc(text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</div>
           </div>
-        </div>`;
-      box.insertAdjacentHTML("beforeend", html);
+        </div>`);
       box.scrollTop = box.scrollHeight;
     }
 
     function renderTrace(steps) {
       if (!steps || !steps.length) return;
+      renderFlowMap(steps.map((s) => s.stage));
       document.getElementById("traceBox").innerHTML = steps
-        .map(
-          (s, idx) => `
+        .map((s, idx) => `
         <div class="flex items-center justify-between rounded-xl border border-purple-200/15 bg-black/40 px-3.5 py-2">
           <div class="flex items-center gap-2.5">
             <span class="rounded-md bg-[#a7f3d0]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#a7f3d0]">${idx + 1}. ${esc(s.node)}</span>
             <span class="text-slate-200">${esc(s.detail)}</span>
           </div>
           <span class="font-mono text-[10px] text-[#bae6fd]">${s.ms}ms</span>
-        </div>`
-        )
+        </div>`)
         .join("");
     }
 
     async function loadState() {
       const res = await fetch("/api/demo/clinic/state");
-      const data = await res.json();
-      document.getElementById("stTotal").textContent = data.stats.total;
-      document.getElementById("stConf").textContent = data.stats.confirmed;
-      document.getElementById("stRev").textContent = data.stats.reviews;
+      stateCache = await res.json();
+      const s = stateCache.stats;
+      document.getElementById("stLeads").textContent = s.total_leads;
+      document.getElementById("stQual").textContent = s.qualified_leads;
+      document.getElementById("stAppts").textContent = s.total_appointments;
+      document.getElementById("stConf").textContent = `${s.confirmed} / ${s.reviews}★`;
+      document.getElementById("stRevInr").textContent = "₹" + Math.round(s.est_revenue_inr || 0).toLocaleString("en-IN");
+      document.getElementById("cntLeadsTab").textContent = s.total_leads;
+      document.getElementById("cntApptsTab").textContent = s.total_appointments;
 
-      const list = data.appointments || [];
+      renderLeads();
+      renderAppointments();
+    }
+
+    function renderLeads() {
+      const q = (document.getElementById("leadSearch").value || "").toLowerCase();
+      const stFilter = document.getElementById("leadStageFilter").value;
+      const stages = ["NEW_ENQUIRY", "AI_QUALIFIED", "FOLLOW_UP_DRIP", "APPOINTMENT_BOOKED", "VISITED", "CONVERTED", "LOST"];
+      const list = (stateCache.leads || []).filter((l) => {
+        if (stFilter !== "all" && l.stage !== stFilter) return false;
+        if (!q) return true;
+        return [l.lead_name, l.treatment_interest, l.source, l.phone].some((v) => String(v || "").toLowerCase().includes(q));
+      });
+
+      document.getElementById("clinicLeadsList").innerHTML = list.length
+        ? list.map((l) => {
+            const opts = stages.map((st) => `<option value="${st}" ${l.stage === st ? "selected" : ""}>${st}</option>`).join("");
+            return `
+            <div class="rounded-2xl border border-purple-200/15 bg-black/35 p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="rounded bg-[#a7f3d0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">Score ${l.ai_score}/100</span>
+                    <span class="text-xs font-bold text-white">${esc(l.lead_name)}</span>
+                    <span class="rounded-full bg-[#bae6fd]/15 px-2 py-0.5 text-[10px] font-semibold text-[#bae6fd]">${esc(l.source)}</span>
+                  </div>
+                  <div class="mt-0.5 text-[11px] text-purple-200/75">${esc(l.treatment_interest)} • ${esc(l.phone)} • ${esc(l.assigned_doctor)}</div>
+                  <div class="mt-0.5 text-[10px] text-slate-400">Drip Day ${l.drip_step} • ${esc(l.last_message).slice(0, 85)}</div>
+                </div>
+                <select onchange="updateLeadStage(${l.id}, this.value)" class="rounded-xl border border-[#c4b5fd]/40 bg-[#120307] px-2 py-1 text-[10px] font-bold text-[#c4b5fd]">${opts}</select>
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <button onclick="runLeadAction(${l.id}, 'qualify_ai')" class="rounded-lg bg-[#c4b5fd]/20 px-2.5 py-1 font-bold text-[#c4b5fd]">🤖 AI Qualify</button>
+                <button onclick="runLeadAction(${l.id}, 'drip_next')" class="rounded-lg bg-[#bae6fd]/20 px-2.5 py-1 font-bold text-[#bae6fd]">⚡ Next Drip</button>
+                <button onclick="runLeadAction(${l.id}, 'convert_to_appointment')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 font-extrabold text-[#160409]">📅 Convert to Appointment</button>
+              </div>
+            </div>`;
+          }).join("")
+        : '<p class="py-6 text-center text-xs text-purple-200/60">No clinic leads match filter.</p>';
+    }
+
+    function renderAppointments() {
+      const list = stateCache.appointments || [];
       if (!selectedApptId && list.length) selectedApptId = list[0].id;
       const active = list.find((a) => a.id === selectedApptId) || list[0];
       if (active) {
         selectedApptId = active.id;
-        document.getElementById("activePatientLabel").textContent = active.patient_name;
+        document.getElementById("activeTargetLabel").textContent = active.patient_name;
       }
 
       document.getElementById("clinicBoard").innerHTML = list
         .map((a) => {
           const isSel = a.id === selectedApptId;
-          const badgeCls =
-            a.status === "CONFIRMED" || a.status === "COMPLETED"
-              ? "bg-[#a7f3d0]/20 text-[#a7f3d0]"
-              : a.status === "RESCHEDULED"
-              ? "bg-[#bae6fd]/20 text-[#bae6fd]"
-              : "bg-[#c4b5fd]/20 text-[#c4b5fd]";
+          const badgeCls = a.status === "CONFIRMED" || a.status === "COMPLETED" ? "bg-[#a7f3d0]/20 text-[#a7f3d0]" : a.status === "RESCHEDULED" ? "bg-[#bae6fd]/20 text-[#bae6fd]" : "bg-[#c4b5fd]/20 text-[#c4b5fd]";
           return `
-          <div onclick="selectAppt(${a.id}, '${esc(a.patient_name)}')" class="cursor-pointer rounded-2xl border p-3.5 transition ${isSel ? "border-[#a7f3d0] bg-black/55" : "border-purple-200/15 bg-black/30 hover:border-purple-200/40"}">
+          <div onclick="selectAppt(${a.id}, '${esc(a.patient_name)}')" class="cursor-pointer rounded-2xl border p-3.5 transition ${isSel ? "border-[#a7f3d0] bg-black/55" : "border-purple-200/15 bg-black/30"}">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-bold text-white">${esc(a.patient_name)} <span class="text-purple-200/60 font-normal">(${esc(a.phone)})</span></div>
-                <div class="text-[11px] text-[#bae6fd]">${esc(a.treatment)} • ${esc(a.slot_time)}</div>
-                <div class="mt-0.5 text-[10px] text-purple-200/70">Automation: ${esc(a.reminder_stage)} ${a.rating ? `• Rated ${a.rating}★` : ""}</div>
+                <div class="text-[11px] text-[#bae6fd]">${esc(a.treatment)} • ${esc(a.slot_time)} • ${esc(a.doctor_name)}</div>
+                <div class="mt-0.5 text-[10px] text-purple-200/70">${esc(a.reminder_stage)} ${a.rating ? `• Rated ${a.rating}★` : ""}</div>
               </div>
               <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badgeCls}">${esc(a.status)}</span>
             </div>
-            ${a.gcal_url ? `<a href="${esc(a.gcal_url)}" target="_blank" onclick="event.stopPropagation()" class="mt-2 inline-block text-[10px] font-bold text-[#a7f3d0] hover:underline">📅 Open Google Calendar Invite &rarr;</a>` : ""}
+            ${a.gcal_url ? `<a href="${esc(a.gcal_url)}" target="_blank" onclick="event.stopPropagation()" class="mt-1.5 inline-block text-[10px] font-bold text-[#a7f3d0] hover:underline">📅 Google Calendar Invite &rarr;</a>` : ""}
           </div>`;
         })
         .join("");
@@ -228,32 +313,55 @@
 
     function selectAppt(id, name) {
       selectedApptId = id;
-      document.getElementById("activePatientLabel").textContent = name;
-      loadState();
+      document.getElementById("activeTargetLabel").textContent = name;
+      renderAppointments();
     }
 
-    async function bookTestAppointment(e) {
+    async function captureClinicLead(e) {
       e.preventDefault();
-      const name = document.getElementById("bName").value;
-      const tx = document.getElementById("bTx").value;
-      const slot = document.getElementById("bSlot").value;
-      addBubble("patient", `Hi, I'm ${name}. Need to book ${tx} for ${slot}.`);
-
-      const res = await fetch("/api/demo/clinic/book", {
+      const name = document.getElementById("lName").value;
+      const src = document.getElementById("lSource").value;
+      const tx = document.getElementById("lTx").value;
+      addBubble("patient", `[${src}] Hi, I'm ${name}, enquiring about ${tx}.`);
+      const res = await fetch("/api/demo/clinic/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient_name: name, phone: document.getElementById("bPhone").value, treatment: tx, slot_time: slot }),
+        body: JSON.stringify({ lead_name: name, phone: document.getElementById("lPhone").value, source: src, treatment_interest: tx }),
       });
       const data = await res.json();
-      selectedApptId = data.appointment_id;
       addBubble("bot", data.bot_reply);
       renderTrace(data.trace);
       e.target.reset();
-      document.getElementById("bPhone").value = "9820554433";
+      document.getElementById("lPhone").value = "9820667788";
+      switchTab("leads");
       loadState();
     }
 
-    async function runAction(action, extra = {}) {
+    async function updateLeadStage(id, stage) {
+      const res = await fetch("/api/demo/clinic/lead-action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "update_stage", id, stage }),
+      });
+      const data = await res.json();
+      renderTrace(data.trace);
+      loadState();
+    }
+
+    async function runLeadAction(id, action) {
+      const res = await fetch("/api/demo/clinic/lead-action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, id }),
+      });
+      const data = await res.json();
+      if (data.bot_reply) addBubble("bot", data.bot_reply);
+      renderTrace(data.trace);
+      if (action === "convert_to_appointment") switchTab("appts");
+      loadState();
+    }
+
+    async function runApptAction(action, extra = {}) {
       if (action === "confirm_yes") addBubble("patient", "YES, confirmed!");
       const res = await fetch("/api/demo/clinic/action", {
         method: "POST",
@@ -267,14 +375,13 @@
     }
 
     function runReschedule() {
-      addBubble("patient", "Can we reschedule my slot to Sunday 11:30 AM?");
-      runAction("reschedule", { new_slot: "Sunday 11:30 AM" });
+      addBubble("patient", "Can we reschedule to Sunday 11:30 AM?");
+      runApptAction("reschedule", { new_slot: "Sunday 11:30 AM" });
     }
 
     function submitReview(stars) {
-      const feedback = stars >= 4 ? "Great painless experience!" : "Had to wait 25 mins past my slot time.";
-      addBubble("patient", `Submitted ${stars}★ rating: "${feedback}"`);
-      runAction("review_submit", { rating: stars, feedback });
+      addBubble("patient", `Submitted ${stars}★ rating`);
+      runApptAction("review_submit", { rating: stars, feedback: stars >= 4 ? "Smooth visit!" : "Waiting time was long." });
     }
 
     async function sendCustomChat(e) {
@@ -298,11 +405,14 @@
       await fetch("/api/demo/clinic/reset", { method: "POST" });
       selectedApptId = null;
       document.getElementById("chatThread").innerHTML = "";
-      addBubble("bot", "Demo reset! Namaste — welcome to SmileCraft Dental AI. Book a slot or click any trigger below!");
+      document.getElementById("traceBox").innerHTML = '<div class="rounded-xl bg-black/35 p-4 text-purple-200/70">Demo reset cleanly. Trigger any Lead or Appointment workflow to trace execution.</div>';
+      renderFlowMap([]);
+      addBubble("bot", "Demo reset! Capture a new Clinic Lead on the left, or manage Leads & Appointments on the right.");
       loadState();
     }
 
-    addBubble("bot", "Namaste! Welcome to SmileCraft Dental AI. Select any patient on the right to test 24h/2h reminders, confirmations, 6-month recalls, or our 5-star Google Review Filter!");
+    renderFlowMap([]);
+    addBubble("bot", "Namaste! Welcome to the full SmileCraft Clinic Automation + Lead Management System. Capture a Meta/Google lead on the left or manage your Leads & Appointments on the right!");
     loadState();
   </script>
 </body>

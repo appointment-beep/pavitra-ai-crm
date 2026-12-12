@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PavitraAI Live Demo — Gym Renewal &amp; Trial Automation</title>
+  <title>PavitraAI — Full Gym Automation &amp; Lead Management System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -26,121 +26,175 @@
 </head>
 <body class="min-h-screen text-slate-100 antialiased">
   <header class="sticky top-0 z-30 border-b border-purple-200/15 bg-[#19050b]/85 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div class="flex items-center gap-3">
         <a href="/" class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</a>
         <div>
           <div class="flex items-center gap-2">
-            <span class="text-sm font-extrabold text-white">Gym Automation Demo</span>
-            <span class="rounded-full bg-[#bae6fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#bae6fd]">LIVE SANDBOX</span>
+            <span class="text-sm font-extrabold text-white">Gym Automation &amp; Lead Management</span>
+            <span class="rounded-full bg-[#bae6fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#bae6fd]">FULL SYSTEM</span>
           </div>
           <p class="text-[11px] text-purple-200/70">IronCore Fitness Club • Powered by PavitraAI</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <a href="/demo/clinic" class="rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-3 py-1.5 font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/20">Switch to Clinic Demo &rarr;</a>
-        <button onclick="resetDemo()" class="rounded-xl border border-purple-200/20 bg-black/30 px-3 py-1.5 font-semibold text-white hover:border-rose-300/50">Reset Demo</button>
+        <a href="/api/demo/gym/n8n-blueprint" class="rounded-xl border border-[#c4b5fd]/35 bg-[#c4b5fd]/10 px-3 py-1.5 font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/20">⬇️ n8n Blueprint</a>
+        <a href="/demo/clinic" class="rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-3 py-1.5 font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/20">Clinic System &rarr;</a>
+        <button onclick="resetDemo()" class="rounded-xl border border-purple-200/20 bg-black/30 px-3 py-1.5 font-semibold text-white hover:border-rose-300/50">Reset</button>
         <a href="/" class="rounded-xl bg-white/10 px-3 py-1.5 font-semibold text-white">Home</a>
       </div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-4 py-6 space-y-6">
-    <div class="glass rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1 class="text-lg font-extrabold text-white sm:text-xl">Experience Automated Gym Renewals, Trial Drips &amp; Absentee Win-Backs</h1>
-        <p class="mt-1 text-xs text-purple-200/75">Simulate a walk-in trial lead, fire Day 1/3/7 follow-ups, test auto-halt on joining, send expiry renewal nudges, and win back inactive members.</p>
-      </div>
-      <div class="grid grid-cols-3 gap-2.5 text-center">
-        <div class="rounded-2xl bg-black/35 px-3.5 py-2"><div id="stTotal" class="text-lg font-black text-white">0</div><div class="text-[10px] text-purple-200/70">Tracked</div></div>
-        <div class="rounded-2xl bg-black/35 px-3.5 py-2"><div id="stRenewed" class="text-lg font-black text-[#a7f3d0]">0</div><div class="text-[10px] text-purple-200/70">Renewed/Joined</div></div>
-        <div class="rounded-2xl bg-black/35 px-3.5 py-2"><div id="stRet" class="text-lg font-black text-[#bae6fd]">0</div><div class="text-[10px] text-purple-200/70">Win-Backs</div></div>
-      </div>
+  <main class="mx-auto max-w-7xl px-4 py-5 space-y-5">
+    <!-- Top KPI Strip -->
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-purple-200/70">Gym Leads</div><div id="stLeads" class="mt-0.5 text-2xl font-black text-white">0</div></div>
+      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-[#c4b5fd]">Trials Booked</div><div id="stTrials" class="mt-0.5 text-2xl font-black text-[#c4b5fd]">0</div></div>
+      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-[#bae6fd]">Renewed / Joined</div><div id="stRenewed" class="mt-0.5 text-2xl font-black text-[#bae6fd]">0</div></div>
+      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-[#a7f3d0]">Absentee Win-Backs</div><div id="stWinbacks" class="mt-0.5 text-2xl font-black text-[#a7f3d0]">0</div></div>
+      <div class="col-span-2 glass rounded-2xl p-3.5 sm:col-span-1"><div class="text-[11px] text-[#a7f3d0]">Protected MRR</div><div id="stMrr" class="mt-0.5 text-2xl font-black text-white">₹0</div></div>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-12">
-      <!-- LEFT: WhatsApp Gym Member Chat Simulator -->
-      <section class="lg:col-span-6 space-y-4">
-        <div class="glass rounded-3xl overflow-hidden flex flex-col">
-          <div class="flex items-center justify-between bg-[#0f2d27] px-4 py-3 border-b border-emerald-400/20">
-            <div class="flex items-center gap-3">
-              <div class="flex h-9 w-9 items-center justify-center rounded-full bg-[#bae6fd] font-black text-[#0f2d27]">I</div>
-              <div>
-                <div class="text-sm font-bold text-white">IronCore Fitness AI</div>
-                <div class="text-[11px] text-[#a7f3d0]">Online • Retention &amp; Trial Bot</div>
-              </div>
-            </div>
-            <span class="rounded-full bg-black/30 px-2.5 py-1 text-[10px] font-semibold text-[#bae6fd]">Target: <span id="activeMemberLabel">Latest</span></span>
+    <!-- Visual 6-Node Connected Automation Flow -->
+    <div class="glass rounded-2xl p-4">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-purple-200/70 mb-2.5">Connected End-to-End Gym Lead &amp; Retention Workflow Pipeline</div>
+      <div id="flowMap" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 text-center text-[11px]"></div>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-12">
+      <!-- LEFT: Multi-Source Gym Lead Capture + WhatsApp AI Simulator -->
+      <section class="lg:col-span-5 space-y-4">
+        <form onsubmit="captureGymLead(event)" class="glass rounded-3xl p-4 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[#bae6fd]">1. Simulate Incoming Gym Lead</h2>
+            <span class="text-[10px] text-purple-200/60">Auto-Scores &amp; Sends Trial Pass</span>
           </div>
-
-          <div id="chatThread" class="h-80 overflow-y-auto bg-[#0b141a]/90 p-4 space-y-3 text-xs"></div>
-
-          <div class="border-t border-purple-200/15 bg-black/40 p-3 space-y-2.5">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-[#c4b5fd]">1-Click Gym Automation Triggers (For Selected Row)</div>
-            <div class="flex flex-wrap gap-1.5 text-[11px]">
-              <button onclick="runAction('send_renewal')" class="rounded-lg bg-[#bae6fd]/20 px-2.5 py-1.5 font-bold text-[#bae6fd]">🔄 Send Renewal Ping</button>
-              <button onclick="runRenewalConfirm()" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1.5 font-extrabold text-[#160409]">✅ Reply "RENEW 3M"</button>
-              <button onclick="runAction('drip_next')" class="rounded-lg bg-[#c4b5fd]/20 px-2.5 py-1.5 font-bold text-[#c4b5fd]">⚡ Trial Drip (Day 1→3→7)</button>
-              <button onclick="runAction('mark_joined')" class="rounded-lg border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 px-2.5 py-1.5 font-bold text-[#a7f3d0]">🎉 Mark Joined (Auto-Halt)</button>
-            </div>
-            <div class="flex flex-wrap gap-1.5 text-[11px]">
-              <button onclick="runAction('send_absentee_checkin')" class="rounded-lg border border-purple-200/20 bg-white/5 px-2.5 py-1 font-semibold text-white">💪 14-Day Absentee Check-In</button>
-              <button onclick="runAbsenteeReply()" class="rounded-lg border border-[#bae6fd]/30 bg-white/5 px-2.5 py-1 font-semibold text-[#bae6fd]">🏋️ Reply "Coming Monday!"</button>
-            </div>
-          </div>
-
-          <form onsubmit="sendCustomChat(event)" class="flex gap-2 border-t border-purple-200/15 bg-[#120307] p-3">
-            <input id="chatInput" placeholder='Type as member (e.g. "Plans kya hain?", "Free trial chahiye")' class="flex-1 rounded-xl border border-purple-200/20 bg-black/50 px-3 py-2 text-xs text-white" />
-            <button type="submit" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-4 py-2 text-xs font-extrabold text-[#160409]">Send</button>
-          </form>
-        </div>
-
-        <!-- Add Walk-In / Meta Ad Trial Lead -->
-        <form onsubmit="createTrialLead(event)" class="glass rounded-3xl p-5 space-y-3 text-xs">
-          <h2 class="text-sm font-bold text-white">Simulate New Meta Ad / Walk-In Trial Lead</h2>
-          <div class="grid gap-2.5 sm:grid-cols-3">
+          <div class="grid grid-cols-2 gap-2">
             <input id="gName" required placeholder="Prospect Name" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
             <input id="gPhone" required placeholder="WhatsApp Number" value="9820776655" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+            <select id="gSource" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
+              <option value="Instagram Ad">Instagram / Meta Ad</option>
+              <option value="Google Maps Call">Google Maps Missed Call</option>
+              <option value="Walk-In">Gym Walk-In Enquiry</option>
+              <option value="Referral">Member Referral</option>
+            </select>
             <select id="gGoal" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
               <option value="Fat Loss Transformation">Fat Loss Transformation</option>
-              <option value="Muscle Gain & Strength">Muscle Gain &amp; Strength</option>
+              <option value="Muscle Gain + PT">Muscle Gain + PT</option>
               <option value="CrossFit & Conditioning">CrossFit &amp; Conditioning</option>
+              <option value="PCOS & Women Fitness">PCOS &amp; Women Fitness</option>
             </select>
           </div>
-          <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] py-2.5 text-xs font-extrabold text-[#160409]">
+          <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] py-2.5 text-xs font-extrabold text-[#160409]">
             Capture Lead &amp; Send Instant Trial Pass &rarr;
           </button>
         </form>
+
+        <!-- WhatsApp AI Simulator -->
+        <div class="glass rounded-3xl overflow-hidden flex flex-col">
+          <div class="flex items-center justify-between bg-[#0f2d27] px-4 py-3 border-b border-emerald-400/20">
+            <div class="flex items-center gap-2.5">
+              <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[#bae6fd] font-black text-[#0f2d27]">I</div>
+              <div>
+                <div class="text-xs font-bold text-white">IronCore Fitness AI</div>
+                <div class="text-[10px] text-[#a7f3d0]">Online • Lead, Trial &amp; Retention Bot</div>
+              </div>
+            </div>
+            <span class="rounded-full bg-black/30 px-2.5 py-0.5 text-[10px] text-[#bae6fd]">Member: <strong id="activeTargetLabel">Latest</strong></span>
+          </div>
+
+          <div id="chatThread" class="h-72 overflow-y-auto bg-[#0b141a]/90 p-3.5 space-y-2.5 text-xs"></div>
+
+          <form onsubmit="sendCustomChat(event)" class="flex gap-2 border-t border-purple-200/15 bg-[#120307] p-2.5">
+            <input id="chatInput" placeholder='Chat as prospect/member (e.g. "Plans kya hain?", "Renew 3M")' class="flex-1 rounded-xl border border-purple-200/20 bg-black/50 px-3 py-2 text-xs text-white" />
+            <button type="submit" class="rounded-xl bg-[#bae6fd] px-4 py-2 text-xs font-extrabold text-[#160409]">Send</button>
+          </form>
+        </div>
       </section>
 
-      <!-- RIGHT: Backend Trace + Gym Retention Board -->
-      <section class="lg:col-span-6 space-y-4">
-        <div class="glass rounded-3xl p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-[#bae6fd]">⚡ Live Backend Workflow Execution Trace</h2>
-            <span class="text-[10px] text-purple-200/70">Cloudflare Worker + D1</span>
+      <!-- RIGHT: Tabbed Gym Lead Management + Member Retention + Trace -->
+      <section class="lg:col-span-7 space-y-4">
+        <div class="glass rounded-3xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200/15 pb-3">
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <button onclick="switchTab('leads')" id="tabBtn-leads" class="rounded-xl bg-[#c4b5fd] px-3.5 py-1.5 font-extrabold text-[#160409]">📋 Lead Management (<span id="cntLeadsTab">0</span>)</button>
+              <button onclick="switchTab('members')" id="tabBtn-members" class="rounded-xl bg-white/5 px-3.5 py-1.5 font-semibold text-purple-100">🏋️ Retention &amp; Renewals (<span id="cntMemTab">0</span>)</button>
+              <button onclick="switchTab('trace')" id="tabBtn-trace" class="rounded-xl bg-white/5 px-3.5 py-1.5 font-semibold text-purple-100">⚡ Execution Trace</button>
+            </div>
           </div>
-          <div id="traceBox" class="space-y-2 text-xs">
-            <div class="rounded-xl bg-black/35 p-3 text-purple-200/70">Trigger any renewal, trial drip, or chat on the left to inspect live automation execution.</div>
-          </div>
-        </div>
 
-        <div class="glass rounded-3xl p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-[#a7f3d0]">🏋️ Live Gym Retention &amp; Trial Board (D1 Persisted)</h2>
-            <span class="text-[10px] text-purple-200/70">Click a row to target triggers</span>
+          <!-- TAB 1: GYM LEAD MANAGEMENT SYSTEM -->
+          <div id="tab-leads" class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <input id="leadSearch" oninput="renderLeads()" placeholder="Search gym lead, goal, source..." class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-1.5 text-xs text-white sm:w-64" />
+              <select id="leadStageFilter" onchange="renderLeads()" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-2.5 py-1.5 text-xs text-white">
+                <option value="all">All Stages</option>
+                <option value="NEW_LEAD">NEW_LEAD</option>
+                <option value="AI_QUALIFIED">AI_QUALIFIED</option>
+                <option value="TRIAL_BOOKED">TRIAL_BOOKED</option>
+                <option value="TRIAL_ATTENDED">TRIAL_ATTENDED</option>
+                <option value="JOINED">JOINED</option>
+              </select>
+            </div>
+            <div id="gymLeadsList" class="max-h-[420px] space-y-2.5 overflow-y-auto pr-1"></div>
           </div>
-          <div id="gymBoard" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+
+          <!-- TAB 2: MEMBER RETENTION, RENEWALS & ABSENTEE WIN-BACKS -->
+          <div id="tab-members" class="hidden space-y-3">
+            <div class="rounded-2xl border border-purple-200/15 bg-black/35 p-3 space-y-2">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-[#bae6fd]">Retention &amp; Renewal Triggers (For Selected Member)</div>
+              <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <button onclick="runMemAction('send_renewal')" class="rounded-lg bg-[#bae6fd]/20 px-2.5 py-1 font-bold text-[#bae6fd]">🔄 Send Renewal Ping</button>
+                <button onclick="runRenewalConfirm()" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 font-extrabold text-[#160409]">✅ Reply "RENEW 3M"</button>
+                <button onclick="runMemAction('send_absentee_checkin')" class="rounded-lg bg-[#c4b5fd]/20 px-2.5 py-1 font-bold text-[#c4b5fd]">💪 14-Day Absentee Check-In</button>
+                <button onclick="runAbsenteeReply()" class="rounded-lg border border-purple-200/20 bg-white/5 px-2.5 py-1 font-semibold text-white">🏋️ Reply "Coming Monday!"</button>
+              </div>
+            </div>
+            <div id="gymBoard" class="max-h-[340px] space-y-2.5 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- TAB 3: EXECUTION TRACE -->
+          <div id="tab-trace" class="hidden space-y-3">
+            <div id="traceBox" class="space-y-2 text-xs">
+              <div class="rounded-xl bg-black/35 p-4 text-purple-200/70">Run any Gym Lead Capture, Trial Drip, Membership Conversion, Renewal, or Absentee trigger to trace execution.</div>
+            </div>
+          </div>
         </div>
       </section>
     </div>
   </main>
 
   <script>
+    let stateCache = { leads: [], members: [] };
     let selectedMemberId = null;
+    const FLOW_NODES = [
+      "1. Ad / Call Capture",
+      "2. AI Score & Coach",
+      "3. WhatsApp Bot",
+      "4. Gym Lead CRM",
+      "5. Retention & Renewals",
+      "6. Owner Digest",
+    ];
 
     function esc(s) {
       return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function renderFlowMap(activeStages = []) {
+      const activeSet = new Set(activeStages);
+      document.getElementById("flowMap").innerHTML = FLOW_NODES.map((label, idx) => {
+        const hit = activeSet.has(idx + 1);
+        return `<div class="rounded-xl border px-2.5 py-2 font-bold transition ${hit ? "border-[#a7f3d0] bg-[#a7f3d0]/15 text-[#a7f3d0] shadow-lg" : "border-purple-200/15 bg-black/30 text-purple-200/70"}">${label}</div>`;
+      }).join("");
+    }
+
+    function switchTab(tab) {
+      ["leads", "members", "trace"].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tabBtn-${t}`).className =
+          t === tab ? "rounded-xl bg-[#c4b5fd] px-3.5 py-1.5 font-extrabold text-[#160409]" : "rounded-xl bg-white/5 px-3.5 py-1.5 font-semibold text-purple-100";
+      });
     }
 
     function addBubble(sender, text) {
@@ -148,8 +202,8 @@
       const isBot = sender === "bot";
       box.insertAdjacentHTML("beforeend", `
         <div class="flex ${isBot ? "justify-start" : "justify-end"}">
-          <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${isBot ? "bg-[#202c33] text-slate-100 rounded-tl-none border border-emerald-400/15" : "bg-[#005c4b] text-white rounded-tr-none"}">
-            <div class="text-[10px] font-bold mb-0.5 ${isBot ? "text-[#a7f3d0]" : "text-[#bae6fd]"}">${isBot ? "IronCore AI Bot" : "Member (WhatsApp)"}</div>
+          <div class="max-w-[85%] rounded-2xl px-3.5 py-2 leading-relaxed ${isBot ? "bg-[#202c33] text-slate-100 rounded-tl-none border border-emerald-400/15" : "bg-[#005c4b] text-white rounded-tr-none"}">
+            <div class="text-[10px] font-bold mb-0.5 ${isBot ? "text-[#a7f3d0]" : "text-[#bae6fd]"}">${isBot ? "IronCore AI Bot" : "Lead / Member"}</div>
             <div>${esc(text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</div>
           </div>
         </div>`);
@@ -158,6 +212,7 @@
 
     function renderTrace(steps) {
       if (!steps || !steps.length) return;
+      renderFlowMap(steps.map((s) => s.stage));
       document.getElementById("traceBox").innerHTML = steps
         .map((s, idx) => `
         <div class="flex items-center justify-between rounded-xl border border-purple-200/15 bg-black/40 px-3.5 py-2">
@@ -172,35 +227,77 @@
 
     async function loadState() {
       const res = await fetch("/api/demo/gym/state");
-      const data = await res.json();
-      document.getElementById("stTotal").textContent = data.stats.total;
-      document.getElementById("stRenewed").textContent = data.stats.renewed;
-      document.getElementById("stRet").textContent = data.stats.returning;
+      stateCache = await res.json();
+      const s = stateCache.stats;
+      document.getElementById("stLeads").textContent = s.total_leads;
+      document.getElementById("stTrials").textContent = s.trials_booked;
+      document.getElementById("stRenewed").textContent = s.renewed_joined;
+      document.getElementById("stWinbacks").textContent = s.winbacks;
+      document.getElementById("stMrr").textContent = "₹" + Math.round(s.est_mrr_inr || 0).toLocaleString("en-IN");
+      document.getElementById("cntLeadsTab").textContent = s.total_leads;
+      document.getElementById("cntMemTab").textContent = s.total_members;
 
-      const list = data.members || [];
+      renderLeads();
+      renderMembers();
+    }
+
+    function renderLeads() {
+      const q = (document.getElementById("leadSearch").value || "").toLowerCase();
+      const stFilter = document.getElementById("leadStageFilter").value;
+      const stages = ["NEW_LEAD", "AI_QUALIFIED", "TRIAL_BOOKED", "TRIAL_ATTENDED", "JOINED", "LOST"];
+      const list = (stateCache.leads || []).filter((l) => {
+        if (stFilter !== "all" && l.stage !== stFilter) return false;
+        if (!q) return true;
+        return [l.lead_name, l.fitness_goal, l.source, l.phone].some((v) => String(v || "").toLowerCase().includes(q));
+      });
+
+      document.getElementById("gymLeadsList").innerHTML = list.length
+        ? list.map((l) => {
+            const opts = stages.map((st) => `<option value="${st}" ${l.stage === st ? "selected" : ""}>${st}</option>`).join("");
+            return `
+            <div class="rounded-2xl border border-purple-200/15 bg-black/35 p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="rounded bg-[#a7f3d0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">Score ${l.ai_score}/100</span>
+                    <span class="text-xs font-bold text-white">${esc(l.lead_name)}</span>
+                    <span class="rounded-full bg-[#bae6fd]/15 px-2 py-0.5 text-[10px] font-semibold text-[#bae6fd]">${esc(l.source)}</span>
+                  </div>
+                  <div class="mt-0.5 text-[11px] text-purple-200/75">${esc(l.fitness_goal)} • ${esc(l.phone)} • ${esc(l.assigned_trainer)} (${esc(l.trial_slot)})</div>
+                  <div class="mt-0.5 text-[10px] text-slate-400">Drip Day ${l.drip_step} • ${esc(l.last_message).slice(0, 85)}</div>
+                </div>
+                <select onchange="updateLeadStage(${l.id}, this.value)" class="rounded-xl border border-[#c4b5fd]/40 bg-[#120307] px-2 py-1 text-[10px] font-bold text-[#c4b5fd]">${opts}</select>
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <button onclick="runLeadAction(${l.id}, 'book_trial')" class="rounded-lg bg-[#bae6fd]/20 px-2.5 py-1 font-bold text-[#bae6fd]">📅 Book Trial</button>
+                <button onclick="runLeadAction(${l.id}, 'drip_next')" class="rounded-lg bg-[#c4b5fd]/20 px-2.5 py-1 font-bold text-[#c4b5fd]">⚡ Trial Drip (Auto-Halt)</button>
+                <button onclick="runLeadAction(${l.id}, 'convert_to_member')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 font-extrabold text-[#160409]">🎉 Convert to Member</button>
+              </div>
+            </div>`;
+          }).join("")
+        : '<p class="py-6 text-center text-xs text-purple-200/60">No gym leads match filter.</p>';
+    }
+
+    function renderMembers() {
+      const list = stateCache.members || [];
       if (!selectedMemberId && list.length) selectedMemberId = list[0].id;
       const active = list.find((m) => m.id === selectedMemberId) || list[0];
       if (active) {
         selectedMemberId = active.id;
-        document.getElementById("activeMemberLabel").textContent = active.member_name;
+        document.getElementById("activeTargetLabel").textContent = active.member_name;
       }
 
       document.getElementById("gymBoard").innerHTML = list
         .map((m) => {
           const isSel = m.id === selectedMemberId;
-          const badgeCls =
-            m.status === "RENEWED" || m.status === "JOINED"
-              ? "bg-[#a7f3d0]/20 text-[#a7f3d0]"
-              : m.status === "RETURNING"
-              ? "bg-[#bae6fd]/20 text-[#bae6fd]"
-              : "bg-[#c4b5fd]/20 text-[#c4b5fd]";
+          const badgeCls = m.status === "RENEWED" || m.status === "JOINED" ? "bg-[#a7f3d0]/20 text-[#a7f3d0]" : m.status === "RETURNING" ? "bg-[#bae6fd]/20 text-[#bae6fd]" : "bg-[#c4b5fd]/20 text-[#c4b5fd]";
           return `
-          <div onclick="selectMember(${m.id}, '${esc(m.member_name)}')" class="cursor-pointer rounded-2xl border p-3.5 transition ${isSel ? "border-[#a7f3d0] bg-black/55" : "border-purple-200/15 bg-black/30 hover:border-purple-200/40"}">
+          <div onclick="selectMember(${m.id}, '${esc(m.member_name)}')" class="cursor-pointer rounded-2xl border p-3.5 transition ${isSel ? "border-[#a7f3d0] bg-black/55" : "border-purple-200/15 bg-black/30"}">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-bold text-white">${esc(m.member_name)} <span class="text-purple-200/60 font-normal">(${esc(m.phone)})</span></div>
                 <div class="text-[11px] text-[#bae6fd]">${esc(m.goal_or_plan)} • ${esc(m.lead_type)}</div>
-                <div class="mt-0.5 text-[10px] text-purple-200/70">Drip Day: ${m.drip_day} • ${esc(m.last_bot_message).slice(0, 72)}...</div>
+                <div class="mt-0.5 text-[10px] text-purple-200/70">${esc(m.last_bot_message).slice(0, 82)}</div>
               </div>
               <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badgeCls}">${esc(m.status)}</span>
             </div>
@@ -211,31 +308,55 @@
 
     function selectMember(id, name) {
       selectedMemberId = id;
-      document.getElementById("activeMemberLabel").textContent = name;
-      loadState();
+      document.getElementById("activeTargetLabel").textContent = name;
+      renderMembers();
     }
 
-    async function createTrialLead(e) {
+    async function captureGymLead(e) {
       e.preventDefault();
       const name = document.getElementById("gName").value;
+      const src = document.getElementById("gSource").value;
       const goal = document.getElementById("gGoal").value;
-      addBubble("member", `Hi! I'm ${name}, interested in ${goal}.`);
-      const res = await fetch("/api/demo/gym/trial", {
+      addBubble("member", `[${src}] Hi! I'm ${name}, interested in ${goal}.`);
+      const res = await fetch("/api/demo/gym/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ member_name: name, phone: document.getElementById("gPhone").value, goal }),
+        body: JSON.stringify({ lead_name: name, phone: document.getElementById("gPhone").value, source: src, fitness_goal: goal }),
       });
       const data = await res.json();
-      selectedMemberId = data.member_id;
       addBubble("bot", data.bot_reply);
       renderTrace(data.trace);
       e.target.reset();
       document.getElementById("gPhone").value = "9820776655";
+      switchTab("leads");
       loadState();
     }
 
-    async function runAction(action, extra = {}) {
-      if (action === "mark_joined") addBubble("member", "JOINED! Paid at desk today.");
+    async function updateLeadStage(id, stage) {
+      const res = await fetch("/api/demo/gym/lead-action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "update_stage", id, stage }),
+      });
+      const data = await res.json();
+      renderTrace(data.trace);
+      loadState();
+    }
+
+    async function runLeadAction(id, action) {
+      const res = await fetch("/api/demo/gym/lead-action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, id }),
+      });
+      const data = await res.json();
+      if (data.bot_reply) addBubble("bot", data.bot_reply);
+      renderTrace(data.trace);
+      if (action === "convert_to_member") switchTab("members");
+      loadState();
+    }
+
+    async function runMemAction(action, extra = {}) {
       const res = await fetch("/api/demo/gym/action", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -249,12 +370,12 @@
 
     function runRenewalConfirm() {
       addBubble("member", "RENEW 3M — lock my quarterly plan!");
-      runAction("confirm_renewal", { plan: "Quarterly Renewal (3 Months)" });
+      runMemAction("confirm_renewal", { plan: "Quarterly Renewal (Rs. 4,500)" });
     }
 
     function runAbsenteeReply() {
       addBubble("member", "Thoda work busy tha, coming Monday 7 AM!");
-      runAction("reply_returning");
+      runMemAction("reply_returning");
     }
 
     async function sendCustomChat(e) {
@@ -278,11 +399,14 @@
       await fetch("/api/demo/gym/reset", { method: "POST" });
       selectedMemberId = null;
       document.getElementById("chatThread").innerHTML = "";
-      addBubble("bot", "Demo reset! Hey! Welcome to IronCore Fitness AI. Test renewal reminders, trial drips, or absentee check-ins below!");
+      document.getElementById("traceBox").innerHTML = '<div class="rounded-xl bg-black/35 p-4 text-purple-200/70">Demo reset cleanly. Trigger any Lead or Retention workflow to trace execution.</div>';
+      renderFlowMap([]);
+      addBubble("bot", "Demo reset! Capture a new Gym Lead on the left, or manage Trials & Member Renewals on the right.");
       loadState();
     }
 
-    addBubble("bot", "Hey! Welcome to IronCore Fitness AI. Select any member/lead on the right to test automated renewal reminders, Day 1/3/7 trial drips (with auto-halt), or 14-day absentee win-backs!");
+    renderFlowMap([]);
+    addBubble("bot", "Hey! Welcome to the full IronCore Gym Automation + Lead Management System. Capture an Instagram/Google lead on the left, advance Trial Drips, convert leads to Active Members, and run Renewal/Absentee workflows!");
     loadState();
   </script>
 </body>
