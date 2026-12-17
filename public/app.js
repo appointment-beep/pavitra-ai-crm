@@ -698,22 +698,30 @@ function setActiveNavTab(id) {
   slider.style.opacity = "1";
 }
 
+function getLayoutTop(el) {
+  let y = 0;
+  let cur = el;
+  while (cur) {
+    y += cur.offsetTop || 0;
+    cur = cur.offsetParent;
+  }
+  return y;
+}
+
 function scrollToSection(id, e) {
   if (e) e.preventDefault();
   const target = document.getElementById(id);
   if (!target) return;
 
-  // Reveal target (and earlier sections) before measuring vertical position
-  const sections = Array.from(document.querySelectorAll("[data-magic-section]"));
-  sections.forEach((sec) => {
-    if (id !== "hero") {
-      sec.classList.add("is-revealed");
-    }
+  // Reveal target (and earlier sections) immediately
+  document.querySelectorAll("[data-magic-section]").forEach((sec) => {
+    if (id !== "hero") sec.classList.add("is-revealed");
   });
 
   const header = document.getElementById("siteHeader");
   const headerH = header ? header.offsetHeight : 64;
-  const destY = id === "hero" ? 0 : Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - headerH - 22));
+  // Measure pure layout offset so 3D reveal transforms never skew landing Y
+  const destY = id === "hero" ? 0 : Math.max(0, Math.round(getLayoutTop(target) - headerH - 22));
 
   navLockUntil = performance.now() + 720;
   setActiveNavTab(id === "hero" ? "" : id);
