@@ -122,23 +122,24 @@
     }
     .cursor-ring {
       z-index: 9999;
-      width: 34px;
-      height: 34px;
-      margin-left: -17px;
-      margin-top: -17px;
+      width: 32px;
+      height: 32px;
+      margin-left: -16px;
+      margin-top: -16px;
       border-radius: 9999px;
       border: 1.5px solid rgba(196, 181, 253, 0.72);
-      background: radial-gradient(circle, rgba(186, 230, 253, 0.14), transparent 70%);
-      box-shadow: 0 0 18px rgba(196, 181, 253, 0.28);
+      background: transparent;
+      box-shadow: 0 0 14px rgba(196, 181, 253, 0.22);
       transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
     }
     .cursor-ring.is-hover {
-      width: 48px;
-      height: 48px;
-      margin-left: -24px;
-      margin-top: -24px;
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      margin-top: -22px;
       border-color: rgba(167, 243, 208, 0.92);
-      background: radial-gradient(circle, rgba(167, 243, 208, 0.16), transparent 72%);
+      background: transparent;
+      box-shadow: 0 0 16px rgba(167, 243, 208, 0.25);
     }
     .cursor-ring.is-down {
       transform: translate3d(var(--rx, -100px), var(--ry, -100px), 0) scale(0.82) !important;
@@ -294,8 +295,96 @@
     html[data-theme="light"] .sim-tag { background: rgba(109, 40, 217, 0.1); border-color: rgba(109, 40, 217, 0.24); color: #5b21b6; }
     html[data-theme="light"] .sim-text { color: #240914; }
     html[data-theme="light"] .sim-footer { background: rgba(255, 255, 255, 0.82); border-color: rgba(136, 19, 55, 0.16); }
-    html[data-theme="light"] .cursor-ring { border-color: rgba(136, 19, 55, 0.55); background: radial-gradient(circle, rgba(196, 181, 253, 0.2), transparent 70%); }
+    html[data-theme="light"] .cursor-ring { border-color: rgba(136, 19, 55, 0.55); background: transparent; box-shadow: 0 0 12px rgba(136, 19, 55, 0.14); }
+    html[data-theme="light"] .cursor-ring.is-hover { border-color: rgba(4, 120, 87, 0.78); background: transparent; }
     html[data-theme="light"] .cursor-dot { background: linear-gradient(135deg, #881337, #6d28d9); }
+
+    /* Smooth Playbook Photo Transition & Interactive Workflow Row */
+    @keyframes playbookFadeIn {
+      from { opacity: 0.25; transform: scale(0.985); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .playbook-animate { animation: playbookFadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+    .wf-item {
+      width: 100%;
+      text-align: left;
+      border-radius: 0.85rem;
+      border: 1px solid rgba(196, 181, 253, 0.14);
+      background: rgba(255, 255, 255, 0.03);
+      padding: 0.65rem 0.85rem;
+      transition: all 0.2s ease;
+    }
+    .wf-item:hover { border-color: rgba(186, 230, 253, 0.45); background: rgba(186, 230, 253, 0.08); }
+    .wf-item.active {
+      border-color: rgba(167, 243, 208, 0.62);
+      background: linear-gradient(135deg, rgba(167, 243, 208, 0.12), rgba(186, 230, 253, 0.09));
+    }
+    .wa-bubble {
+      border-radius: 1rem;
+      border: 1px solid rgba(167, 243, 208, 0.28);
+      background: rgba(16, 42, 34, 0.55);
+      padding: 0.75rem 0.95rem;
+    }
+    html[data-theme="light"] .wf-item { background: rgba(255, 255, 255, 0.72); border-color: rgba(136, 19, 55, 0.14); }
+    html[data-theme="light"] .wf-item.active { background: rgba(236, 253, 245, 0.95); border-color: rgba(4, 120, 87, 0.48); }
+    html[data-theme="light"] .wa-bubble { background: rgba(236, 253, 245, 0.92); border-color: rgba(4, 120, 87, 0.28); }
+
+    /* Floating Smooth Auto-Minimizing Quick Audit Pop-Up */
+    .visit-popup-card {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      z-index: 45;
+      width: min(370px, calc(100vw - 2rem));
+      border-radius: 1.35rem;
+      border: 1px solid rgba(196, 181, 253, 0.34);
+      background: linear-gradient(155deg, rgba(31, 7, 16, 0.94), rgba(53, 12, 27, 0.94));
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 24px 55px rgba(10, 2, 6, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(24px) scale(0.96);
+      pointer-events: none;
+      transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .visit-popup-card.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .visit-popup-pill {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      z-index: 45;
+      opacity: 0;
+      transform: translateY(14px) scale(0.92);
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .visit-popup-pill.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .popup-progress-track {
+      height: 3px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .popup-progress-fill {
+      height: 100%;
+      width: 100%;
+      transform-origin: left center;
+      background: linear-gradient(90deg, #a7f3d0, #bae6fd, #c4b5fd);
+    }
+    html[data-theme="light"] .visit-popup-card {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(250, 244, 255, 0.96));
+      border-color: rgba(136, 19, 55, 0.2);
+      box-shadow: 0 22px 48px rgba(88, 28, 55, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    html[data-theme="light"] .popup-progress-track { background: rgba(136, 19, 55, 0.1); }
   </style>
 </head>
 <body class="relative min-h-screen text-slate-100 antialiased selection:bg-[#c4b5fd] selection:text-[#18040a]">
@@ -820,6 +909,59 @@
       <p id="loginError" class="mt-3 hidden rounded-xl border border-rose-400/30 bg-rose-500/15 p-2.5 text-xs text-rose-200"></p>
     </div>
   </div>
+
+  <!-- Floating Smooth Pop-up Form (Auto-minimizes in 4s; pauses if user hovers/types) -->
+  <aside id="visitPopup" class="visit-popup-card" aria-label="Quick Automation Audit Form">
+    <div class="popup-progress-track">
+      <div id="visitPopupTimerBar" class="popup-progress-fill"></div>
+    </div>
+    <div class="p-4 sm:p-5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-[#a7f3d0]"></span>
+            <span id="visitPopupTimerLabel" class="text-[10px] font-bold uppercase tracking-wider text-[#a7f3d0]">Quick Audit • Minimizes in 4s</span>
+          </div>
+          <h3 class="mt-1 text-sm font-extrabold text-white">Get Your 72-Hr AI Blueprint</h3>
+        </div>
+        <button id="visitPopupMinBtn" type="button" onclick="minimizeVisitPopup()" title="Minimize form" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-purple-200/20 bg-white/5 text-sm font-bold text-purple-100 hover:bg-white/15">
+          &minus;
+        </button>
+      </div>
+
+      <form onsubmit="submitVisitPopup(event)" class="mt-3 space-y-2.5 text-xs">
+        <input id="popBiz" required placeholder="Business / Clinic / Gym Name *" class="w-full rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3 py-2 text-white placeholder:text-purple-200/45" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="popIndustry" class="rounded-xl border border-purple-200/20 bg-[#140308]/90 px-2.5 py-2 text-white">
+            <option value="clinic">Clinic / Dental</option>
+            <option value="gym">Gym / Studio</option>
+            <option value="restaurant">Restaurant / Café</option>
+            <option value="ca">CA / Tax Firm</option>
+            <option value="lawyer">Law Firm</option>
+            <option value="other">Other Service</option>
+          </select>
+          <input id="popCity" placeholder="City (e.g. Pune)" class="rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3 py-2 text-white placeholder:text-purple-200/45" />
+        </div>
+        <input id="popPhone" required placeholder="WhatsApp Number * (e.g. +91 9820112233)" class="w-full rounded-xl border border-purple-200/20 bg-[#140308]/90 px-3 py-2 text-white placeholder:text-purple-200/45" />
+        <select id="popGoal" class="w-full rounded-xl border border-purple-200/20 bg-[#140308]/90 px-2.5 py-2 text-white">
+          <option value="Missed Enquiries & Late Replies">Bottleneck: Missed Enquiries &amp; Late Replies</option>
+          <option value="Appointment No-Shows">Bottleneck: Appointment No-Shows</option>
+          <option value="Renewal & Fee Follow-Ups">Bottleneck: Renewal &amp; Fee Follow-Ups</option>
+          <option value="Google Reviews & Document Chasing">Bottleneck: Google Reviews &amp; Docs</option>
+        </select>
+        <button type="submit" id="popSubmitBtn" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] py-2.5 text-xs font-extrabold text-[#18040a] shadow-lg transition hover:brightness-105">
+          Send Free Custom Plan &rarr;
+        </button>
+      </form>
+      <p id="popResult" class="mt-2.5 hidden rounded-xl border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 p-2.5 text-[11px] font-medium text-[#a7f3d0]"></p>
+    </div>
+  </aside>
+
+  <button id="visitPopupPill" type="button" onclick="expandVisitPopup()" class="visit-popup-pill glass flex items-center gap-2 rounded-full border border-[#a7f3d0]/40 px-4 py-2.5 text-xs font-extrabold text-white shadow-xl hover:border-[#bae6fd]">
+    <span class="h-2 w-2 rounded-full bg-[#a7f3d0] animate-ping"></span>
+    <span>✨ Free 15-Min AI Plan</span>
+    <span class="text-[#bae6fd]">&uarr;</span>
+  </button>
 
   <script src="/app.js"></script>
 </body>

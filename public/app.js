@@ -1,6 +1,7 @@
 let isAdminLoggedIn = false;
 let activeSimKey = "clinic";
 let activePlaybookKey = "clinic";
+let activeWorkflowIdx = 0;
 let compareMode = "after";
 
 const SIM_DATA = {
@@ -63,13 +64,18 @@ const PLAYBOOKS = {
     badge: "Dental • Derma • Physio",
     color: "text-[#a7f3d0]",
     photo: "/assets/clinic-hero.jpg",
-    photoAlt: "Indian clinic doctor checking appointments on smartphone",
+    photoAlt: "Indian clinic doctor reviewing patient appointments on smartphone",
     floatingTag: "60% fewer no-shows",
     desc: "Dentists and doctors earn on the chair, not replying to Instagram DMs at 9 PM. PavitraAI handles new patient enquiries, 24h & 2h reminders, 6-month recalls, and Google reviews automatically.",
     workflows: [
       "Instant WhatsApp Booking + 24h & 2h No-Show Confirmation",
       "6-Month Scaling & Follow-Up Recall Reminders",
       "Smart 5★ Google Maps Review Shield (privately alerts doctor on 1★–3★)",
+    ],
+    sampleMessages: [
+      "Namaste Ananya ji! 😊 Dr. Mehta ke clinic par kal 5:30 PM ka Dental Consultation slot confirmed hai. Confirm karne ke liye YES reply karein!",
+      "Hi Rohan ji, SmileCraft Dental se reminder — aapki 6-month ultrasonic scaling due hai. Kya Saturday 11 AM ya 4 PM slot book karein?",
+      "Thank you for visiting today! Aapka experience kaisa raha? 1–5 rate karein (4–5 par direct Google Review link khulega, 1–3 doctor ko private jayega).",
     ],
     metrics: ["60% fewer empty chairs", "15–25 new 5★ reviews/mo", "25+ reception hrs saved"],
   },
@@ -79,13 +85,18 @@ const PLAYBOOKS = {
     badge: "Renewals • Free Trials",
     color: "text-[#bae6fd]",
     photo: "/assets/gym-studio.jpg",
-    photoAlt: "Indian gym coach welcoming member at studio reception",
+    photoAlt: "Indian fitness studio coach welcoming member at reception",
     floatingTag: "14+ extra renewals/mo",
     desc: "Trainers focus on coaching, while PavitraAI replies to Instagram fee enquiries in seconds, nurtures free-trial prospects (auto-halting once joined), and pings expiring or 14-day absent members.",
     workflows: [
       "Instant Free Trial Pass + Trainer Slot Assignment",
       "Day 1/3/7 Trial Follow-Ups (Auto-Halts When Joined)",
       "7-Day Expiry Renewal Pings & 14-Day Absentee Win-Backs",
+    ],
+    sampleMessages: [
+      "Hey Kabir! 💪 IronPulse Fitness Bandra mein aapka Free 1-Day Trial Pass ready hai! Morning 7 AM ya Evening 6 PM trainer slot prefer karenge?",
+      "Hi Kabir, kal ka trial session kaisa laga? Aaj join karne par ₹1,000 admission waiver valid hai — bataiye kaunsa plan lock karein!",
+      "Namaste Priya ji, aapka 3-Month Transformation plan 5 days mein expire ho raha hai. Early renewal par 2 free PT sessions add kar dein?",
     ],
     metrics: ["10–20 extra renewals/mo", "<12s ad lead reply", "Zero manual fee chasing"],
   },
@@ -94,14 +105,19 @@ const PLAYBOOKS = {
     title: "Restaurants & Cafés",
     badge: "Tables • Catering",
     color: "text-[#c4b5fd]",
-    photo: "/assets/gym-studio.jpg",
-    photoAlt: "Hospitality welcome at modern Indian business reception",
+    photo: "/assets/restaurant-real.jpg",
+    photoAlt: "Indian cafe and restaurant owner smiling at hospitality counter with tablet",
     floatingTag: "3x repeat weekend diners",
     desc: "Capture weekend table bookings, qualify corporate catering enquiries on WhatsApp in seconds, and nudge happy diners onto Google Maps automatically.",
     workflows: [
       "24/7 WhatsApp Table Reservation & Menu Concierge",
       "Party & Corporate Catering Enquiry Qualifier",
       "Post-Dining Feedback Filter & VIP Birthday List",
+    ],
+    sampleMessages: [
+      "Welcome to SpiceGarden Bistro! 🍽️ Saturday 8:30 PM par 6 guests ke liye Courtyard Table confirm kar dein? Chef's Special menu PDF attach hai.",
+      "Hi Vikram ji, 40-person Corporate Lunch enquiry mil gayi hai! Veg/Non-Veg preference aur date confirm karte hi instant quotation bhej rahe hain.",
+      "Thank you for dining tonight! ❤️ Agar food pasand aaya toh hamara Google review link open kar dein — next visit par complimentary dessert milega!",
     ],
     metrics: ["Zero missed weekend tables", "3x repeat diner rate", "Automated catering pipeline"],
   },
@@ -110,14 +126,19 @@ const PLAYBOOKS = {
     title: "Chartered Accountants",
     badge: "GST • ITR • Audit",
     color: "text-[#a7f3d0]",
-    photo: "/assets/clinic-hero.jpg",
-    photoAlt: "Indian professional managing client follow-ups via mobile",
+    photo: "/assets/ca-office.jpg",
+    photoAlt: "Indian chartered accountant at walnut desk managing client filings",
     floatingTag: "40+ staff hrs saved/mo",
     desc: "Stop wasting senior staff hours calling clients for monthly GSTR-1/3B and ITR files. Polite Hinglish WhatsApp reminders follow up automatically and flag only late filers.",
     workflows: [
       "Monthly GSTR-1 / 3B & ITR Document Checklist Chaser",
       "Live Google Sheets Client Compliance Tracker",
       "Escalation Alerts Only for Non-Responsive Clients",
+    ],
+    sampleMessages: [
+      "Namaste Rajesh ji 🙏 Deshmukh & Associates se gentle reminder: 11th se pehle is mahine ke GSTR-1 sales invoices yahin WhatsApp par share kar dein.",
+      "Update: Apex Traders ke May sales bills receive ho gaye hain ✅ — Google Compliance Sheet automatically 'Docs Received' mark ho chuki hai.",
+      "Escalation Digest (8 PM): Sirf 3 out of 68 GST clients ne documents abhi tak nahi bheje — click karke one-tap call list dekhein.",
     ],
     metrics: ["40+ staff hours saved/mo", "100% filing visibility", "Zero forgotten follow-ups"],
   },
@@ -126,14 +147,19 @@ const PLAYBOOKS = {
     title: "Lawyers & Law Firms",
     badge: "Intake • Consults",
     color: "text-[#bae6fd]",
-    photo: "/assets/clinic-hero.jpg",
-    photoAlt: "Indian consultant reviewing booked client calls",
+    photo: "/assets/law-office.jpg",
+    photoAlt: "Indian advocate reviewing legal brief in wood-paneled chambers",
     floatingTag: "Only qualified calls booked",
     desc: "Qualify client enquiries 24/7 on WhatsApp, collect case context before getting on a call, and schedule paid or initial consultations straight onto Google Calendar.",
     workflows: [
       "24/7 AI Case Intake & Matter Qualification Bot",
       "Direct Google Calendar Consultation Scheduler",
       "Automated Case Milestone & Hearing Date Pings",
+    ],
+    sampleMessages: [
+      "Good evening from Verma Legal Chambers ⚖️ Aapka matter Civil/Property, Commercial Contract ya Family category ka hai? Brief summary share karein.",
+      "Pre-screen complete ✅ Commercial Lease dispute ke liye Adv. Verma ke saath Thursday 4:00 PM Google Meet call Calendar par block ho chuki hai.",
+      "Case Update: WP/2041 ki next hearing date 28th ko list hui hai — Court Hall No. 4 aur required annexures summary attach ki gayi hai.",
     ],
     metrics: ["Only qualified consults", "Zero double-bookings", "Pre-call briefs ready"],
   },
@@ -142,14 +168,19 @@ const PLAYBOOKS = {
     title: "Any Service Business",
     badge: "Custom n8n + AI",
     color: "text-[#c4b5fd]",
-    photo: "/assets/ai-3d-core.jpg",
-    photoAlt: "PavitraAI 3D glassmorphic automation hub",
+    photo: "/assets/service-brand-real.jpg",
+    photoAlt: "Indian service business founder holding phone in modern studio office",
     floatingTag: "72-hour custom launch",
     desc: "Real estate, coaching, salons, clinics, or B2B services — custom WhatsApp concierges, Google Sheets syncing, CRM scoring, and automated daily owner digests.",
     workflows: [
       "Multi-Channel Lead Capture (Web, Meta, Maps) -> CRM",
       "AI Lead Scoring & Auto-Halting Follow-Up Drips",
       "Google Calendar Meetings & 8 PM Owner Digest",
+    ],
+    sampleMessages: [
+      "Hi Siddharth ji! 👋 Meta Ad se aapki site-visit enquiry aayi — kya Saturday morning 11 AM 3BHK walkthrough schedule kar dein?",
+      "Smart Rule Active: Lead ne demo slot book kar liya hai ✅ Day-3 & Day-7 follow-up messages automatically stop ho chuke hain.",
+      "8 PM PavitraAI Owner Digest: Aaj 9 naye enquiries aaye, 4 hot leads scored >85, aur 3 weekend calls Calendar par booked hain.",
     ],
     metrics: ["72-hour custom launch", "Full data ownership", "2x lead-to-call rate"],
   },
@@ -312,8 +343,11 @@ function renderIndustries() {
     .join("");
 
   const pb = PLAYBOOKS[activePlaybookKey];
+  const safeWfIdx = Math.min(activeWorkflowIdx, pb.workflows.length - 1);
+  const sampleMsg = (pb.sampleMessages && pb.sampleMessages[safeWfIdx]) || "";
+
   document.getElementById("playbookDetail").innerHTML = `
-    <div class="grid gap-10 lg:grid-cols-12 items-center">
+    <div class="playbook-animate grid gap-10 lg:grid-cols-12 items-center">
       <div class="lg:col-span-5 tilt-scene">
         <div class="tilt-card relative" data-tilt-3d>
           <div class="cutout-pill aspect-[4/3] w-full bg-[#240914]">
@@ -326,18 +360,35 @@ function renderIndustries() {
         </div>
       </div>
 
-      <div class="lg:col-span-7 space-y-5">
-        <div class="space-y-2">
+      <div class="lg:col-span-7 space-y-4">
+        <div class="space-y-1.5">
           <span class="text-xs font-bold uppercase tracking-widest ${pb.color}">${pb.icon} ${pb.title}</span>
           <h3 class="text-2xl font-extrabold text-white sm:text-3xl">${pb.title} Automation Playbook</h3>
           <p class="text-sm leading-relaxed text-purple-100/80">${pb.desc}</p>
         </div>
 
-        <ul class="space-y-2.5 text-sm text-slate-200 border-l-2 border-[#a7f3d0]/40 pl-4">
-          ${pb.workflows.map((w) => `<li class="flex items-start gap-2"><span class="text-[#a7f3d0] font-bold">✓</span><span>${w}</span></li>`).join("")}
-        </ul>
+        <div class="space-y-2">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#bae6fd]">Click any workflow to preview live WhatsApp message:</p>
+          ${pb.workflows
+            .map(
+              (w, idx) => `
+            <button type="button" onclick="selectWorkflowPreview(${idx})" class="wf-item ${idx === safeWfIdx ? "active" : ""} flex items-center justify-between gap-2 text-xs sm:text-sm text-slate-200">
+              <span class="flex items-start gap-2"><span class="text-[#a7f3d0] font-bold">✓</span><span>${w}</span></span>
+              <span class="shrink-0 text-[10px] font-bold uppercase tracking-wider ${idx === safeWfIdx ? "text-[#a7f3d0]" : "text-purple-200/50"}">${idx === safeWfIdx ? "Previewing" : "Preview"}</span>
+            </button>`
+            )
+            .join("")}
+        </div>
 
-        <div class="flex flex-wrap items-center gap-4 border-t border-purple-200/15 pt-4 text-xs font-semibold text-[#a7f3d0]">
+        <div class="wa-bubble space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#a7f3d0]">
+            <span>💬 Live Automated WhatsApp Output</span>
+            <span class="text-purple-200/65">Sent in &lt; 12s</span>
+          </div>
+          <p class="text-xs leading-relaxed text-white">${sampleMsg}</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 border-t border-purple-200/15 pt-3 text-xs font-semibold text-[#a7f3d0]">
           ${pb.metrics.map((m) => `<span>• ${m}</span>`).join("")}
         </div>
 
@@ -363,8 +414,14 @@ function renderIndustries() {
   });
 }
 
+function selectWorkflowPreview(idx) {
+  activeWorkflowIdx = idx;
+  renderIndustries();
+}
+
 function selectIndustry(key) {
   activePlaybookKey = key;
+  activeWorkflowIdx = 0;
   renderIndustries();
   if (SIM_DATA[key]) renderSimulator(key, true);
   document.getElementById("calcIndustry").value = key;
@@ -503,6 +560,113 @@ function toggleTheme() {
   applyTheme(cur === "dark" ? "light" : "dark");
 }
 
+let popupAutoTimer = null;
+let popupEngaged = false;
+
+function pauseVisitPopupTimer(reason) {
+  if (popupEngaged) return;
+  popupEngaged = true;
+  if (popupAutoTimer) {
+    clearTimeout(popupAutoTimer);
+    popupAutoTimer = null;
+  }
+  const bar = document.getElementById("visitPopupTimerBar");
+  const lbl = document.getElementById("visitPopupTimerLabel");
+  if (bar) {
+    bar.style.transition = "none";
+    bar.style.transform = "scaleX(1)";
+  }
+  if (lbl) lbl.textContent = reason || "Quick Audit • Open";
+}
+
+function minimizeVisitPopup() {
+  if (popupAutoTimer) {
+    clearTimeout(popupAutoTimer);
+    popupAutoTimer = null;
+  }
+  const card = document.getElementById("visitPopup");
+  const pill = document.getElementById("visitPopupPill");
+  if (card) card.classList.remove("is-open");
+  if (pill) pill.classList.add("is-visible");
+}
+
+function expandVisitPopup() {
+  const card = document.getElementById("visitPopup");
+  const pill = document.getElementById("visitPopupPill");
+  if (pill) pill.classList.remove("is-visible");
+  if (card) card.classList.add("is-open");
+  pauseVisitPopupTimer("Quick Audit • 60-Sec Setup");
+}
+
+function initVisitPopup() {
+  const card = document.getElementById("visitPopup");
+  const bar = document.getElementById("visitPopupTimerBar");
+  const lbl = document.getElementById("visitPopupTimerLabel");
+  if (!card) return;
+
+  // Pause auto-minimize if user interacts with popup
+  ["mouseenter", "focusin", "input"].forEach((evt) => {
+    card.addEventListener(evt, () => pauseVisitPopupTimer("Quick Audit • Filling Form"), { once: true });
+  });
+
+  // Smooth open right after landing page paints, then auto-minimize cleanly after 4.0s
+  setTimeout(() => {
+    card.classList.add("is-open");
+    if (lbl) lbl.textContent = "Quick Audit • Minimizes in 4s";
+    if (bar) {
+      bar.style.transform = "scaleX(1)";
+      requestAnimationFrame(() => {
+        bar.style.transition = "transform 4s linear";
+        bar.style.transform = "scaleX(0)";
+      });
+    }
+    popupAutoTimer = setTimeout(() => {
+      if (!popupEngaged) minimizeVisitPopup();
+    }, 4000);
+  }, 550);
+}
+
+async function submitVisitPopup(e) {
+  e.preventDefault();
+  pauseVisitPopupTimer("Quick Audit • Sending");
+  const btn = document.getElementById("popSubmitBtn");
+  const out = document.getElementById("popResult");
+  const goal = document.getElementById("popGoal").value;
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+  out.classList.remove("hidden");
+  out.textContent = "Saving your custom AI plan request...";
+
+  try {
+    const res = await fetch("/api/public/lead-capture", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        business_name: document.getElementById("popBiz").value,
+        category: document.getElementById("popIndustry").value,
+        city: document.getElementById("popCity").value,
+        phone: document.getElementById("popPhone").value,
+        source: "Landing Popup",
+        notes: `Primary Bottleneck: ${goal}`,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      out.textContent = data.message || "Saved! We will send your custom 72-hr plan shortly.";
+      btn.textContent = "✓ Plan Requested";
+      setTimeout(() => minimizeVisitPopup(), 2400);
+    } else {
+      out.textContent = data.detail || "Please check your business name & WhatsApp number.";
+      btn.disabled = false;
+      btn.textContent = "Send Free Custom Plan →";
+    }
+  } catch {
+    out.textContent = "Network issue. Please try again.";
+    btn.disabled = false;
+    btn.textContent = "Send Free Custom Plan →";
+  }
+}
+
 applyTheme(localStorage.getItem("pavitra_theme") || "dark");
 renderSimulator("clinic", false);
 renderIndustries();
@@ -510,3 +674,4 @@ setCompareMode("after");
 renderFaqs();
 runCalc();
 checkAuthSession();
+initVisitPopup();
