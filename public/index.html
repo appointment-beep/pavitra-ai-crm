@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -390,9 +390,122 @@
       box-shadow: 0 22px 48px rgba(88, 28, 55, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
     }
     html[data-theme="light"] .popup-progress-track { background: rgba(136, 19, 55, 0.1); }
+
+    /* Synchronized Header Tabs + Sliding Pill + Scroll Progress Beam */
+    .top-nav-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(196, 181, 253, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .nav-slider {
+      position: absolute;
+      top: 0.25rem;
+      bottom: 0.25rem;
+      left: 0;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(196, 181, 253, 0.26), rgba(186, 230, 253, 0.22), rgba(167, 243, 208, 0.24));
+      border: 1px solid rgba(167, 243, 208, 0.45);
+      box-shadow: 0 4px 18px rgba(167, 243, 208, 0.16);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), width 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .nav-tab-link {
+      position: relative;
+      z-index: 1;
+      padding: 0.42rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: rgba(243, 232, 255, 0.78);
+      transition: color 0.24s ease;
+      white-space: nowrap;
+    }
+    .nav-tab-link:hover { color: #ffffff; }
+    .nav-tab-link.is-active {
+      color: #ffffff;
+      font-weight: 700;
+    }
+    html[data-theme="light"] .top-nav-wrap {
+      background: rgba(255, 255, 255, 0.75);
+      border-color: rgba(136, 19, 55, 0.16);
+    }
+    html[data-theme="light"] .nav-slider {
+      background: linear-gradient(135deg, rgba(196, 181, 253, 0.45), rgba(186, 230, 253, 0.48), rgba(167, 243, 208, 0.45));
+      border-color: rgba(4, 120, 87, 0.35);
+    }
+    html[data-theme="light"] .nav-tab-link { color: #5b2c44; }
+    html[data-theme="light"] .nav-tab-link.is-active { color: #240914; }
+
+    .scroll-progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2.5px;
+      background: rgba(196, 181, 253, 0.08);
+      overflow: hidden;
+    }
+    .scroll-progress-beam {
+      height: 100%;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, #c4b5fd 0%, #bae6fd 50%, #a7f3d0 100%);
+      box-shadow: 0 0 12px rgba(167, 243, 208, 0.75);
+      will-change: transform;
+    }
+
+    /* Magic 3D Depth-Fold Sections + Kinetic Focal Row Spotlight */
+    .magic-aura-orb {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.78;
+      will-change: background;
+    }
+    [data-magic-section] {
+      scroll-margin-top: 6rem;
+      transform-origin: center top;
+      transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.68s ease, filter 0.68s ease;
+    }
+    .magic-ready [data-magic-section]:not(.is-revealed) {
+      opacity: 0.14;
+      transform: perspective(1200px) translate3d(0, 38px, 0) rotateX(6deg) scale(0.97);
+      filter: blur(2px);
+    }
+    .magic-ready [data-magic-section].is-revealed {
+      opacity: 1;
+      transform: perspective(1200px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+      filter: blur(0);
+    }
+    .editorial-row {
+      position: relative;
+      border-left: 2px solid transparent;
+      padding-left: 0.25rem;
+      transition: padding-left 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s ease, background 0.32s ease, opacity 0.32s ease;
+    }
+    .editorial-row.is-focal {
+      padding-left: 1rem;
+      border-left-color: #a7f3d0;
+      background: linear-gradient(90deg, rgba(167, 243, 208, 0.08), rgba(186, 230, 253, 0.03), transparent 85%);
+      border-radius: 0 1rem 1rem 0;
+    }
+    html[data-theme="light"] .editorial-row.is-focal {
+      border-left-color: #047857;
+      background: linear-gradient(90deg, rgba(167, 243, 208, 0.28), rgba(186, 230, 253, 0.16), transparent 85%);
+    }
+    .scrub-layer { will-change: transform; }
   </style>
 </head>
 <body class="relative min-h-screen text-slate-100 antialiased selection:bg-[#c4b5fd] selection:text-[#18040a]">
+  <div class="magic-aura-orb" id="scrollAura" aria-hidden="true"></div>
   <div class="spotlight" id="spotlight"></div>
   <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
   <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
@@ -425,9 +538,9 @@
   </div>
 
   <!-- Navbar -->
-  <header class="sticky top-0 z-40 border-b border-purple-200/15 bg-[#1a050b]/82 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-      <a href="/" class="flex items-center gap-3">
+  <header id="siteHeader" class="sticky top-0 z-40 border-b border-purple-200/15 bg-[#1a050b]/82 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+      <a href="#hero" onclick="scrollToSection('hero', event)" class="flex items-center gap-3">
         <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#1a050b] shadow-lg shadow-purple-400/20">P</div>
         <div>
           <span class="font-display text-base font-extrabold tracking-tight text-white">PavitraAI</span>
@@ -435,11 +548,12 @@
         </div>
       </a>
 
-      <nav class="hidden items-center gap-6 text-xs font-medium text-purple-100/80 md:flex">
-        <a href="#engine" class="hover:text-[#bae6fd] transition">3D Engine</a>
-        <a href="#services" class="hover:text-[#a7f3d0] transition">What We Automate</a>
-        <a href="#industries" class="hover:text-[#bae6fd] transition">Playbooks</a>
-        <a href="#calculator" class="hover:text-[#a7f3d0] transition">ROI Calc</a>
+      <nav id="topNav" class="top-nav-wrap hidden md:inline-flex" aria-label="Primary sections">
+        <div id="navSlider" class="nav-slider" aria-hidden="true"></div>
+        <a href="#engine" data-nav-target="engine" onclick="scrollToSection('engine', event)" class="nav-tab-link">3D Engine</a>
+        <a href="#services" data-nav-target="services" onclick="scrollToSection('services', event)" class="nav-tab-link">What We Automate</a>
+        <a href="#industries" data-nav-target="industries" onclick="scrollToSection('industries', event)" class="nav-tab-link">Playbooks</a>
+        <a href="#calculator" data-nav-target="calculator" onclick="scrollToSection('calculator', event)" class="nav-tab-link">ROI Calc</a>
       </nav>
 
       <div class="flex items-center gap-2.5">
@@ -454,11 +568,14 @@
         </button>
       </div>
     </div>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div id="scrollProgressBar" class="scroll-progress-beam"></div>
+    </div>
   </header>
 
   <main class="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-16">
     <!-- HERO: Editorial Left + 3D Layered Realistic Photo Cutout Right -->
-    <section class="grid items-center gap-12 lg:grid-cols-12">
+    <section id="hero" class="grid items-center gap-12 lg:grid-cols-12 scroll-mt-24">
       <div class="lg:col-span-6 space-y-6">
         <p class="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[#c4b5fd]">
           <span class="h-2 w-2 rounded-full bg-[#a7f3d0] animate-pulse"></span>
@@ -500,7 +617,7 @@
       </div>
 
       <!-- Interactive 3D Photo Cutout Composition -->
-      <div class="lg:col-span-6 tilt-scene">
+      <div id="heroParallax" class="scrub-layer lg:col-span-6 tilt-scene">
         <div class="tilt-card relative mx-auto max-w-lg" data-tilt-3d>
           <!-- Sculpted Organic Cutout Portrait -->
           <div class="cutout-arch relative aspect-[4/3] w-full bg-[#240914]">
@@ -552,11 +669,11 @@
     </section>
 
     <!-- Interactive 3D Crystal Hub + Harmonized Live AI Workflow Engine -->
-    <section id="engine" class="mt-20 grid items-center gap-10 lg:grid-cols-12">
+    <section id="engine" data-magic-section class="mt-20 grid items-center gap-10 lg:grid-cols-12 scroll-mt-24">
       <!-- Interactive 3D Glass Core with Clickable Orbital Nodes -->
-      <div class="lg:col-span-5 tilt-scene">
+      <div id="coreParallax" class="scrub-layer lg:col-span-5 tilt-scene">
         <div class="tilt-card relative mx-auto max-w-sm py-4" data-tilt-3d>
-          <div class="core-3d-frame aspect-square w-full">
+          <div id="coreOrbSpin" class="scrub-layer core-3d-frame aspect-square w-full">
             <img src="/assets/ai-3d-core.jpg" alt="PavitraAI 3D interactive automation core" class="h-full w-full object-cover" />
           </div>
 
@@ -612,7 +729,7 @@
     </section>
 
     <!-- What We Automate: Clean Editorial Rows (No Boxes!) -->
-    <section id="services" class="mt-24 grid gap-10 lg:grid-cols-12">
+    <section id="services" data-magic-section class="mt-24 grid gap-10 lg:grid-cols-12 scroll-mt-24">
       <div class="lg:col-span-4 space-y-3">
         <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Why Business Owners Switch</span>
         <h2 class="text-2xl font-extrabold text-white sm:text-3xl">Four daily headaches taken off your desk</h2>
@@ -657,7 +774,7 @@
     </section>
 
     <!-- Industry Playbooks: Clean Segmented Tabs + Real Lifestyle Cutout -->
-    <section id="industries" class="mt-24 space-y-6">
+    <section id="industries" data-magic-section class="mt-24 space-y-6 scroll-mt-24">
       <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
           <span class="text-xs font-bold uppercase tracking-widest text-[#bae6fd]">Tailored Industry Workflows</span>
@@ -670,7 +787,7 @@
     </section>
 
     <!-- Compact Comparison + Interactive ROI Calculator -->
-    <section id="calculator" class="mt-24 space-y-10">
+    <section id="calculator" data-magic-section class="mt-24 space-y-10 scroll-mt-24">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Real Impact Numbers</span>
@@ -804,7 +921,7 @@
     </section>
 
     <!-- Open Horizontal 3-Day Launch Timeline (No Box Grids!) -->
-    <section id="process" class="mt-24 space-y-8">
+    <section id="process" data-magic-section class="mt-24 space-y-8 scroll-mt-24">
       <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
           <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Zero Disruption</span>

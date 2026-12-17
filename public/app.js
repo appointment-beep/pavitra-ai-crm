@@ -670,6 +670,203 @@ async function submitVisitPopup(e) {
   }
 }
 
+const NAV_SECTION_IDS = ["engine", "services", "industries", "calculator"];
+let activeNavId = "";
+let navLockUntil = 0;
+let scrollAnimRaf = null;
+
+function setActiveNavTab(id) {
+  activeNavId = id || "";
+  const nav = document.getElementById("topNav");
+  const slider = document.getElementById("navSlider");
+  const links = document.querySelectorAll("#topNav .nav-tab-link");
+  let activeEl = null;
+
+  links.forEach((el) => {
+    const match = el.getAttribute("data-nav-target") === activeNavId;
+    el.classList.toggle("is-active", match);
+    if (match) activeEl = el;
+  });
+
+  if (!slider || !nav) return;
+  if (!activeEl || activeEl.offsetWidth === 0) {
+    slider.style.opacity = "0";
+    return;
+  }
+  slider.style.width = `${activeEl.offsetWidth}px`;
+  slider.style.transform = `translate3d(${activeEl.offsetLeft}px, 0, 0)`;
+  slider.style.opacity = "1";
+}
+
+function scrollToSection(id, e) {
+  if (e) e.preventDefault();
+  const target = document.getElementById(id);
+  if (!target) return;
+
+  // Reveal target (and earlier sections) before measuring vertical position
+  const sections = Array.from(document.querySelectorAll("[data-magic-section]"));
+  sections.forEach((sec) => {
+    if (id !== "hero") {
+      sec.classList.add("is-revealed");
+    }
+  });
+
+  const header = document.getElementById("siteHeader");
+  const headerH = header ? header.offsetHeight : 64;
+  const destY = id === "hero" ? 0 : Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - headerH - 22));
+
+  navLockUntil = performance.now() + 720;
+  setActiveNavTab(id === "hero" ? "" : id);
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState(null, "", id === "hero" ? "/" : `#${id}`);
+  }
+
+  if (scrollAnimRaf) cancelAnimationFrame(scrollAnimRaf);
+  const startY = window.scrollY;
+  const delta = destY - startY;
+  if (Math.abs(delta) < 4) {
+    window.scrollTo(0, destY);
+    navLockUntil = 0;
+    return;
+  }
+
+  const duration = Math.min(720, Math.max(360, Math.abs(delta) * 0.38));
+  const startTime = performance.now();
+
+  function stepScroll(now) {
+    const t = Math.min(1, (now - startTime) / duration);
+    const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    window.scrollTo(0, Math.round(startY + delta * eased));
+    if (t < 1) {
+      scrollAnimRaf = requestAnimationFrame(stepScroll);
+    } else {
+      window.scrollTo(0, destY);
+      scrollAnimRaf = null;
+      navLockUntil = 0;
+    }
+  }
+  scrollAnimRaf = requestAnimationFrame(stepScroll);
+}
+
+function updateActiveSectionFromScroll() {
+  if (performance.now() < navLockUntil) return;
+  const header = document.getElementById("siteHeader");
+  const headerH = header ? header.offsetHeight : 64;
+  const triggerLine = headerH + 145;
+  const firstSec = document.getElementById(NAV_SECTION_IDS[0]);
+  if (firstSec && firstSec.getBoundingClientRect().top > triggerLine + 90) {
+    if (activeNavId !== "") setActiveNavTab("");
+    return;
+  }
+
+  let matched = "";
+  NAV_SECTION_IDS.forEach((secId) => {
+    const sec = document.getElementById(secId);
+    if (!sec) return;
+    if (sec.getBoundingClientRect().top <= triggerLine) matched = secId;
+  });
+
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 48) {
+    matched = NAV_SECTION_IDS[NAV_SECTION_IDS.length - 1];
+  }
+  if (matched !== activeNavId) setActiveNavTab(matched);
+}
+
+function initMagicScroll() {
+  document.documentElement.classList.add("magic-ready");
+  const sections = Array.from(document.querySelectorAll("[data-magic-section]"));
+  const progressBar = document.getElementById("scrollProgressBar");
+  const aura = document.getElementById("scrollAura");
+  const heroParallax = document.getElementById("heroParallax");
+  const coreOrbSpin = document.getElementById("coreOrbSpin");
+  const coreParallax = document.getElementById("coreParallax");
+  const editorialRows = Array.from(document.querySelectorAll("#services .editorial-row"));
+
+  function checkReveals() {
+    const cutoff = window.innerHeight * 0.9;
+    sections.forEach((sec) => {
+      if (sec.classList.contains("is-revealed")) return;
+      const r = sec.getBoundingClientRect();
+      if (r.top <= cutoff) sec.classList.add("is-revealed");
+    });
+  }
+
+  let lerpedY = window.scrollY;
+
+  function renderFrame() {
+    const targetY = window.scrollY;
+    lerpedY += (targetY - lerpedY) * 0.18;
+    if (Math.abs(targetY - lerpedY) < 0.25) lerpedY = targetY;
+
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const pct = Math.max(0, Math.min(1, lerpedY / maxScroll));
+
+    if (progressBar) {
+      progressBar.style.transform = `scaleX(${pct.toFixed(4)})`;
+    }
+
+    if (aura) {
+      const yShift = (14 + pct * 68).toFixed(1);
+      const xShift = (16 + Math.sin(pct * Math.PI * 1.5) * 32).toFixed(1);
+      aura.style.background =
+        `radial-gradient(520px circle at ${xShift}% ${yShift}%, rgba(167, 243, 208, ${(0.09 + pct * 0.06).toFixed(3)}), transparent 70%),` +
+        `radial-gradient(640px circle at ${(100 - Number(xShift)).toFixed(1)}% ${(yShift * 0.85).toFixed(1)}%, rgba(186, 230, 253, 0.11), transparent 72%)`;
+    }
+
+    if (heroParallax) {
+      const heroFactor = Math.min(1.4, lerpedY / Math.max(420, window.innerHeight * 0.8));
+      const shiftY = (heroFactor * -26).toFixed(2);
+      const scale = (1 - Math.min(0.06, heroFactor * 0.035)).toFixed(4);
+      heroParallax.style.transform = `translate3d(0, ${shiftY}px, 0) scale(${scale})`;
+    }
+
+    if (coreOrbSpin && coreParallax) {
+      const r = coreParallax.getBoundingClientRect();
+      const centerRatio = (r.top + r.height * 0.5 - window.innerHeight * 0.5) / Math.max(1, window.innerHeight);
+      const clamped = Math.max(-1, Math.min(1, centerRatio));
+      const rotZ = (-clamped * 12).toFixed(2);
+      const rotY = (clamped * 14).toFixed(2);
+      const orbScale = (1 + (1 - Math.abs(clamped)) * 0.04).toFixed(4);
+      coreOrbSpin.style.transform = `perspective(900px) rotateY(${rotY}deg) rotateZ(${rotZ}deg) scale(${orbScale})`;
+    }
+
+    // Editorial rows focal band spotlight in #services
+    if (editorialRows.length) {
+      const focalCenter = window.innerHeight * 0.48;
+      let bestRow = null;
+      let bestDist = Infinity;
+      editorialRows.forEach((row) => {
+        const rr = row.getBoundingClientRect();
+        if (rr.bottom < 80 || rr.top > window.innerHeight - 60) return;
+        const dist = Math.abs(rr.top + rr.height * 0.5 - focalCenter);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestRow = row;
+        }
+      });
+      editorialRows.forEach((row) => row.classList.toggle("is-focal", row === bestRow));
+    }
+
+    checkReveals();
+    updateActiveSectionFromScroll();
+    requestAnimationFrame(renderFrame);
+  }
+
+  window.addEventListener("resize", () => {
+    if (activeNavId) setActiveNavTab(activeNavId);
+  });
+
+  checkReveals();
+  requestAnimationFrame(renderFrame);
+
+  if (window.location.hash) {
+    const hashId = window.location.hash.replace("#", "");
+    if (document.getElementById(hashId)) {
+      setTimeout(() => scrollToSection(hashId), 80);
+    }
+  }
+}
+
 applyTheme(localStorage.getItem("pavitra_theme") || "dark");
 renderSimulator("clinic", false);
 renderIndustries();
@@ -678,6 +875,7 @@ renderFaqs();
 runCalc();
 checkAuthSession();
 initVisitPopup();
+initMagicScroll();
 Object.values(PLAYBOOKS).forEach((pb) => {
   const pre = new Image();
   pre.src = pb.photo;
