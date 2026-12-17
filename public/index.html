@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PavitraAI — Intelligent Business Automation Agency</title>
+  <title>PavitraAI — Practical WhatsApp &amp; CRM Automation for Indian Businesses</title>
   <script>
     (function(){
       var t = localStorage.getItem("pavitra_theme") || "dark";
@@ -12,57 +12,116 @@
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
     :root {
       --cherry-deep: #18040a;
       --lavender: #c4b5fd;
       --pista: #a7f3d0;
       --glacier: #bae6fd;
     }
+
     body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
       background-color: var(--cherry-deep);
       background-image:
-        radial-gradient(circle at 12% 10%, rgba(196, 181, 253, 0.22), transparent 38%),
-        radial-gradient(circle at 88% 12%, rgba(186, 230, 253, 0.18), transparent 36%),
-        radial-gradient(circle at 50% 80%, rgba(167, 243, 208, 0.14), transparent 44%),
-        linear-gradient(155deg, #18040a 0%, #2d0814 50%, #140308 100%);
+        radial-gradient(circle at 12% 10%, rgba(196, 181, 253, 0.18), transparent 40%),
+        radial-gradient(circle at 88% 14%, rgba(186, 230, 253, 0.15), transparent 38%),
+        radial-gradient(circle at 50% 82%, rgba(167, 243, 208, 0.12), transparent 46%),
+        linear-gradient(155deg, #18040a 0%, #2a0713 52%, #130308 100%);
       background-attachment: fixed;
     }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Outfit', system-ui, sans-serif;
+    }
+
     .glass {
-      background: linear-gradient(135deg, rgba(66, 15, 32, 0.64), rgba(26, 5, 12, 0.72));
+      background: linear-gradient(135deg, rgba(60, 14, 29, 0.62), rgba(24, 5, 11, 0.72));
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
-      border: 1px solid rgba(196, 181, 253, 0.22);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(196, 181, 253, 0.2);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
     }
-    .glass-hover {
-      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+
+    /* Editorial Cutout Masks & 3D Perspective Stage */
+    .tilt-scene {
+      perspective: 1100px;
     }
-    .glass-hover:hover {
-      transform: translateY(-4px);
-      border-color: rgba(167, 243, 208, 0.5);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 28px rgba(196, 181, 253, 0.16);
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
     }
+    .cutout-arch {
+      border-radius: 36% 64% 48% 52% / 26% 32% 68% 74%;
+      overflow: hidden;
+      border: 1.5px solid rgba(196, 181, 253, 0.28);
+      box-shadow: 0 32px 70px rgba(0, 0, 0, 0.55), 0 0 42px rgba(196, 181, 253, 0.14);
+    }
+    .cutout-pill {
+      border-radius: 28px 96px 28px 96px;
+      overflow: hidden;
+      border: 1px solid rgba(186, 230, 253, 0.26);
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.48);
+    }
+    .float-layer-1 { transform: translateZ(36px); }
+    .float-layer-2 { transform: translateZ(54px); }
+
+    /* Soft Radial Feather for 3D Core Image */
+    .core-3d-frame {
+      position: relative;
+      border-radius: 9999px;
+      overflow: hidden;
+      box-shadow: 0 0 80px rgba(196, 181, 253, 0.22), 0 0 40px rgba(167, 243, 208, 0.12);
+    }
+    .core-3d-frame::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      box-shadow: inset 0 0 45px 18px #1a050b;
+      pointer-events: none;
+    }
+    .orbital-chip {
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .orbital-chip:hover, .orbital-chip.active {
+      transform: translateZ(64px) scale(1.06);
+      border-color: rgba(167, 243, 208, 0.75);
+      background: rgba(34, 9, 19, 0.92);
+    }
+
+    /* Editorial Open List Rows (Replaces Repetitive Card Grids) */
+    .editorial-row {
+      border-bottom: 1px solid rgba(196, 181, 253, 0.14);
+      transition: padding-left 0.22s ease, border-color 0.22s ease;
+    }
+    .editorial-row:hover {
+      padding-left: 10px;
+      border-color: rgba(167, 243, 208, 0.45);
+    }
+
+    /* Cursor Aura + Magnetic Ring + Cute SVG Robot */
     .spotlight {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 1;
       background:
-        radial-gradient(280px circle at var(--mx, 50%) var(--my, 20%), rgba(167, 243, 208, 0.14), transparent 65%),
-        radial-gradient(620px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 181, 253, 0.16), transparent 72%);
+        radial-gradient(280px circle at var(--mx, 50%) var(--my, 20%), rgba(167, 243, 208, 0.12), transparent 65%),
+        radial-gradient(620px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 181, 253, 0.14), transparent 72%);
       transition: background 0.08s linear;
     }
-    .cursor-ring, .cursor-dot {
+    .cursor-ring, .cursor-dot, .cursor-robot {
       position: fixed;
       top: 0;
       left: 0;
       pointer-events: none;
-      z-index: 9999;
       opacity: 0;
       will-change: transform, opacity;
-      transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
     }
     .cursor-ring {
+      z-index: 9999;
       width: 34px;
       height: 34px;
       margin-left: -17px;
@@ -71,6 +130,7 @@
       border: 1.5px solid rgba(196, 181, 253, 0.72);
       background: radial-gradient(circle, rgba(186, 230, 253, 0.14), transparent 70%);
       box-shadow: 0 0 18px rgba(196, 181, 253, 0.28);
+      transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
     }
     .cursor-ring.is-hover {
       width: 48px;
@@ -79,30 +139,21 @@
       margin-top: -24px;
       border-color: rgba(167, 243, 208, 0.92);
       background: radial-gradient(circle, rgba(167, 243, 208, 0.16), transparent 72%);
-      box-shadow: 0 0 24px rgba(167, 243, 208, 0.35);
     }
     .cursor-ring.is-down {
       transform: translate3d(var(--rx, -100px), var(--ry, -100px), 0) scale(0.82) !important;
     }
     .cursor-robot {
-      position: fixed;
-      top: 0;
-      left: 0;
+      z-index: 9998;
       width: 34px;
       height: 36px;
-      pointer-events: none;
-      z-index: 9998;
-      opacity: 0;
-      will-change: transform, opacity;
       transition: opacity 0.22s ease, filter 0.2s ease;
       filter: drop-shadow(0 6px 14px rgba(196, 181, 253, 0.35));
     }
     .cursor-robot .bot-eyes-happy { display: none; }
     .cursor-robot.is-hover .bot-eyes-normal { display: none; }
     .cursor-robot.is-hover .bot-eyes-happy { display: block; }
-    .cursor-robot.is-hover {
-      filter: drop-shadow(0 8px 18px rgba(167, 243, 208, 0.52));
-    }
+    .cursor-robot.is-hover { filter: drop-shadow(0 8px 18px rgba(167, 243, 208, 0.52)); }
     @keyframes botAntennaPulse {
       0%, 100% { opacity: 0.75; transform: scale(1); }
       50% { opacity: 1; transform: scale(1.22); }
@@ -112,6 +163,7 @@
       animation: botAntennaPulse 1.8s ease-in-out infinite;
     }
     .cursor-dot {
+      z-index: 9999;
       width: 7px;
       height: 7px;
       margin-left: -3.5px;
@@ -124,7 +176,7 @@
       .cursor-ring, .cursor-dot, .cursor-robot { display: none !important; }
     }
 
-    /* Even, Harmonized Live AI Workflow Engine Theme */
+    /* Even, Harmonized Live AI Workflow Engine */
     .sim-tab {
       border-radius: 0.75rem;
       padding: 0.38rem 0.78rem;
@@ -135,20 +187,16 @@
       color: #e9d5ff;
       transition: all 0.2s ease;
     }
-    .sim-tab:hover {
-      border-color: rgba(186, 230, 253, 0.5);
-      background: rgba(196, 181, 253, 0.12);
-    }
+    .sim-tab:hover { border-color: rgba(186, 230, 253, 0.5); background: rgba(196, 181, 253, 0.12); }
     .sim-tab.active {
       background: linear-gradient(135deg, rgba(196, 181, 253, 0.28), rgba(186, 230, 253, 0.26));
       border-color: rgba(186, 230, 253, 0.65);
       color: #ffffff;
-      box-shadow: 0 4px 16px rgba(196, 181, 253, 0.18);
     }
     .sim-step {
       border-radius: 1rem;
-      border: 1px solid rgba(196, 181, 253, 0.18);
-      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(196, 181, 253, 0.16);
+      background: rgba(255, 255, 255, 0.04);
       padding: 0.75rem 0.9rem;
       display: flex;
       align-items: center;
@@ -161,37 +209,26 @@
     }
     .sim-tag {
       flex-shrink: 0;
-      min-width: 92px;
+      min-width: 90px;
       text-align: center;
       border-radius: 0.55rem;
-      border: 1px solid rgba(196, 181, 253, 0.28);
+      border: 1px solid rgba(196, 181, 253, 0.26);
       background: rgba(196, 181, 253, 0.12);
       padding: 0.24rem 0.5rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.03em;
       color: #e9d5ff;
     }
-    .sim-text {
-      font-size: 0.76rem;
-      line-height: 1.4;
-      color: #f3edf8;
-    }
+    .sim-text { font-size: 0.76rem; line-height: 1.45; color: #f3edf8; }
     .sim-footer {
       border-radius: 1rem;
-      border: 1px solid rgba(196, 181, 253, 0.24);
-      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(196, 181, 253, 0.22);
+      background: rgba(255, 255, 255, 0.05);
       padding: 0.75rem 1rem;
     }
 
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-7px); }
-    }
-    .float-slow { animation: floatSlow 6s ease-in-out infinite; }
-
-    /* Light Mode Theme Overrides (Cherry Cola, Lavender, Pista, Glacier Daylight) */
+    /* Light Mode Theme Overrides */
     html[data-theme="light"] body {
       background-color: #fdf7fa;
       background-image:
@@ -202,7 +239,7 @@
       color: #240914;
     }
     html[data-theme="light"] header {
-      background: rgba(255, 250, 253, 0.85) !important;
+      background: rgba(255, 250, 253, 0.88) !important;
       border-color: rgba(136, 19, 55, 0.14) !important;
     }
     html[data-theme="light"] footer {
@@ -215,6 +252,9 @@
       border-color: rgba(136, 19, 55, 0.14);
       box-shadow: 0 14px 36px rgba(88, 28, 55, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     }
+    html[data-theme="light"] .core-3d-frame::after { box-shadow: inset 0 0 36px 14px #f7f1fa; }
+    html[data-theme="light"] .orbital-chip { background: rgba(255, 255, 255, 0.92); border-color: rgba(109, 40, 217, 0.22); }
+    html[data-theme="light"] .editorial-row { border-color: rgba(136, 19, 55, 0.14); }
     html[data-theme="light"] .text-white { color: #240914 !important; }
     html[data-theme="light"] .text-slate-100,
     html[data-theme="light"] .text-slate-200,
@@ -229,9 +269,8 @@
     html[data-theme="light"] .bg-\[\#130308\]\/80,
     html[data-theme="light"] .bg-\[\#120307\]\/60,
     html[data-theme="light"] .bg-black\/35,
-    html[data-theme="light"] .bg-\[\#3a0c1b\]\/70 {
-      background-color: rgba(246, 238, 250, 0.78) !important;
-    }
+    html[data-theme="light"] .bg-black\/30,
+    html[data-theme="light"] .bg-\[\#3a0c1b\]\/70 { background-color: rgba(246, 238, 250, 0.78) !important; }
     html[data-theme="light"] input,
     html[data-theme="light"] select,
     html[data-theme="light"] textarea {
@@ -240,60 +279,23 @@
       border-color: rgba(136, 19, 55, 0.22) !important;
     }
     html[data-theme="light"] .bg-gradient-to-r.from-\[\#c4b5fd\],
-    html[data-theme="light"] .bg-gradient-to-r.from-\[\#a7f3d0\] {
-      color: #18040a !important;
-    }
+    html[data-theme="light"] .bg-gradient-to-r.from-\[\#a7f3d0\] { color: #18040a !important; }
     html[data-theme="light"] h1 .bg-clip-text {
       background-image: linear-gradient(90deg, #881337 0%, #6d28d9 52%, #047857 100%) !important;
     }
-    html[data-theme="light"] .spotlight {
-      background:
-        radial-gradient(280px circle at var(--mx, 50%) var(--my, 20%), rgba(167, 243, 208, 0.22), transparent 65%),
-        radial-gradient(620px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 181, 253, 0.22), transparent 72%);
-    }
-    html[data-theme="light"] .cursor-ring {
-      border-color: rgba(136, 19, 55, 0.55);
-      background: radial-gradient(circle, rgba(196, 181, 253, 0.2), transparent 70%);
-      box-shadow: 0 0 16px rgba(136, 19, 55, 0.18);
-    }
-    html[data-theme="light"] .cursor-ring.is-hover {
-      border-color: rgba(4, 120, 87, 0.8);
-      background: radial-gradient(circle, rgba(167, 243, 208, 0.26), transparent 72%);
-    }
-    html[data-theme="light"] .cursor-dot {
-      background: linear-gradient(135deg, #881337, #6d28d9);
-      box-shadow: 0 0 8px rgba(109, 40, 217, 0.55);
-    }
-    html[data-theme="light"] .sim-tab {
-      background: rgba(255, 255, 255, 0.72);
-      border-color: rgba(136, 19, 55, 0.16);
-      color: #4a1d35;
-    }
+    html[data-theme="light"] .sim-tab { background: rgba(255, 255, 255, 0.75); border-color: rgba(136, 19, 55, 0.16); color: #4a1d35; }
     html[data-theme="light"] .sim-tab.active {
       background: linear-gradient(135deg, rgba(196, 181, 253, 0.45), rgba(186, 230, 253, 0.5));
       border-color: rgba(109, 40, 217, 0.45);
       color: #240914;
     }
-    html[data-theme="light"] .sim-step {
-      background: rgba(255, 255, 255, 0.78);
-      border-color: rgba(136, 19, 55, 0.14);
-    }
-    html[data-theme="light"] .sim-step.is-lit {
-      border-color: rgba(4, 120, 87, 0.45);
-      background: rgba(236, 253, 245, 0.88);
-    }
-    html[data-theme="light"] .sim-tag {
-      background: rgba(109, 40, 217, 0.1);
-      border-color: rgba(109, 40, 217, 0.24);
-      color: #5b21b6;
-    }
-    html[data-theme="light"] .sim-text {
-      color: #240914;
-    }
-    html[data-theme="light"] .sim-footer {
-      background: rgba(255, 255, 255, 0.8);
-      border-color: rgba(136, 19, 55, 0.16);
-    }
+    html[data-theme="light"] .sim-step { background: rgba(255, 255, 255, 0.8); border-color: rgba(136, 19, 55, 0.14); }
+    html[data-theme="light"] .sim-step.is-lit { border-color: rgba(4, 120, 87, 0.45); background: rgba(236, 253, 245, 0.9); }
+    html[data-theme="light"] .sim-tag { background: rgba(109, 40, 217, 0.1); border-color: rgba(109, 40, 217, 0.24); color: #5b21b6; }
+    html[data-theme="light"] .sim-text { color: #240914; }
+    html[data-theme="light"] .sim-footer { background: rgba(255, 255, 255, 0.82); border-color: rgba(136, 19, 55, 0.16); }
+    html[data-theme="light"] .cursor-ring { border-color: rgba(136, 19, 55, 0.55); background: radial-gradient(circle, rgba(196, 181, 253, 0.2), transparent 70%); }
+    html[data-theme="light"] .cursor-dot { background: linear-gradient(135deg, #881337, #6d28d9); }
   </style>
 </head>
 <body class="relative min-h-screen text-slate-100 antialiased selection:bg-[#c4b5fd] selection:text-[#18040a]">
@@ -302,58 +304,50 @@
   <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
   <div class="cursor-robot" id="cursorRobot" aria-hidden="true">
     <svg viewBox="0 0 34 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Antenna -->
       <line x1="17" y1="9" x2="17" y2="5" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round"/>
       <circle class="bot-bulb" cx="17" cy="4" r="2.6" fill="#a7f3d0"/>
-      <!-- Ears -->
       <rect x="2" y="15" width="3.2" height="7" rx="1.6" fill="#bae6fd"/>
       <rect x="28.8" y="15" width="3.2" height="7" rx="1.6" fill="#bae6fd"/>
-      <!-- Head Shell -->
       <rect x="5" y="9" width="24" height="19" rx="7.5" fill="url(#botHeadGrad)" stroke="#e9d5ff" stroke-width="1.3"/>
-      <!-- Visor -->
       <rect x="8.2" y="13" width="17.6" height="10.5" rx="4.2" fill="#210610"/>
-      <!-- Normal Blink Eyes -->
       <g class="bot-eyes-normal">
         <circle cx="13.2" cy="18" r="2.1" fill="#a7f3d0"/>
         <circle cx="20.8" cy="18" r="2.1" fill="#a7f3d0"/>
         <circle cx="13.8" cy="17.3" r="0.65" fill="#ffffff"/>
         <circle cx="21.4" cy="17.3" r="0.65" fill="#ffffff"/>
       </g>
-      <!-- Happy ^^ Eyes on Hover -->
       <g class="bot-eyes-happy" stroke="#a7f3d0" stroke-width="2" stroke-linecap="round">
         <path d="M11.2 18.8 Q13.2 15.8 15.2 18.8"/>
         <path d="M18.8 18.8 Q20.8 15.8 22.8 18.8"/>
       </g>
-      <!-- Cute Mini Body / Thruster -->
       <rect x="11" y="28.5" width="12" height="5" rx="2.5" fill="#c4b5fd" opacity="0.9"/>
       <circle cx="17" cy="31" r="1.4" fill="#bae6fd"/>
       <defs>
         <linearGradient id="botHeadGrad" x1="5" y1="9" x2="29" y2="28" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#c4b5fd"/>
-          <stop offset="1" stop-color="#bae6fd"/>
+          <stop stop-color="#c4b5fd"/><stop offset="1" stop-color="#bae6fd"/>
         </linearGradient>
       </defs>
     </svg>
   </div>
 
   <!-- Navbar -->
-  <header class="sticky top-0 z-40 border-b border-purple-200/15 bg-[#1a050b]/80 backdrop-blur-xl">
+  <header class="sticky top-0 z-40 border-b border-purple-200/15 bg-[#1a050b]/82 backdrop-blur-xl">
     <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
       <a href="/" class="flex items-center gap-3">
         <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#1a050b] shadow-lg shadow-purple-400/20">P</div>
         <div>
-          <span class="text-base font-extrabold tracking-tight text-white">PavitraAI</span>
-          <span class="ml-1.5 hidden rounded-full border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 px-2 py-0.5 text-[10px] font-semibold text-[#a7f3d0] sm:inline-block">AUTOPILOT SYSTEMS</span>
+          <span class="font-display text-base font-extrabold tracking-tight text-white">PavitraAI</span>
+          <span class="ml-1.5 hidden text-[10px] font-semibold tracking-widest text-[#a7f3d0] sm:inline-block">• INDIA</span>
         </div>
       </a>
 
-      <nav class="hidden items-center gap-5 text-xs font-medium text-purple-100/80 md:flex">
-        <a href="#services" class="hover:text-[#a7f3d0] transition">Capabilities</a>
-        <a href="#industries" class="hover:text-[#bae6fd] transition">Industries</a>
+      <nav class="hidden items-center gap-6 text-xs font-medium text-purple-100/80 md:flex">
+        <a href="#engine" class="hover:text-[#bae6fd] transition">3D Engine</a>
+        <a href="#services" class="hover:text-[#a7f3d0] transition">What We Automate</a>
+        <a href="#industries" class="hover:text-[#bae6fd] transition">Playbooks</a>
         <a href="/demo/clinic" class="text-[#a7f3d0] font-semibold hover:underline">Clinic Demo</a>
         <a href="/demo/gym" class="text-[#bae6fd] font-semibold hover:underline">Gym Demo</a>
-        <a href="#calculator" class="hover:text-[#a7f3d0] transition">Calculator</a>
-        <a href="#plans" class="hover:text-[#bae6fd] transition">Plans</a>
+        <a href="#calculator" class="hover:text-[#a7f3d0] transition">ROI Calc</a>
       </nav>
 
       <div class="flex items-center gap-2.5">
@@ -361,7 +355,7 @@
           ☀️ Light
         </button>
         <button onclick="openAuditModal()" class="hidden rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-3.5 py-2 text-xs font-semibold text-[#a7f3d0] hover:bg-[#a7f3d0]/20 sm:inline-flex">
-          Book Free Audit
+          Book Free Call
         </button>
         <button id="adminLoginNavBtn" onclick="handleAdminNavClick()" class="rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] px-4 py-2 text-xs font-extrabold text-[#18040a] shadow-lg hover:opacity-95">
           Admin Login
@@ -370,62 +364,153 @@
     </div>
   </header>
 
-  <main class="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
-    <!-- Hero Section -->
-    <section class="grid items-center gap-10 lg:grid-cols-12">
-      <div class="lg:col-span-7 space-y-6">
-        <div class="inline-flex items-center gap-2 rounded-full border border-[#c4b5fd]/30 bg-[#3a0c1b]/70 px-3.5 py-1.5 text-xs font-medium text-[#c4b5fd] backdrop-blur">
+  <main class="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-16">
+    <!-- HERO: Editorial Left + 3D Layered Realistic Photo Cutout Right -->
+    <section class="grid items-center gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-6 space-y-6">
+        <p class="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-[#c4b5fd]">
           <span class="h-2 w-2 rounded-full bg-[#a7f3d0] animate-pulse"></span>
-          AI Agents • WhatsApp Cloud API • n8n Workflows • CRM Autopilot
-        </div>
-
-        <h1 class="text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-6xl">
-          Your Business, <br />
-          <span class="bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] bg-clip-text text-transparent">On Autopilot.</span>
-        </h1>
-
-        <p class="max-w-xl text-sm leading-relaxed text-purple-100/80 sm:text-lg">
-          <strong class="text-white">PavitraAI</strong> engineers custom AI WhatsApp concierges, instant lead-scoring CRMs, automated appointment reminders, and document workflows for <span class="text-[#a7f3d0] font-semibold">Clinics, Gyms, Restaurants, CAs, Lawyers</span> &amp; growing local brands — deployed remotely in 72 hours.
+          Built for busy Indian Clinics, Gyms, Restaurants, CAs &amp; Law Firms
         </p>
 
-        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <h1 class="text-4xl font-black leading-[1.06] tracking-tight text-white sm:text-6xl">
+          Never lose a customer <br />
+          <span class="bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] bg-clip-text text-transparent">while you're busy working.</span>
+        </h1>
+
+        <p class="max-w-xl text-sm leading-relaxed text-purple-100/80 sm:text-base">
+          Most local businesses don't lack customers — they lose 15–25% of them to late WhatsApp replies, forgotten follow-ups, and missed appointments. <strong>PavitraAI</strong> sets up your WhatsApp receptionist, booking reminders, and Google review engine remotely in <strong>3 days</strong>.
+        </p>
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap pt-1">
           <button onclick="openAuditModal()" class="rounded-2xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] px-7 py-3.5 text-sm font-extrabold text-[#18040a] shadow-xl hover:opacity-95">
-            Book Free AI Automation Audit &rarr;
+            Book Free 15-Min Audit &rarr;
           </button>
-          <a href="/demo/clinic" class="glass rounded-2xl border border-[#a7f3d0]/40 px-5 py-3.5 text-center text-sm font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/10">
-            🩺 Live Clinic Demo
+          <a href="/demo/clinic" class="rounded-2xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 px-5 py-3.5 text-center text-sm font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/20">
+            🩺 Try Clinic Demo
           </a>
-          <a href="/demo/gym" class="glass rounded-2xl border border-[#bae6fd]/40 px-5 py-3.5 text-center text-sm font-bold text-[#bae6fd] hover:bg-[#bae6fd]/10">
-            🏋️ Live Gym Demo
+          <a href="/demo/gym" class="rounded-2xl border border-[#bae6fd]/40 bg-[#bae6fd]/10 px-5 py-3.5 text-center text-sm font-bold text-[#bae6fd] hover:bg-[#bae6fd]/20">
+            🏋️ Try Gym Demo
           </a>
         </div>
 
-        <div class="grid grid-cols-3 gap-3 pt-1 sm:max-w-lg">
-          <div class="glass rounded-2xl p-3 text-center">
-            <div class="text-lg font-extrabold text-[#a7f3d0]">&lt; 12 sec</div>
-            <div class="text-[11px] text-purple-100/70">WhatsApp Reply</div>
+        <!-- Open Typographic Metrics (Zero Boxes) -->
+        <div class="flex flex-wrap items-center gap-6 border-t border-purple-200/15 pt-5">
+          <div>
+            <div class="font-display text-2xl font-extrabold text-[#a7f3d0]">&lt; 12 sec</div>
+            <div class="text-xs text-purple-200/70">WhatsApp Reply Speed</div>
           </div>
-          <div class="glass rounded-2xl p-3 text-center">
-            <div class="text-lg font-extrabold text-[#bae6fd]">72 Hours</div>
-            <div class="text-[11px] text-purple-100/70">Zero-Visit Launch</div>
+          <div class="h-8 w-px bg-purple-200/20"></div>
+          <div>
+            <div class="font-display text-2xl font-extrabold text-[#bae6fd]">72 Hours</div>
+            <div class="text-xs text-purple-200/70">Remote Setup Time</div>
           </div>
-          <div class="glass rounded-2xl p-3 text-center">
-            <div class="text-lg font-extrabold text-[#c4b5fd]">35–60h</div>
-            <div class="text-[11px] text-purple-100/70">Saved Monthly</div>
+          <div class="h-8 w-px bg-purple-200/20"></div>
+          <div>
+            <div class="font-display text-2xl font-extrabold text-[#c4b5fd]">35–60 hrs</div>
+            <div class="text-xs text-purple-200/70">Staff Hours Saved / Mo</div>
           </div>
         </div>
       </div>
 
-      <!-- Interactive Live Workflow Glass Simulator -->
-      <div class="lg:col-span-5 float-slow">
+      <!-- Interactive 3D Photo Cutout Composition -->
+      <div class="lg:col-span-6 tilt-scene">
+        <div class="tilt-card relative mx-auto max-w-lg" data-tilt-3d>
+          <!-- Sculpted Organic Cutout Portrait -->
+          <div class="cutout-arch relative aspect-[4/3] w-full bg-[#240914]">
+            <img src="/assets/clinic-hero.jpg" alt="Indian dentist smiling with smartphone at modern clinic desk" class="h-full w-full object-cover object-top" />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#18040a]/70 via-transparent to-transparent"></div>
+          </div>
+
+          <!-- Floating 3D Cutout Card 1 (Top Left) -->
+          <div class="glass float-layer-1 absolute -left-3 -top-4 hidden rounded-2xl px-4 py-2.5 sm:block">
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-[#a7f3d0]/20 text-xs text-[#a7f3d0]">✓</span>
+              <div>
+                <p class="text-[11px] font-bold text-white">Priya replied "YES"</p>
+                <p class="text-[10px] text-[#a7f3d0]">Implant slot confirmed • 4:30 PM</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating 3D Cutout Card 2 (Bottom Right) -->
+          <div class="glass float-layer-2 absolute -bottom-5 right-2 rounded-2xl px-4 py-3">
+            <div class="flex items-center gap-3">
+              <div class="text-xl">⭐</div>
+              <div>
+                <p class="text-xs font-extrabold text-white">5★ Google Review Shield</p>
+                <p class="text-[11px] text-[#bae6fd]">1★–3★ feedback alerts doctor privately</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open Ecosystem Strip (Zero Bordered Card Clutter) -->
+    <section class="mt-20 border-y border-purple-200/15 py-5">
+      <div class="flex flex-wrap items-center justify-between gap-4 text-xs">
+        <span class="font-bold uppercase tracking-widest text-[#c4b5fd]">Runs seamlessly on tools you already trust</span>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-purple-100/80 font-medium">
+          <span>Meta WhatsApp Cloud API</span>
+          <span class="text-purple-200/30">&bull;</span>
+          <span>n8n Automation</span>
+          <span class="text-purple-200/30">&bull;</span>
+          <span>Google Calendar</span>
+          <span class="text-purple-200/30">&bull;</span>
+          <span>Google Sheets</span>
+          <span class="text-purple-200/30">&bull;</span>
+          <span>Gemini AI</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 3D Crystal Hub + Harmonized Live AI Workflow Engine -->
+    <section id="engine" class="mt-20 grid items-center gap-10 lg:grid-cols-12">
+      <!-- Interactive 3D Glass Core with Clickable Orbital Nodes -->
+      <div class="lg:col-span-5 tilt-scene">
+        <div class="tilt-card relative mx-auto max-w-sm py-4" data-tilt-3d>
+          <div class="core-3d-frame aspect-square w-full">
+            <img src="/assets/ai-3d-core.jpg" alt="PavitraAI 3D interactive automation core" class="h-full w-full object-cover" />
+          </div>
+
+          <button onclick="renderSimulator('clinic', true)" class="orbital-chip glass float-layer-1 absolute -left-2 top-8 rounded-xl px-3 py-2 text-left">
+            <span class="block text-[10px] font-bold text-[#a7f3d0]">01 · CAPTURE</span>
+            <span class="text-xs font-bold text-white">Maps &amp; Meta Ads</span>
+          </button>
+
+          <button onclick="renderSimulator('gym', true)" class="orbital-chip glass float-layer-2 absolute -right-2 top-16 rounded-xl px-3 py-2 text-left">
+            <span class="block text-[10px] font-bold text-[#bae6fd]">02 · NURTURE</span>
+            <span class="text-xs font-bold text-white">Auto-Halt Drips</span>
+          </button>
+
+          <button onclick="renderSimulator('ca', true)" class="orbital-chip glass float-layer-2 absolute -left-2 bottom-10 rounded-xl px-3 py-2 text-left">
+            <span class="block text-[10px] font-bold text-[#c4b5fd]">03 · SYNC</span>
+            <span class="text-xs font-bold text-white">Calendar &amp; Sheets</span>
+          </button>
+
+          <button onclick="renderSimulator('lawyer', true)" class="orbital-chip glass float-layer-1 absolute right-0 bottom-6 rounded-xl px-3 py-2 text-left">
+            <span class="block text-[10px] font-bold text-[#a7f3d0]">04 · RETAIN</span>
+            <span class="text-xs font-bold text-white">Reviews &amp; Renewals</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Harmonized Live Workflow Engine -->
+      <div class="lg:col-span-7">
+        <div class="mb-4">
+          <span class="text-xs font-bold uppercase tracking-widest text-[#bae6fd]">Interactive 3D Pipeline Preview</span>
+          <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Click any industry or orbital node to watch it work</h2>
+        </div>
+
         <div class="glass rounded-3xl p-5 sm:p-6">
           <div class="flex items-center justify-between border-b border-purple-200/15 pb-3.5">
             <div class="flex items-center gap-2">
               <span class="h-2.5 w-2.5 rounded-full bg-[#a7f3d0] animate-ping"></span>
               <span class="text-xs font-bold tracking-wide text-white">LIVE AI WORKFLOW ENGINE</span>
             </div>
-            <button onclick="replaySimulator()" class="rounded-full bg-[#bae6fd]/15 px-2.5 py-1 text-[10px] font-bold text-[#bae6fd] hover:bg-[#bae6fd]/25">
-              ▶ Replay Live Flow
+            <button onclick="replaySimulator()" class="rounded-full bg-[#bae6fd]/15 px-3 py-1 text-[11px] font-bold text-[#bae6fd] hover:bg-[#bae6fd]/25">
+              ▶ Replay Flow
             </button>
           </div>
 
@@ -434,165 +519,164 @@
 
           <div class="sim-footer mt-4 flex items-center justify-between text-xs">
             <span class="text-purple-100/75">Impact: <strong id="simOutcome" class="text-[#a7f3d0]">No-Shows Cut by 62%</strong></span>
-            <button onclick="openAuditModal()" class="font-bold text-[#bae6fd] hover:underline">Build This &rarr;</button>
+            <button onclick="openAuditModal()" class="font-bold text-[#bae6fd] hover:underline">Build This for Me &rarr;</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Connected Stack Strip -->
-    <section class="mt-14 glass rounded-2xl px-5 py-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
-        <span class="font-bold uppercase tracking-wider text-[#c4b5fd]">Powered &amp; Connected With:</span>
-        <div class="flex flex-wrap gap-2">
-          <span class="rounded-full border border-[#a7f3d0]/25 bg-[#a7f3d0]/10 px-3 py-1 font-semibold text-[#a7f3d0]">Meta WhatsApp Cloud API</span>
-          <span class="rounded-full border border-[#bae6fd]/25 bg-[#bae6fd]/10 px-3 py-1 font-semibold text-[#bae6fd]">n8n Workflow Engine</span>
-          <span class="rounded-full border border-[#c4b5fd]/25 bg-[#c4b5fd]/10 px-3 py-1 font-semibold text-[#c4b5fd]">Google Calendar</span>
-          <span class="rounded-full border border-[#a7f3d0]/25 bg-[#a7f3d0]/10 px-3 py-1 font-semibold text-[#a7f3d0]">Google Sheets</span>
-          <span class="rounded-full border border-[#bae6fd]/25 bg-[#bae6fd]/10 px-3 py-1 font-semibold text-[#bae6fd]">Gemini / OpenAI Agents</span>
-          <span class="rounded-full border border-[#c4b5fd]/25 bg-[#c4b5fd]/10 px-3 py-1 font-semibold text-[#c4b5fd]">Cloudflare Edge CRM</span>
+    <!-- What We Automate: Clean Editorial Rows (No Boxes!) -->
+    <section id="services" class="mt-24 grid gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-4 space-y-3">
+        <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Why Business Owners Switch</span>
+        <h2 class="text-2xl font-extrabold text-white sm:text-3xl">Four daily headaches taken off your desk</h2>
+        <p class="text-xs leading-relaxed text-purple-100/75 sm:text-sm">
+          No complex dashboards for your staff to learn. Your customers simply chat on WhatsApp, while your calendar and Google Sheet stay updated in the background.
+        </p>
+        <div class="pt-2">
+          <button onclick="openAuditModal()" class="text-xs font-bold text-[#a7f3d0] hover:underline">See which workflow fits your business &rarr;</button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 divide-y divide-purple-200/15 border-t border-purple-200/15">
+        <div class="editorial-row py-5 flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-6">
+          <span class="font-display text-sm font-black text-[#a7f3d0]">01</span>
+          <div>
+            <h3 class="text-base font-bold text-white">Instant Hinglish &amp; English WhatsApp Concierge</h3>
+            <p class="mt-1 text-xs leading-relaxed text-purple-100/75 sm:text-sm">Replies to late-night Meta Ads and missed Google Maps enquiries in under 12 seconds, answers fees/timings naturally, and scores hot enquiries.</p>
+          </div>
+        </div>
+        <div class="editorial-row py-5 flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-6">
+          <span class="font-display text-sm font-black text-[#bae6fd]">02</span>
+          <div>
+            <h3 class="text-base font-bold text-white">24h &amp; 2h Appointment Reminders (Cut No-Shows)</h3>
+            <p class="mt-1 text-xs leading-relaxed text-purple-100/75 sm:text-sm">Syncs straight to Google Calendar, asks patients or clients to reply "YES", and automatically reschedules empty slots if someone cancels.</p>
+          </div>
+        </div>
+        <div class="editorial-row py-5 flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-6">
+          <span class="font-display text-sm font-black text-[#c4b5fd]">03</span>
+          <div>
+            <h3 class="text-base font-bold text-white">Auto-Halting Follow-Up Drips &amp; Renewals</h3>
+            <p class="mt-1 text-xs leading-relaxed text-purple-100/75 sm:text-sm">Follows up politely on Day 1, 3 &amp; 7 — and halts immediately once they book or join. Also pings expiring gym members and 6-month clinic recalls.</p>
+          </div>
+        </div>
+        <div class="editorial-row py-5 flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-6">
+          <span class="font-display text-sm font-black text-[#a7f3d0]">04</span>
+          <div>
+            <h3 class="text-base font-bold text-white">Smart Google Review Shield &amp; Document Chasing</h3>
+            <p class="mt-1 text-xs leading-relaxed text-purple-100/75 sm:text-sm">Routes 4★–5★ feedback directly to your Google Maps review link while alerting the doctor/owner privately on any 1★–3★ complaints.</p>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Core Capabilities -->
-    <section id="services" class="mt-16 space-y-6">
-      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+    <!-- Industry Playbooks: Clean Segmented Tabs + Real Lifestyle Cutout -->
+    <section id="industries" class="mt-24 space-y-6">
+      <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Core Architecture</span>
-          <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Everything Needed to Put Operations on Autopilot</h2>
+          <span class="text-xs font-bold uppercase tracking-widest text-[#bae6fd]">Tailored Industry Workflows</span>
+          <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Pick your business to see the exact setup</h2>
         </div>
-        <p class="text-xs text-purple-100/70 sm:text-sm">Zero extra staff training. Zero complex apps for your customers.</p>
+        <div id="industryGrid" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="glass glass-hover rounded-3xl p-5 space-y-3">
-          <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#a7f3d0]/15 text-lg text-[#a7f3d0]">💬</div>
-          <h3 class="text-base font-bold text-white">WhatsApp AI Concierge</h3>
-          <p class="text-xs leading-relaxed text-purple-100/75">Instant English &amp; Hinglish replies 24/7. Captures requirements, answers FAQs, and qualifies hot buyers automatically.</p>
-        </div>
-        <div class="glass glass-hover rounded-3xl p-5 space-y-3">
-          <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#bae6fd]/15 text-lg text-[#bae6fd]">📅</div>
-          <h3 class="text-base font-bold text-white">Smart Calendar &amp; Reminders</h3>
-          <p class="text-xs leading-relaxed text-purple-100/75">Books Google Calendar slots automatically and sends 24h &amp; 2h WhatsApp reminders to slash no-shows by 60%.</p>
-        </div>
-        <div class="glass glass-hover rounded-3xl p-5 space-y-3">
-          <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#c4b5fd]/15 text-lg text-[#c4b5fd]">⚡</div>
-          <h3 class="text-base font-bold text-white">CRM &amp; Drip Sequencer</h3>
-          <p class="text-xs leading-relaxed text-purple-100/75">Scores every lead 1–10, tracks call dispositions, schedules meeting cards, and runs Day 1/3/7 follow-ups automatically.</p>
-        </div>
-        <div class="glass glass-hover rounded-3xl p-5 space-y-3">
-          <div class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#a7f3d0]/15 text-lg text-[#a7f3d0]">⭐</div>
-          <h3 class="text-base font-bold text-white">Reviews &amp; Document Bots</h3>
-          <p class="text-xs leading-relaxed text-purple-100/75">Filters post-visit feedback to grow 5-star Google reviews and chases GST/ITR documents or renewals automatically.</p>
-        </div>
-      </div>
+      <div id="playbookDetail" class="pt-2"></div>
     </section>
 
-    <!-- Target Industries + Interactive Playbook Viewer -->
-    <section id="industries" class="mt-20 space-y-6">
-      <div>
-        <span class="text-xs font-bold uppercase tracking-widest text-[#bae6fd]">Interactive Industry Playbooks</span>
-        <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Click Your Industry to Inspect Exact Workflows</h2>
-      </div>
-      <div id="industryGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
-
-      <!-- Dynamic Selected Industry Playbook Drawer -->
-      <div id="playbookDetail" class="glass rounded-3xl p-6 sm:p-8 border border-[#a7f3d0]/30"></div>
-    </section>
-
-    <!-- Before vs After Interactive Toggle -->
-    <section id="compare" class="mt-20 space-y-6">
+    <!-- Compact Comparison + Interactive ROI Calculator -->
+    <section id="calculator" class="mt-24 space-y-10">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Operational Transformation</span>
-          <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Manual Chaos vs. PavitraAI Autopilot</h2>
+          <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Real Impact Numbers</span>
+          <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Before vs. After PavitraAI — and Your Monthly ROI</h2>
         </div>
         <div class="inline-flex rounded-xl border border-purple-200/20 bg-black/30 p-1 text-xs">
           <button id="cmpBeforeBtn" onclick="setCompareMode('before')" class="rounded-lg px-4 py-1.5 font-bold text-rose-200">Manual (Before)</button>
           <button id="cmpAfterBtn" onclick="setCompareMode('after')" class="rounded-lg bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-4 py-1.5 font-extrabold text-[#18040a]">PavitraAI (After)</button>
         </div>
       </div>
-      <div id="compareGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
-    </section>
 
-    <!-- Interactive ROI & Time-Saved Calculator -->
-    <section id="calculator" class="mt-20 glass rounded-3xl p-6 sm:p-10">
-      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-        <div>
-          <span class="text-xs font-bold uppercase tracking-widest text-[#a7f3d0]">Interactive Estimator</span>
-          <h2 class="mt-1 text-2xl font-extrabold text-white">Calculate Monthly Leakage &amp; Staff Hours Saved</h2>
-        </div>
-        <select id="calcIndustry" onchange="updateCalcDefaults()" class="rounded-xl border border-purple-200/25 bg-[#18040a]/85 px-3.5 py-2 text-xs font-semibold text-white">
-          <option value="clinic">Clinic / Healthcare</option>
-          <option value="gym">Gym &amp; Fitness Studio</option>
-          <option value="restaurant">Restaurant &amp; Café</option>
-          <option value="ca">Chartered Accountant (CA)</option>
-          <option value="lawyer">Lawyer / Law Firm</option>
-          <option value="other">Other Service Business</option>
-        </select>
-      </div>
+      <!-- Borderless Hairline Comparison Strip -->
+      <div id="compareGrid" class="grid gap-6 border-y border-purple-200/15 py-6 sm:grid-cols-2 lg:grid-cols-4"></div>
 
-      <div class="mt-8 grid gap-8 md:grid-cols-2">
-        <div class="space-y-5">
+      <!-- ROI Calculator -->
+      <div class="glass rounded-3xl p-6 sm:p-10">
+        <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <div class="flex justify-between text-xs font-semibold sm:text-sm">
-              <label class="text-purple-100/85">Monthly Leads / Appointments / Clients</label>
-              <span id="lblVolVal" class="text-[#bae6fd]">180</span>
-            </div>
-            <input id="calcVol" type="range" min="20" max="800" step="10" value="180" oninput="runCalc()" class="mt-2 w-full accent-[#bae6fd]" />
+            <span class="text-xs font-bold uppercase tracking-widest text-[#a7f3d0]">Monthly Leakage Estimator</span>
+            <h3 class="mt-1 text-xl font-extrabold text-white sm:text-2xl">How much revenue slips every month?</h3>
           </div>
-          <div>
-            <div class="flex justify-between text-xs font-semibold sm:text-sm">
-              <label class="text-purple-100/85">Average Client / Ticket Value (₹)</label>
-              <span id="lblValVal" class="text-[#c4b5fd]">₹3,000</span>
-            </div>
-            <input id="calcTicket" type="range" min="500" max="25000" step="250" value="3000" oninput="runCalc()" class="mt-2 w-full accent-[#c4b5fd]" />
-          </div>
-          <div>
-            <div class="flex justify-between text-xs font-semibold sm:text-sm">
-              <label class="text-purple-100/85">Missed Follow-Up / Drop-Off Rate (%)</label>
-              <span id="lblDropVal" class="text-[#a7f3d0]">15%</span>
-            </div>
-            <input id="calcDrop" type="range" min="5" max="40" step="1" value="15" oninput="runCalc()" class="mt-2 w-full accent-[#a7f3d0]" />
-          </div>
+          <select id="calcIndustry" onchange="updateCalcDefaults()" class="rounded-xl border border-purple-200/25 bg-[#18040a]/85 px-3.5 py-2 text-xs font-semibold text-white">
+            <option value="clinic">Clinic / Healthcare</option>
+            <option value="gym">Gym &amp; Fitness Studio</option>
+            <option value="restaurant">Restaurant &amp; Café</option>
+            <option value="ca">Chartered Accountant (CA)</option>
+            <option value="lawyer">Lawyer / Law Firm</option>
+            <option value="other">Other Service Business</option>
+          </select>
         </div>
 
-        <div class="flex flex-col justify-between rounded-2xl border border-[#c4b5fd]/25 bg-[#130308]/80 p-6">
-          <div class="grid grid-cols-2 gap-4">
+        <div class="mt-7 grid gap-8 md:grid-cols-2">
+          <div class="space-y-5">
             <div>
-              <p class="text-[11px] uppercase tracking-wider text-purple-200/70">Monthly Leakage</p>
-              <p id="outLeak" class="mt-1 text-2xl font-black text-rose-300 sm:text-3xl">₹81,000</p>
+              <div class="flex justify-between text-xs font-semibold sm:text-sm">
+                <label class="text-purple-100/85">Monthly Leads / Appointments / Clients</label>
+                <span id="lblVolVal" class="text-[#bae6fd]">180</span>
+              </div>
+              <input id="calcVol" type="range" min="20" max="800" step="10" value="180" oninput="runCalc()" class="mt-2 w-full accent-[#bae6fd]" />
             </div>
             <div>
-              <p class="text-[11px] uppercase tracking-wider text-purple-200/70">Hours Saved / Month</p>
-              <p id="outHours" class="mt-1 text-2xl font-black text-[#bae6fd] sm:text-3xl">45 hrs</p>
+              <div class="flex justify-between text-xs font-semibold sm:text-sm">
+                <label class="text-purple-100/85">Average Client / Ticket Value (₹)</label>
+                <span id="lblValVal" class="text-[#c4b5fd]">₹3,000</span>
+              </div>
+              <input id="calcTicket" type="range" min="500" max="25000" step="250" value="3000" oninput="runCalc()" class="mt-2 w-full accent-[#c4b5fd]" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-semibold sm:text-sm">
+                <label class="text-purple-100/85">Missed Follow-Up / Drop-Off Rate (%)</label>
+                <span id="lblDropVal" class="text-[#a7f3d0]">15%</span>
+              </div>
+              <input id="calcDrop" type="range" min="5" max="40" step="1" value="15" oninput="runCalc()" class="mt-2 w-full accent-[#a7f3d0]" />
             </div>
           </div>
-          <div class="mt-5 border-t border-purple-200/15 pt-4">
-            <p class="text-[11px] uppercase tracking-wider text-purple-200/70">Recoverable Monthly Value with PavitraAI</p>
-            <p id="outRecover" class="mt-1 text-3xl font-black text-[#a7f3d0]">₹48,600 / mo</p>
+
+          <div class="flex flex-col justify-between rounded-2xl border border-[#c4b5fd]/25 bg-[#130308]/80 p-6">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-purple-200/70">Monthly Leakage</p>
+                <p id="outLeak" class="mt-1 text-2xl font-black text-rose-300 sm:text-3xl">₹81,000</p>
+              </div>
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-purple-200/70">Hours Saved / Month</p>
+                <p id="outHours" class="mt-1 text-2xl font-black text-[#bae6fd] sm:text-3xl">45 hrs</p>
+              </div>
+            </div>
+            <div class="mt-5 border-t border-purple-200/15 pt-4">
+              <p class="text-[11px] uppercase tracking-wider text-purple-200/70">Recoverable Monthly Value with PavitraAI</p>
+              <p id="outRecover" class="mt-1 text-3xl font-black text-[#a7f3d0]">₹48,600 / mo</p>
+            </div>
+            <button onclick="openAuditModal()" class="mt-5 w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-3 text-sm font-extrabold text-[#18040a] hover:opacity-95">
+              Get My Custom Automation Proposal &rarr;
+            </button>
           </div>
-          <button onclick="openAuditModal()" class="mt-5 w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-3 text-sm font-extrabold text-[#18040a] hover:opacity-95">
-            Get My Custom Automation Proposal &rarr;
-          </button>
         </div>
       </div>
     </section>
 
-    <!-- Service Tiers (No payment links / UPI) -->
-    <section id="plans" class="mt-20 space-y-6">
+    <!-- Service Tiers (3 Purposeful Cards) -->
+    <section id="plans" class="mt-24 space-y-6">
       <div class="text-center">
         <span class="text-xs font-bold uppercase tracking-widest text-[#bae6fd]">Engagement Models</span>
-        <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Simple, Transparent Automation Packages</h2>
-        <p class="mt-1 text-xs text-purple-100/70 sm:text-sm">Receive an itemized proposal &amp; quotation after your free 15-minute workflow audit.</p>
+        <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Simple, Transparent Setup Packages</h2>
+        <p class="mt-1 text-xs text-purple-100/70 sm:text-sm">Get an itemized scope &amp; INR quotation after a quick 15-minute call.</p>
       </div>
       <div class="grid gap-5 md:grid-cols-3">
         <div class="glass rounded-3xl p-6 flex flex-col justify-between space-y-5">
           <div>
             <span class="rounded-full bg-[#bae6fd]/15 px-3 py-1 text-[10px] font-bold text-[#bae6fd]">STARTER FLOW</span>
             <h3 class="mt-3 text-xl font-extrabold text-white">Single-Workflow Pilot</h3>
-            <p class="mt-1 text-xs text-purple-100/75">Ideal for automating your #1 bottleneck (No-shows, Renewals, or Google Reviews) in 72 hours.</p>
+            <p class="mt-1 text-xs text-purple-100/75">Fix your #1 leak first — appointment reminders, renewals, or Google reviews — in 72 hours.</p>
             <ul class="mt-4 space-y-2 text-xs text-slate-200">
               <li>✓ 1 Core WhatsApp AI Workflow</li>
               <li>✓ Google Calendar / Sheets Sync</li>
@@ -606,7 +690,7 @@
           <div>
             <span class="rounded-full bg-[#a7f3d0]/20 px-3 py-1 text-[10px] font-bold text-[#a7f3d0]">MOST POPULAR • FULL AUTOPILOT</span>
             <h3 class="mt-3 text-xl font-extrabold text-white">Growth AI Suite</h3>
-            <p class="mt-1 text-xs text-purple-100/75">Complete multi-workflow AI concierge, CRM pipeline, follow-ups, and review booster.</p>
+            <p class="mt-1 text-xs text-purple-100/75">Your complete WhatsApp AI concierge, lead tracker, follow-up engine, and review shield.</p>
             <ul class="mt-4 space-y-2 text-xs text-slate-200">
               <li>✓ 3–5 Connected AI &amp; n8n Workflows</li>
               <li>✓ 24/7 Hinglish + English AI Concierge</li>
@@ -633,32 +717,47 @@
       </div>
     </section>
 
-    <!-- 4-Step Process -->
-    <section id="process" class="mt-20 space-y-6">
-      <div class="text-center">
-        <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">From Audit to Autopilot</span>
-        <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">How PavitraAI Launches Your System in 72 Hours</h2>
+    <!-- Open Horizontal 3-Day Launch Timeline (No Box Grids!) -->
+    <section id="process" class="mt-24 space-y-8">
+      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-[#c4b5fd]">Zero Disruption</span>
+          <h2 class="mt-1 text-2xl font-extrabold text-white sm:text-3xl">How We Go Live in 3 Days</h2>
+        </div>
+        <p class="text-xs text-purple-100/70 sm:text-sm">Done remotely around your clinic/gym hours.</p>
       </div>
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="glass rounded-3xl p-5"><span class="text-xs font-black text-[#c4b5fd]">01 / FREE AUDIT</span><h3 class="mt-2 text-base font-bold text-white">Bottleneck Mapping</h3><p class="mt-1 text-xs text-purple-100/75">15-min remote call to map where leads, appointments, or documents are slipping.</p></div>
-        <div class="glass rounded-3xl p-5"><span class="text-xs font-black text-[#bae6fd]">02 / PROPOSAL</span><h3 class="mt-2 text-base font-bold text-white">Clear Quotation</h3><p class="mt-1 text-xs text-purple-100/75">Receive an itemized scope, 3-day roadmap, and transparent INR quotation.</p></div>
-        <div class="glass rounded-3xl p-5"><span class="text-xs font-black text-[#a7f3d0]">03 / BUILD &amp; SYNC</span><h3 class="mt-2 text-base font-bold text-white">Connect Everything</h3><p class="mt-1 text-xs text-purple-100/75">WhatsApp AI, CRM pipeline, Google Calendar &amp; Sheets connected seamlessly.</p></div>
-        <div class="glass rounded-3xl p-5"><span class="text-xs font-black text-[#c4b5fd]">04 / AUTOPILOT</span><h3 class="mt-2 text-base font-bold text-white">Launch &amp; Monitor</h3><p class="mt-1 text-xs text-purple-100/75">Error alerts, daily digests &amp; monthly ROI scorecards run automatically.</p></div>
+
+      <div class="grid gap-8 border-t border-purple-200/20 pt-8 md:grid-cols-3">
+        <div class="space-y-2">
+          <div class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#c4b5fd] text-xs font-black text-[#18040a]">1</div>
+          <h3 class="text-base font-bold text-white">Day 1 · 15-Min Workflow Call</h3>
+          <p class="text-xs leading-relaxed text-purple-100/75">We map where your enquiries, chair slots, or renewals currently slip and send a clear INR scope.</p>
+        </div>
+        <div class="space-y-2">
+          <div class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#bae6fd] text-xs font-black text-[#18040a]">2</div>
+          <h3 class="text-base font-bold text-white">Day 2 · Build &amp; Connect</h3>
+          <p class="text-xs leading-relaxed text-purple-100/75">We connect your WhatsApp messages, Google Calendar, and Google Sheet tracking in Hinglish + English.</p>
+        </div>
+        <div class="space-y-2">
+          <div class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#a7f3d0] text-xs font-black text-[#18040a]">3</div>
+          <h3 class="text-base font-bold text-white">Day 3 · Test &amp; Autopilot</h3>
+          <p class="text-xs leading-relaxed text-purple-100/75">We run test leads with you live, switch on error monitoring, and hand over a 100% hands-free system.</p>
+        </div>
       </div>
     </section>
 
-    <!-- Interactive FAQ Accordion -->
-    <section id="faq" class="mt-20 space-y-4">
-      <div class="text-center">
+    <!-- Open Hairline FAQ Accordion -->
+    <section id="faq" class="mt-24 space-y-6">
+      <div>
         <span class="text-xs font-bold uppercase tracking-widest text-[#a7f3d0]">Common Questions</span>
-        <h2 class="mt-1 text-2xl font-extrabold text-white">Frequently Asked Questions</h2>
+        <h2 class="mt-1 text-2xl font-extrabold text-white">Everything Business Owners Ask Before Starting</h2>
       </div>
-      <div id="faqList" class="mx-auto max-w-3xl space-y-3"></div>
+      <div id="faqList" class="divide-y divide-purple-200/15 border-y border-purple-200/15"></div>
     </section>
   </main>
 
   <footer class="relative z-10 border-t border-purple-200/15 bg-[#140308]/85 py-8 text-center text-xs text-purple-200/70">
-    <p>&copy; 2026 <strong class="text-white">PavitraAI</strong> • Built for Clinics, Gyms, Restaurants, CAs, Law Firms &amp; Modern Businesses.</p>
+    <p>&copy; 2026 <strong class="text-white">PavitraAI</strong> • Built for Clinics, Gyms, Restaurants, CAs, Law Firms &amp; Growing Indian Businesses.</p>
   </footer>
 
   <!-- Modal: Free Audit / Lead Capture -->

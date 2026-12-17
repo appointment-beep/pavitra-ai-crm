@@ -62,37 +62,46 @@ const PLAYBOOKS = {
     title: "Clinics & Healthcare",
     badge: "Dental • Derma • Physio",
     color: "text-[#a7f3d0]",
-    desc: "Cut empty chair slots with 24h/2h WhatsApp confirmations, 6-month patient recalls, and automatic Google Review collection.",
+    photo: "/assets/clinic-hero.jpg",
+    photoAlt: "Indian clinic doctor checking appointments on smartphone",
+    floatingTag: "60% fewer no-shows",
+    desc: "Dentists and doctors earn on the chair, not replying to Instagram DMs at 9 PM. PavitraAI handles new patient enquiries, 24h & 2h reminders, 6-month recalls, and Google reviews automatically.",
     workflows: [
-      "Instant Appointment Booking & 24h/2h No-Show Prevention Bot",
-      "6-Month Scaling / Follow-Up Recall Drip Campaign",
-      "Smart 5-Star Google Maps Review Booster",
+      "Instant WhatsApp Booking + 24h & 2h No-Show Confirmation",
+      "6-Month Scaling & Follow-Up Recall Reminders",
+      "Smart 5★ Google Maps Review Shield (privately alerts doctor on 1★–3★)",
     ],
-    metrics: ["60% fewer no-shows", "15–25 new Google Reviews/mo", "25+ reception hours saved"],
+    metrics: ["60% fewer empty chairs", "15–25 new 5★ reviews/mo", "25+ reception hrs saved"],
   },
   gym: {
     icon: "🏋️",
     title: "Gyms & Fitness Studios",
-    badge: "Renewals • Trials",
+    badge: "Renewals • Free Trials",
     color: "text-[#bae6fd]",
-    desc: "Automate 7-day & expiry membership reminders, walk-in trial drips, and 14-day absentee win-back pings.",
+    photo: "/assets/gym-studio.jpg",
+    photoAlt: "Indian gym coach welcoming member at studio reception",
+    floatingTag: "14+ extra renewals/mo",
+    desc: "Trainers focus on coaching, while PavitraAI replies to Instagram fee enquiries in seconds, nurtures free-trial prospects (auto-halting once joined), and pings expiring or 14-day absent members.",
     workflows: [
-      "7-Day, 2-Day & Expiry Membership Renewal WhatsApp Bot",
-      "Walk-In Trial Day 1/3/7 Conversion Sequencer",
-      "14-Day Absentee Member Reactivation Ping",
+      "Instant Free Trial Pass + Trainer Slot Assignment",
+      "Day 1/3/7 Trial Follow-Ups (Auto-Halts When Joined)",
+      "7-Day Expiry Renewal Pings & 14-Day Absentee Win-Backs",
     ],
-    metrics: ["10–20 extra renewals/mo", "<15s ad lead reply", "Zero manual fee chasing"],
+    metrics: ["10–20 extra renewals/mo", "<12s ad lead reply", "Zero manual fee chasing"],
   },
   restaurant: {
     icon: "🍽️",
     title: "Restaurants & Cafés",
     badge: "Tables • Catering",
     color: "text-[#c4b5fd]",
-    desc: "Instant WhatsApp reservation concierge, bulk catering lead capture, and repeat-visit review boosters.",
+    photo: "/assets/gym-studio.jpg",
+    photoAlt: "Hospitality welcome at modern Indian business reception",
+    floatingTag: "3x repeat weekend diners",
+    desc: "Capture weekend table bookings, qualify corporate catering enquiries on WhatsApp in seconds, and nudge happy diners onto Google Maps automatically.",
     workflows: [
-      "24/7 WhatsApp Table Reservation & Menu Assistant",
-      "Party / Corporate Catering Enquiry Qualifier",
-      "Post-Dining Google Review & VIP Offer Drip",
+      "24/7 WhatsApp Table Reservation & Menu Concierge",
+      "Party & Corporate Catering Enquiry Qualifier",
+      "Post-Dining Feedback Filter & VIP Birthday List",
     ],
     metrics: ["Zero missed weekend tables", "3x repeat diner rate", "Automated catering pipeline"],
   },
@@ -101,11 +110,14 @@ const PLAYBOOKS = {
     title: "Chartered Accountants",
     badge: "GST • ITR • Audit",
     color: "text-[#a7f3d0]",
-    desc: "Stop manually calling clients for GSTR-1/ITR docs. Auto-chase pending files and track filings cleanly.",
+    photo: "/assets/clinic-hero.jpg",
+    photoAlt: "Indian professional managing client follow-ups via mobile",
+    floatingTag: "40+ staff hrs saved/mo",
+    desc: "Stop wasting senior staff hours calling clients for monthly GSTR-1/3B and ITR files. Polite Hinglish WhatsApp reminders follow up automatically and flag only late filers.",
     workflows: [
       "Monthly GSTR-1 / 3B & ITR Document Checklist Chaser",
-      "Google Sheets Client Compliance Tracker",
-      "Escalation Alerts for Non-Responsive Clients",
+      "Live Google Sheets Client Compliance Tracker",
+      "Escalation Alerts Only for Non-Responsive Clients",
     ],
     metrics: ["40+ staff hours saved/mo", "100% filing visibility", "Zero forgotten follow-ups"],
   },
@@ -114,26 +126,32 @@ const PLAYBOOKS = {
     title: "Lawyers & Law Firms",
     badge: "Intake • Consults",
     color: "text-[#bae6fd]",
-    desc: "Qualify legal enquiries 24/7 on WhatsApp, collect case context upfront, and auto-book calendar consultations.",
+    photo: "/assets/clinic-hero.jpg",
+    photoAlt: "Indian consultant reviewing booked client calls",
+    floatingTag: "Only qualified calls booked",
+    desc: "Qualify client enquiries 24/7 on WhatsApp, collect case context before getting on a call, and schedule paid or initial consultations straight onto Google Calendar.",
     workflows: [
       "24/7 AI Case Intake & Matter Qualification Bot",
       "Direct Google Calendar Consultation Scheduler",
-      "Automated Case Milestone & Hearing Date Alerts",
+      "Automated Case Milestone & Hearing Date Pings",
     ],
-    metrics: ["Only qualified consults", "Zero double-bookings", "Pre-call case briefs ready"],
+    metrics: ["Only qualified consults", "Zero double-bookings", "Pre-call briefs ready"],
   },
   other: {
     icon: "🚀",
     title: "Any Service Business",
     badge: "Custom n8n + AI",
     color: "text-[#c4b5fd]",
-    desc: "Real estate, coaching, salons, or agencies — custom AI workflows, CRM pipelines, and follow-up engines.",
+    photo: "/assets/ai-3d-core.jpg",
+    photoAlt: "PavitraAI 3D glassmorphic automation hub",
+    floatingTag: "72-hour custom launch",
+    desc: "Real estate, coaching, salons, clinics, or B2B services — custom WhatsApp concierges, Google Sheets syncing, CRM scoring, and automated daily owner digests.",
     workflows: [
-      "Multi-Channel Lead Capture (Web, Meta, Google) -> CRM",
-      "AI Lead Scoring & Personalized WhatsApp/Email Drip",
-      "Google Calendar Meeting Cards & 8 PM Owner Digest",
+      "Multi-Channel Lead Capture (Web, Meta, Maps) -> CRM",
+      "AI Lead Scoring & Auto-Halting Follow-Up Drips",
+      "Google Calendar Meetings & 8 PM Owner Digest",
     ],
-    metrics: ["72-hour custom launch", "Full data ownership", "2x lead-to-call conversion"],
+    metrics: ["72-hour custom launch", "Full data ownership", "2x lead-to-call rate"],
   },
 };
 
@@ -190,7 +208,7 @@ const FAQS = [
     if (dot) {
       dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
     }
-    const interactive = e.target && e.target.closest("a, button, input, select, textarea, [onclick], .glass-hover");
+    const interactive = e.target && e.target.closest("a, button, input, select, textarea, [onclick], .orbital-chip, .sim-tab");
     botHover = Boolean(interactive);
     if (ring) ring.classList.toggle("is-hover", botHover);
     if (robot) robot.classList.toggle("is-hover", botHover);
@@ -234,6 +252,21 @@ const FAQS = [
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
+
+  // Interactive 3D perspective tilt for hero cutout & 3D core showcase
+  document.querySelectorAll("[data-tilt-3d]").forEach((card) => {
+    card.addEventListener("mousemove", (e) => {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      const rx = (-py * 12).toFixed(2);
+      const ry = (px * 14).toFixed(2);
+      card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    });
+    card.addEventListener("mouseleave", () => {
+      card.style.transform = "rotateX(0deg) rotateY(0deg)";
+    });
+  });
 })();
 
 function renderSimulator(key, animate = false) {
@@ -271,37 +304,63 @@ function renderIndustries() {
     .map(([k, c]) => {
       const selected = k === activePlaybookKey;
       return `
-      <div onclick="selectIndustry('${k}')" class="glass glass-hover cursor-pointer rounded-3xl p-5 space-y-2.5 ${selected ? "border-[#a7f3d0] ring-1 ring-[#a7f3d0]/40" : ""}">
-        <div class="flex items-center justify-between">
-          <span class="text-2xl">${c.icon}</span>
-          <span class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-[10px] font-bold ${c.color}">${c.badge}</span>
-        </div>
-        <h3 class="text-base font-bold text-white">${c.title}</h3>
-        <p class="text-xs leading-relaxed text-purple-100/75">${c.desc}</p>
-      </div>`;
+      <button onclick="selectIndustry('${k}')" class="sim-tab flex items-center gap-1.5 ${selected ? "active" : ""}">
+        <span>${c.icon}</span>
+        <span>${c.title}</span>
+      </button>`;
     })
     .join("");
 
   const pb = PLAYBOOKS[activePlaybookKey];
   document.getElementById("playbookDetail").innerHTML = `
-    <div class="grid gap-6 md:grid-cols-12 items-center">
-      <div class="md:col-span-7 space-y-3">
-        <span class="rounded-full bg-[#a7f3d0]/15 px-3 py-1 text-[10px] font-bold text-[#a7f3d0]">SELECTED PLAYBOOK • ${pb.title.toUpperCase()}</span>
-        <h3 class="text-xl font-extrabold text-white">${pb.icon} ${pb.title} Automation Blueprint</h3>
-        <ul class="space-y-2 text-xs sm:text-sm text-slate-200">
-          ${pb.workflows.map((w) => `<li class="flex items-center gap-2"><span class="text-[#a7f3d0] font-bold">✓</span><span>${w}</span></li>`).join("")}
-        </ul>
-      </div>
-      <div class="md:col-span-5 rounded-2xl border border-purple-200/15 bg-black/35 p-5 space-y-3">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-[#bae6fd]">Expected 30-Day Impact</p>
-        <div class="space-y-1.5 text-xs font-semibold text-white">
-          ${pb.metrics.map((m) => `<div class="rounded-lg bg-white/5 px-3 py-2 text-[#a7f3d0]">• ${m}</div>`).join("")}
+    <div class="grid gap-10 lg:grid-cols-12 items-center">
+      <div class="lg:col-span-5 tilt-scene">
+        <div class="tilt-card relative" data-tilt-3d>
+          <div class="cutout-pill aspect-[4/3] w-full bg-[#240914]">
+            <img src="${pb.photo}" alt="${pb.photoAlt}" class="h-full w-full object-cover" />
+          </div>
+          <div class="glass float-layer-2 absolute -bottom-4 right-4 rounded-2xl px-4 py-2.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#bae6fd]">${pb.badge}</span>
+            <p class="text-sm font-extrabold text-[#a7f3d0]">${pb.floatingTag}</p>
+          </div>
         </div>
-        <button onclick="openAuditFor('${activePlaybookKey}')" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-2.5 text-xs font-extrabold text-[#18040a]">Request ${pb.title} Blueprint &rarr;</button>
-        ${activePlaybookKey === "clinic" ? `<a href="/demo/clinic" class="block w-full rounded-xl border border-[#a7f3d0]/40 py-2 text-center text-xs font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/10">▶ Launch Interactive Clinic Demo</a>` : ""}
-        ${activePlaybookKey === "gym" ? `<a href="/demo/gym" class="block w-full rounded-xl border border-[#bae6fd]/40 py-2 text-center text-xs font-bold text-[#bae6fd] hover:bg-[#bae6fd]/10">▶ Launch Interactive Gym Demo</a>` : ""}
+      </div>
+
+      <div class="lg:col-span-7 space-y-5">
+        <div class="space-y-2">
+          <span class="text-xs font-bold uppercase tracking-widest ${pb.color}">${pb.icon} ${pb.title}</span>
+          <h3 class="text-2xl font-extrabold text-white sm:text-3xl">${pb.title} Automation Playbook</h3>
+          <p class="text-sm leading-relaxed text-purple-100/80">${pb.desc}</p>
+        </div>
+
+        <ul class="space-y-2.5 text-sm text-slate-200 border-l-2 border-[#a7f3d0]/40 pl-4">
+          ${pb.workflows.map((w) => `<li class="flex items-start gap-2"><span class="text-[#a7f3d0] font-bold">✓</span><span>${w}</span></li>`).join("")}
+        </ul>
+
+        <div class="flex flex-wrap items-center gap-4 border-t border-purple-200/15 pt-4 text-xs font-semibold text-[#a7f3d0]">
+          ${pb.metrics.map((m) => `<span>• ${m}</span>`).join("")}
+        </div>
+
+        <div class="flex flex-wrap gap-3 pt-1">
+          <button onclick="openAuditFor('${activePlaybookKey}')" class="rounded-2xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-5 py-2.5 text-xs font-extrabold text-[#18040a] shadow-lg">Get ${pb.title} Blueprint &rarr;</button>
+          ${activePlaybookKey === "clinic" ? `<a href="/demo/clinic" class="rounded-2xl border border-[#a7f3d0]/40 px-4 py-2.5 text-xs font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/10">▶ Launch Live Clinic Demo</a>` : ""}
+          ${activePlaybookKey === "gym" ? `<a href="/demo/gym" class="rounded-2xl border border-[#bae6fd]/40 px-4 py-2.5 text-xs font-bold text-[#bae6fd] hover:bg-[#bae6fd]/10">▶ Launch Live Gym Demo</a>` : ""}
+        </div>
       </div>
     </div>`;
+
+  // Re-attach 3D tilt listener for dynamically rendered playbook image
+  document.querySelectorAll("#playbookDetail [data-tilt-3d]").forEach((card) => {
+    card.addEventListener("mousemove", (e) => {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `rotateX(${(-py * 10).toFixed(2)}deg) rotateY(${(px * 12).toFixed(2)}deg)`;
+    });
+    card.addEventListener("mouseleave", () => {
+      card.style.transform = "rotateX(0deg) rotateY(0deg)";
+    });
+  });
 }
 
 function selectIndustry(key) {
@@ -322,19 +381,19 @@ function setCompareMode(mode) {
   document.getElementById("cmpBeforeBtn").className = mode === "before" ? "rounded-lg bg-rose-400/25 px-4 py-1.5 font-extrabold text-rose-200" : "rounded-lg px-4 py-1.5 font-bold text-rose-200/70";
   document.getElementById("cmpAfterBtn").className = mode === "after" ? "rounded-lg bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-4 py-1.5 font-extrabold text-[#18040a]" : "rounded-lg px-4 py-1.5 font-bold text-purple-100/70";
   document.getElementById("compareGrid").innerHTML = COMPARE_CARDS[mode]
-    .map((c) => `<div class="glass rounded-3xl p-5 space-y-2"><p class="text-xs text-purple-200/70">${c.label}</p><p class="text-2xl font-black ${c.cls}">${c.val}</p><p class="text-xs text-slate-300">${c.note}</p></div>`)
+    .map((c) => `<div class="space-y-1.5 pr-4"><p class="text-xs text-purple-200/70">${c.label}</p><p class="font-display text-2xl font-black ${c.cls}">${c.val}</p><p class="text-xs leading-relaxed text-slate-300">${c.note}</p></div>`)
     .join("");
 }
 
 function renderFaqs() {
   document.getElementById("faqList").innerHTML = FAQS.map(
     (f, idx) => `
-    <div class="glass rounded-2xl overflow-hidden">
-      <button onclick="toggleFaq(${idx})" class="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-bold text-white">
+    <div>
+      <button onclick="toggleFaq(${idx})" class="flex w-full items-center justify-between py-4 text-left text-sm font-bold text-white hover:text-[#a7f3d0] transition">
         <span>${f.q}</span>
-        <span id="faqIcon-${idx}" class="text-[#a7f3d0]">+</span>
+        <span id="faqIcon-${idx}" class="text-base text-[#a7f3d0]">+</span>
       </button>
-      <div id="faqAns-${idx}" class="hidden border-t border-purple-200/10 px-5 py-3.5 text-xs leading-relaxed text-purple-100/80">${f.a}</div>
+      <div id="faqAns-${idx}" class="hidden pb-4 text-xs leading-relaxed text-purple-100/80 sm:text-sm">${f.a}</div>
     </div>`
   ).join("");
 }
