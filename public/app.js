@@ -675,3 +675,7 @@ renderFaqs();
 runCalc();
 checkAuthSession();
 initVisitPopup();
+Object.values(PLAYBOOKS).forEach((pb) => {
+  const pre = new Image();
+  pre.src = pb.photo;
+});
