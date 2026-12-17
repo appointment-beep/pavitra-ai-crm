@@ -394,8 +394,6 @@ function renderIndustries() {
 
         <div class="flex flex-wrap gap-3 pt-1">
           <button onclick="openAuditFor('${activePlaybookKey}')" class="rounded-2xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-5 py-2.5 text-xs font-extrabold text-[#18040a] shadow-lg">Get ${pb.title} Blueprint &rarr;</button>
-          ${activePlaybookKey === "clinic" ? `<a href="/demo/clinic" class="rounded-2xl border border-[#a7f3d0]/40 px-4 py-2.5 text-xs font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/10">▶ Launch Live Clinic Demo</a>` : ""}
-          ${activePlaybookKey === "gym" ? `<a href="/demo/gym" class="rounded-2xl border border-[#bae6fd]/40 px-4 py-2.5 text-xs font-bold text-[#bae6fd] hover:bg-[#bae6fd]/10">▶ Launch Live Gym Demo</a>` : ""}
         </div>
       </div>
     </div>`;
@@ -507,8 +505,13 @@ async function checkAuthSession() {
     if (data.authenticated) {
       isAdminLoggedIn = true;
       document.getElementById("adminLoginNavBtn").textContent = "Open CRM Dashboard →";
+      return;
     }
   } catch {}
+  if (new URLSearchParams(window.location.search).get("login") === "1") {
+    document.getElementById("loginModal").classList.remove("hidden");
+    document.getElementById("loginModal").classList.add("flex");
+  }
 }
 async function submitLogin(e) {
   e.preventDefault();

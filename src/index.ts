@@ -554,10 +554,22 @@ export default {
     console.log(JSON.stringify({ message: "pavitra-ai request", method, pathname }));
 
     try {
-      // --- Public Routes ---
+      // --- CRM-Only Demo Routes (/demo/* & /api/demo/*) ---
       if (pathname.startsWith("/api/demo/")) {
+        const token = getCookie(request, SESSION_COOKIE_NAME);
+        const session = await verifySessionToken(token, getSecret(env, "AUTH_SECRET"));
+        if (!session) return err("Unauthorized — log in to PavitraAI CRM to access demos.", 401);
         const demoResp = await handleDemoRequest(request, env.DB, pathname);
         if (demoResp) return demoResp;
+      }
+
+      if (pathname === "/demo" || pathname.startsWith("/demo/") || pathname.startsWith("/demo-clinic") || pathname.startsWith("/demo-gym")) {
+        const token = getCookie(request, SESSION_COOKIE_NAME);
+        const session = await verifySessionToken(token, getSecret(env, "AUTH_SECRET"));
+        if (!session) {
+          return Response.redirect(`${origin}/?login=1`, 302);
+        }
+        return env.ASSETS.fetch(request);
       }
 
       if (pathname === "/api/health" && method === "GET") {
