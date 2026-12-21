@@ -5,11 +5,13 @@ let activeCallLead = null;
 let activeMysteryLead = null;
 let activeProposalLeadId = "";
 let quoteItems = [];
+let scrapedCandidates = [];
 window._lead360Scripts = {};
 
 const TITLES = {
   overview: "Dental Sales Command Center",
   crm: "Dental Clinic Pipeline & Calling CRM",
+  scraper: "Lead Generator & Approval Queue",
   meetings: "15-Min Demo Meetings & Next Actions",
   proposals: "50/50 Pilot Proposals & Tier Pricing",
   outreach: "14-Day WhatsApp Follow-Up Cadence",
@@ -169,6 +171,7 @@ function switchView(v) {
       : "nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5";
   });
   document.getElementById("pageTitle").textContent = TITLES[v];
+  if (v === "scraper") loadScraperCandidates();
   if (v === "integrations") loadSettings();
   if (v === "proposals") renderProposalLeadsBox();
   if (v === "playbook") renderPlaybookHub();
@@ -1428,6 +1431,8 @@ async function loadSettings() {
   document.getElementById("setWaPhoneId").value = s.whatsapp_phone_number_id || "";
   document.getElementById("setAiLang").value = s.ai_language_mode || "hinglish_english";
   document.getElementById("setAiModel").value = s.ai_model_name || "gemini-2.5-flash";
+  if (document.getElementById("setSerperKey")) document.getElementById("setSerperKey").value = s.serper_api_key || "";
+  if (document.getElementById("setGooglePlacesKey")) document.getElementById("setGooglePlacesKey").value = s.google_places_api_key || "";
   document.getElementById("setN8nInbound").value = s.n8n_inbound_webhook_url || "";
   document.getElementById("setN8nOutreach").value = s.n8n_outreach_webhook_url || "";
   document.getElementById("setN8nMeeting").value = s.n8n_meeting_webhook_url || "";
@@ -1462,6 +1467,8 @@ async function saveIntegrations(e) {
       google_sheet_sync_url: document.getElementById("setSheetSync").value,
       email_webhook_url: document.getElementById("setEmailHook").value,
       slack_telegram_webhook_url: document.getElementById("setSlackHook").value,
+      google_places_api_key: document.getElementById("setGooglePlacesKey")?.value || "",
+      serper_api_key: document.getElementById("setSerperKey")?.value || "",
     }),
   });
   if (res.ok) {
@@ -1470,6 +1477,194 @@ async function saveIntegrations(e) {
   } else {
     showToast("Failed to save settings.", true);
   }
+}
+
+// --- Lead Generator & Approval Queue ---
+function setScraperZone(zone) {
+  document.getElementById("scLocation").value = zone;
+  const kw = document.getElementById("scKeyword")?.value || "dental implant clinic";
+  const link = document.getElementById("scOpenMapsLink");
+  if (link) link.href = `https://www.google.com/maps/search/${encodeURIComponent(`${kw} ${zone}`)}`;
+}
+
+async function loadScraperCandidates() {
+  const res = await fetch("/api/crm/scraper/candidates");
+  if (!res.ok) return;
+  const data = await res.json();
+  scrapedCandidates = data.candidates || [];
+  renderScraperCandidates();
+}
+
+async function runLeadScraper(e) {
+  e.preventDefault();
+  const btn = document.getElementById("scRunBtn");
+  const loc = document.getElementById("scLocation").value.trim();
+  const kw = document.getElementById("scKeyword").value.trim() || "dental";
+  const radius = Number(document.getElementById("scRadius").value || 8);
+
+  const link = document.getElementById("scOpenMapsLink");
+  if (link) link.href = `https://www.google.com/maps/search/${encodeURIComponent(`${kw} ${loc}`)}`;
+
+  btn.disabled = true;
+  btn.textContent = "Scraping...";
+  try {
+    const res = await fetch("/api/crm/scraper/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ location: loc, keyword: kw, radius_km: radius, clear_previous: true }),
+    });
+    const data = await res.json();
+    if (!res.ok) return showToast(data.detail || "Scrape failed.", true);
+    scrapedCandidates = data.candidates || [];
+    const banner = document.getElementById("scStatusBanner");
+    if (banner) {
+      banner.classList.remove("hidden");
+      banner.innerHTML = `<strong>Engine:</strong> ${esc(data.engine_used)} &bull; <strong>Resolved:</strong> ${esc(data.resolved_location)}${data.resolved_pincode ? ` (${esc(data.resolved_pincode)})` : ""} &bull; <strong>Found:</strong> ${data.found} prospects ready for review below. (Tip: Add a free Serper.dev or Google Places API key in Integrations to auto-fill ratings &amp; phones.)`;
+    }
+    renderScraperCandidates();
+    showToast(`Scraped ${data.found} leads in ${data.resolved_location}. Review & click Approve to add to CRM!`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔍 Scrape Leads";
+  }
+}
+
+function renderScraperCandidates() {
+  const body = document.getElementById("scCandidatesBody");
+  const cnt = document.getElementById("scPendingCount");
+  if (cnt) cnt.textContent = String(scrapedCandidates.length);
+  if (!body) return;
+  if (!scrapedCandidates.length) {
+    body.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-purple-200/60">No pending scraped leads. Enter a city or pincode above and click <strong>🔍 Scrape Leads</strong>.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = scrapedCandidates
+    .map((c) => {
+      const cid = esc(c.candidate_id);
+      const isSkip = Boolean(c.icp_skip);
+      const mapsFindUrl = `https://www.google.com/maps/search/${encodeURIComponent(`${c.name} ${c.city || ""}`)}`;
+      return `
+      <tr id="candRow-${cid}" class="hover:bg-white/5 ${isSkip ? "opacity-75" : ""}">
+        <td class="px-3 py-3 align-top">
+          <input type="checkbox" class="sc-cand-check h-4 w-4 accent-[#a7f3d0]" data-cid="${cid}" ${isSkip ? "" : "checked"} />
+        </td>
+        <td class="px-3 py-3 space-y-1.5 align-top">
+          <input id="candName-${cid}" value="${esc(c.name)}" class="w-full rounded-lg border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1 font-bold text-white" />
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${isSkip ? "bg-rose-500/20 text-rose-200" : "bg-[#a7f3d0]/15 text-[#a7f3d0]"}">${esc(c.icp_reason || (isSkip ? "SKIP ICP" : "Target ICP"))}</span>
+            <select id="candType-${cid}" class="rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-0.5 text-[10px] text-purple-100">
+              <option value="growth_specialty" ${c.clinic_type === "growth_specialty" ? "selected" : ""}>Growth / Specialty</option>
+              <option value="multi_branch" ${c.clinic_type === "multi_branch" ? "selected" : ""}>Multi-Branch</option>
+              <option value="dental_tourism" ${c.clinic_type === "dental_tourism" ? "selected" : ""}>Dental Tourism</option>
+              <option value="budget_solo" ${c.clinic_type === "budget_solo" ? "selected" : ""}>Budget Solo (Skip)</option>
+              <option value="corporate_chain" ${c.clinic_type === "corporate_chain" ? "selected" : ""}>Corporate Chain (Skip)</option>
+            </select>
+          </div>
+          ${c.address ? `<div class="text-[10px] text-purple-200/60 line-clamp-2">${esc(c.address)}</div>` : ""}
+        </td>
+        <td class="px-3 py-3 space-y-1.5 align-top">
+          <div class="flex items-center gap-1.5">
+            <input id="candPhone-${cid}" value="${esc(c.phone || "")}" placeholder="Enter WhatsApp / Phone *" class="w-full rounded-lg border ${c.phone ? "border-[#a7f3d0]/40" : "border-amber-300/45"} bg-[#120307]/80 px-2.5 py-1 text-white" />
+            <a href="${mapsFindUrl}" target="_blank" title="Find phone & reviews on Google Maps" class="shrink-0 rounded-lg border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-2 py-1 text-[10px] font-bold text-[#bae6fd]">Maps ↗</a>
+          </div>
+          <input id="candDoc-${cid}" value="${esc(c.contact_person || "")}" placeholder="Doctor Name (optional, e.g. Dr. Mehta)" class="w-full rounded-lg border border-purple-200/15 bg-[#120307]/80 px-2.5 py-1 text-[11px] text-purple-100" />
+        </td>
+        <td class="px-3 py-3 space-y-1.5 align-top">
+          <input id="candCity-${cid}" value="${esc(c.city || "")}${c.pincode ? " " + esc(c.pincode) : ""}" class="w-full rounded-lg border border-purple-200/15 bg-[#120307]/80 px-2.5 py-1 text-[11px] text-white" />
+          <div class="grid grid-cols-2 gap-1.5">
+            <input id="candRating-${cid}" type="number" step="0.1" min="1" max="5" value="${c.google_rating ?? ""}" placeholder="Rating ★" class="rounded-lg border border-purple-200/15 bg-[#120307]/80 px-2 py-1 text-[11px] text-white" />
+            <input id="candReviews-${cid}" type="number" min="0" value="${c.review_count || 0}" placeholder="Reviews" class="rounded-lg border border-purple-200/15 bg-[#120307]/80 px-2 py-1 text-[11px] text-white" />
+          </div>
+        </td>
+        <td class="px-3 py-3 align-top">
+          <div class="flex flex-col gap-1.5">
+            <button type="button" onclick="approveSingleCandidate('${cid}')" class="rounded-lg bg-[#a7f3d0] px-3 py-1.5 text-[11px] font-extrabold text-[#160409] hover:opacity-90">✅ Approve</button>
+            <button type="button" onclick="dismissCandidates(['${cid}'])" class="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">✕ Reject</button>
+          </div>
+        </td>
+      </tr>`;
+    })
+    .join("");
+}
+
+function collectCandidatePayload(cid) {
+  const row = scrapedCandidates.find((x) => x.candidate_id === cid) || {};
+  return {
+    candidate_id: cid,
+    name: document.getElementById(`candName-${cid}`)?.value || row.name,
+    contact_person: document.getElementById(`candDoc-${cid}`)?.value || "",
+    phone: document.getElementById(`candPhone-${cid}`)?.value || "",
+    city: document.getElementById(`candCity-${cid}`)?.value || row.city || "",
+    clinic_type: document.getElementById(`candType-${cid}`)?.value || row.clinic_type || "growth_specialty",
+    google_rating: document.getElementById(`candRating-${cid}`)?.value || null,
+    review_count: Number(document.getElementById(`candReviews-${cid}`)?.value || 0),
+    category: row.category || "clinic",
+    source: row.source || "Lead Scraper",
+    website: row.website || "",
+  };
+}
+
+async function approveSingleCandidate(cid) {
+  const item = collectCandidatePayload(cid);
+  const res = await fetch("/api/crm/scraper/approve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items: [item] }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.detail || "Enter a valid phone number before approving.", true);
+  showToast(`Approved "${item.name}" into Leads & Pipeline!`);
+  await Promise.all([loadScraperCandidates(), loadOverview()]);
+}
+
+async function approveSelectedCandidates() {
+  const checked = Array.from(document.querySelectorAll(".sc-cand-check:checked")).map((el) => el.getAttribute("data-cid"));
+  if (!checked.length) return showToast("Select at least one clinic first.", true);
+  const items = checked.map(collectCandidatePayload);
+  const res = await fetch("/api/crm/scraper/approve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.detail || "Please ensure selected leads have valid phone numbers.", true);
+  const missNote = data.missing_phone?.length ? ` (${data.missing_phone.length} skipped — missing phone)` : "";
+  showToast(`Approved ${data.approved} clinics into Leads & Pipeline${missNote}!`);
+  await Promise.all([loadScraperCandidates(), loadOverview()]);
+}
+
+function selectValidCandidates() {
+  document.querySelectorAll(".sc-cand-check").forEach((el) => {
+    const cid = el.getAttribute("data-cid");
+    const typeVal = document.getElementById(`candType-${cid}`)?.value || "growth_specialty";
+    el.checked = !["budget_solo", "corporate_chain"].includes(typeVal);
+  });
+}
+
+function toggleAllCandidates(checked) {
+  document.querySelectorAll(".sc-cand-check").forEach((el) => { el.checked = checked; });
+}
+
+async function dismissCandidates(ids) {
+  await fetch("/api/crm/scraper/dismiss", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ candidate_ids: ids }),
+  });
+  scrapedCandidates = scrapedCandidates.filter((c) => !ids.includes(c.candidate_id));
+  renderScraperCandidates();
+}
+
+async function clearScraperStaging() {
+  await fetch("/api/crm/scraper/dismiss", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ all: true }),
+  });
+  scrapedCandidates = [];
+  renderScraperCandidates();
+  showToast("Staging queue cleared.");
 }
 
 async function testIntegration(integration) {

@@ -165,6 +165,7 @@
         <nav class="flex-1 space-y-1 p-3 text-xs sm:text-sm">
           <button onclick="switchView('overview')" id="nav-overview" title="Overview" class="nav-btn is-active flex w-full items-center gap-3 rounded-xl bg-white/10 px-3.5 py-2.5 font-bold text-[#a7f3d0]"><span class="shrink-0">📊</span><span class="side-hide truncate">Overview</span></button>
           <button onclick="switchView('crm')" id="nav-crm" title="Leads & Pipeline" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">🎯</span><span class="side-hide truncate">Leads &amp; Pipeline</span></button>
+          <button onclick="switchView('scraper')" id="nav-scraper" title="Lead Generator & Scraper" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">🔍</span><span class="side-hide truncate">Lead Generator</span></button>
           <button onclick="switchView('meetings')" id="nav-meetings" title="Meetings & Follow-Ups" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">📅</span><span class="side-hide truncate">Meetings &amp; Follow-Ups</span></button>
           <button onclick="switchView('proposals')" id="nav-proposals" title="Proposals & Quotes" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">📄</span><span class="side-hide truncate">Proposals &amp; Quotes</span></button>
           <button onclick="switchView('outreach')" id="nav-outreach" title="Outreach Sequencer" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">⚡</span><span class="side-hide truncate">Outreach Sequencer</span></button>
@@ -457,6 +458,106 @@
             <div id="clientsGrid" class="grid gap-4 lg:grid-cols-2"></div>
           </section>
 
+          <!-- VIEW: LEAD GENERATOR & APPROVAL STAGING QUEUE -->
+          <section id="view-scraper" class="hidden space-y-5">
+            <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <span class="rounded-full bg-[#bae6fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#bae6fd]">STEP 0 · PROSPECT SCRAPER &amp; ICP APPROVAL</span>
+                  <h2 class="mt-1 text-base font-extrabold text-white sm:text-lg">Scrape Clinics by City or Pincode — Review &amp; Approve Before Saving</h2>
+                  <p class="text-xs text-purple-200/75">Scraped results land in this staging queue first. Only clinics you <strong>Approve</strong> are added into <strong>Leads &amp; Pipeline</strong>.</p>
+                </div>
+                <button onclick="switchView('integrations')" class="rounded-xl border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1.5 text-[11px] font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/20">
+                  ⚙️ Optional Google Maps Key
+                </button>
+              </div>
+
+              <form onsubmit="runLeadScraper(event)" class="grid gap-3 md:grid-cols-12 text-xs items-end">
+                <div class="md:col-span-4">
+                  <label class="text-purple-200/80 font-semibold">City, Sector / Area, or Pincode *</label>
+                  <input id="scLocation" required value="Noida Sector 50" placeholder="e.g. 201301, Indirapuram, Gurugram, South Delhi" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+                </div>
+                <div class="md:col-span-4">
+                  <label class="text-purple-200/80 font-semibold">Specialty / Keyword</label>
+                  <input id="scKeyword" list="scKeywordList" value="dental" placeholder="e.g. dental, dental implant, orthodontist, clinic" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+                  <datalist id="scKeywordList">
+                    <option value="dental">Dental Clinic</option>
+                    <option value="dental implant">Dental Implant Clinic</option>
+                    <option value="orthodontist">Orthodontist / Aligners</option>
+                    <option value="clinic">Multi-Specialty Clinic</option>
+                    <option value="gym">Gym &amp; Fitness</option>
+                    <option value="restaurant">Restaurant &amp; Café</option>
+                  </datalist>
+                </div>
+                <div class="md:col-span-2">
+                  <label class="text-purple-200/80 font-semibold">Radius</label>
+                  <select id="scRadius" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white">
+                    <option value="5">5 km</option>
+                    <option value="8" selected>8 km</option>
+                    <option value="12">12 km</option>
+                    <option value="20">20 km</option>
+                  </select>
+                </div>
+                <div class="md:col-span-2">
+                  <button type="submit" id="scRunBtn" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] py-2.5 text-xs font-extrabold text-[#160409] shadow-lg">
+                    🔍 Scrape Leads
+                  </button>
+                </div>
+              </form>
+
+              <!-- Quick Playbook Zone Chips + External Lookup Shortcuts -->
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-purple-200/60 font-semibold">Playbook Zones:</span>
+                  <button type="button" onclick="setScraperZone('201301 Noida')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">201301 Noida</button>
+                  <button type="button" onclick="setScraperZone('Noida Sector 50')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">Noida Sec 50</button>
+                  <button type="button" onclick="setScraperZone('Indirapuram Ghaziabad')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">Indirapuram</button>
+                  <button type="button" onclick="setScraperZone('Gurugram DLF Phase 4')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">Gurugram</button>
+                  <button type="button" onclick="setScraperZone('South Delhi Greater Kailash')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">South Delhi</button>
+                  <button type="button" onclick="setScraperZone('Indiranagar Bengaluru')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">Bengaluru</button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <a id="scOpenMapsLink" href="https://www.google.com/maps/search/dental+implant+clinic+Noida" target="_blank" class="rounded-lg border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-2.5 py-1 text-[10px] font-bold text-[#a7f3d0]">↗ Open in Google Maps</a>
+                  <a href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&q=dental%20implant&search_type=keyword_unordered" target="_blank" class="rounded-lg border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-2.5 py-1 text-[10px] font-bold text-[#bae6fd]">↗ Meta Ad Library</a>
+                </div>
+              </div>
+
+              <div id="scStatusBanner" class="hidden rounded-2xl border border-[#bae6fd]/25 bg-black/30 px-4 py-2.5 text-xs text-[#bae6fd]"></div>
+            </div>
+
+            <!-- Staging Review Table -->
+            <div class="glass rounded-3xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-bold text-white">Pending Scraped Leads (<span id="scPendingCount">0</span> awaiting approval)</h3>
+                  <p class="text-[11px] text-purple-200/70">Verify or add WhatsApp number, Doctor Name, or Reviews inline before clicking <strong>Approve</strong>. Corporate chains (Clove/Apollo/Sabka) are auto-flagged.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <button type="button" onclick="selectValidCandidates()" class="rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1.5 font-bold text-[#bae6fd]">☑️ Select ICP Valid</button>
+                  <button type="button" onclick="approveSelectedCandidates()" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-3.5 py-1.5 font-extrabold text-[#160409]">✅ Approve Selected to CRM</button>
+                  <button type="button" onclick="clearScraperStaging()" class="rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-1.5 font-bold text-rose-200">🗑️ Clear Queue</button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-black/35 text-[11px] uppercase text-purple-200/70">
+                    <tr>
+                      <th class="px-3 py-2.5 w-8"><input id="scSelectAll" type="checkbox" onchange="toggleAllCandidates(this.checked)" class="h-4 w-4 accent-[#a7f3d0]" /></th>
+                      <th class="px-3 py-2.5">Scraped Clinic &amp; ICP Fit</th>
+                      <th class="px-3 py-2.5">Phone / WhatsApp * &amp; Doctor</th>
+                      <th class="px-3 py-2.5">Area / Pincode &amp; Reviews</th>
+                      <th class="px-3 py-2.5">Approve / Reject</th>
+                    </tr>
+                  </thead>
+                  <tbody id="scCandidatesBody" class="divide-y divide-purple-200/10">
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-purple-200/60">Enter a city or pincode above and click <strong>🔍 Scrape Leads</strong> to pull clinics here for review.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
           <!-- VIEW: DENTAL CLINIC SALES PLAYBOOK HUB -->
           <section id="view-playbook" class="hidden space-y-6">
             <div id="playbookHubContent" class="space-y-6"></div>
@@ -528,6 +629,14 @@
                     <option value="gpt-4o-mini">GPT-4o Mini</option>
                     <option value="claude-3-5-haiku">Claude 3.5 Haiku</option>
                   </select>
+                </div>
+                <div>
+                  <label class="text-purple-200/80">Serper.dev Key (Optional Google Maps Scraper)</label>
+                  <input id="setSerperKey" type="password" placeholder="Optional — pulls Google Maps phones & ratings" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                </div>
+                <div>
+                  <label class="text-purple-200/80">Google Places API Key (Optional)</label>
+                  <input id="setGooglePlacesKey" type="password" placeholder="Optional — places.googleapis.com key" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
                 </div>
               </div>
 

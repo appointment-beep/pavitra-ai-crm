@@ -9,6 +9,7 @@ import {
   verifySessionToken,
 } from "./auth";
 import { handleDemoRequest } from "./demos";
+import { scrapeLeadsForLocation } from "./scraper";
 import {
   buildClientN8nWorkflow,
   buildGoogleCalendarUrl,
@@ -60,6 +61,8 @@ interface SettingsRow {
   ai_model_name: string;
   email_webhook_url: string;
   slack_telegram_webhook_url: string;
+  google_places_api_key: string;
+  serper_api_key: string;
 }
 
 interface LeadRow {
@@ -122,6 +125,8 @@ async function readSettings(db: D1Database): Promise<SettingsRow> {
       ai_model_name: row.ai_model_name || "gemini-2.5-flash",
       email_webhook_url: row.email_webhook_url || "",
       slack_telegram_webhook_url: row.slack_telegram_webhook_url || "",
+      google_places_api_key: row.google_places_api_key || "",
+      serper_api_key: row.serper_api_key || "",
     };
   }
   return {
@@ -129,8 +134,8 @@ async function readSettings(db: D1Database): Promise<SettingsRow> {
     tagline: "Your Business, On Autopilot",
     admin_phone: "+919800000000",
     admin_email: "admin@pavitraai.in",
-    default_setup_fee_inr: 9500,
-    default_monthly_retainer_inr: 4999,
+    default_setup_fee_inr: 25000,
+    default_monthly_retainer_inr: 15000,
     cal_booking_url: "https://cal.com/pavitraai/audit",
     n8n_inbound_webhook_url: "",
     n8n_outreach_webhook_url: "",
@@ -144,6 +149,8 @@ async function readSettings(db: D1Database): Promise<SettingsRow> {
     ai_model_name: "gemini-2.5-flash",
     email_webhook_url: "",
     slack_telegram_webhook_url: "",
+    google_places_api_key: "",
+    serper_api_key: "",
   };
 }
 
@@ -1488,6 +1495,192 @@ export default {
           return json({ status: "ok", digest });
         }
 
+        // --- Lead Generator / Live Scraper & Staging Approval Queue ---
+        if (pathname === "/api/crm/scraper/candidates" && method === "GET") {
+          const { results } = await env.DB.prepare(
+            "SELECT * FROM scraped_candidates WHERE status = 'PENDING' ORDER BY icp_skip ASC, created_at DESC LIMIT 100"
+          ).all<Record<string, unknown>>();
+          return json({ status: "ok", candidates: results });
+        }
+
+        if (pathname === "/api/crm/scraper/run" && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          const location = String(body.location || "").trim();
+          const keyword = String(body.keyword || "dental clinic").trim();
+          const radiusKm = Math.max(2, Math.min(25, Number(body.radius_km || 6)));
+          if (!location) return err("Please enter a City, Area, or Pincode to scrape.", 400);
+
+          const settings = await readSettings(env.DB);
+          const scraped = await scrapeLeadsForLocation({
+            location,
+            keyword,
+            radiusKm,
+            googlePlacesApiKey: settings.google_places_api_key,
+            serperApiKey: settings.serper_api_key,
+          });
+
+          if (body.clear_previous !== false) {
+            await env.DB.prepare("DELETE FROM scraped_candidates WHERE status = 'PENDING'").run();
+          }
+
+          const ts = nowIstIso();
+          let inserted = 0;
+          for (const c of scraped.candidates) {
+            const existing = await env.DB.prepare(
+              "SELECT candidate_id FROM scraped_candidates WHERE lower(name) = lower(?) AND status = 'PENDING' LIMIT 1"
+            )
+              .bind(c.name)
+              .first();
+            if (existing) continue;
+            const cid = `cand_${crypto.randomUUID().slice(0, 8)}`;
+            await env.DB.prepare(
+              `INSERT INTO scraped_candidates (
+                candidate_id, name, contact_person, category, clinic_type, chairs_count, phone, city, pincode, address,
+                source, google_rating, review_count, website, icp_skip, icp_reason, raw_tags_json, status, created_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)`
+            )
+              .bind(
+                cid,
+                c.name,
+                c.contact_person || "",
+                c.category,
+                c.clinic_type,
+                c.chairs_count,
+                c.phone,
+                c.city,
+                c.pincode,
+                c.address,
+                c.source,
+                c.google_rating,
+                c.review_count,
+                c.website,
+                c.icp_skip ? 1 : 0,
+                c.icp_reason,
+                c.raw_tags_json,
+                ts
+              )
+              .run();
+            inserted++;
+          }
+
+          const { results: pending } = await env.DB.prepare(
+            "SELECT * FROM scraped_candidates WHERE status = 'PENDING' ORDER BY icp_skip ASC, created_at DESC LIMIT 100"
+          ).all<Record<string, unknown>>();
+
+          return json({
+            status: "ok",
+            engine_used: scraped.engineUsed,
+            resolved_location: scraped.resolvedLocation,
+            resolved_pincode: scraped.resolvedPincode,
+            found: scraped.candidates.length,
+            inserted,
+            candidates: pending,
+          });
+        }
+
+        if (pathname === "/api/crm/scraper/approve" && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          const rawItems = Array.isArray(body.items) ? (body.items as Array<Record<string, unknown>>) : [];
+          if (!rawItems.length) return err("No leads selected to approve.", 400);
+
+          const settings = await readSettings(env.DB);
+          let approvedCount = 0;
+          const missingPhoneNames: string[] = [];
+          const approvedLeads: LeadRow[] = [];
+
+          for (const item of rawItems) {
+            const candidateId = String(item.candidate_id || "");
+            const row = candidateId
+              ? await env.DB.prepare("SELECT * FROM scraped_candidates WHERE candidate_id = ?").bind(candidateId).first<Record<string, unknown>>()
+              : null;
+
+            const name = String(item.name || row?.name || "").trim();
+            const phoneRaw = String(item.phone !== undefined ? item.phone : row?.phone || "").trim();
+            const phone = normalizeIndianPhone(phoneRaw);
+            if (!name) continue;
+            if (!phone) {
+              missingPhoneNames.push(name);
+              continue;
+            }
+
+            const contactPerson = String(item.contact_person !== undefined ? item.contact_person : row?.contact_person || "").trim();
+            const category = normalizeIndustry(String(item.category || row?.category || "clinic"));
+            const clinicType = String(item.clinic_type || row?.clinic_type || "growth_specialty");
+            const chairsCount = Number(item.chairs_count ?? row?.chairs_count ?? 3);
+            const city = String(item.city !== undefined ? item.city : row?.city || "").trim();
+            const ratingVal = item.google_rating !== undefined && item.google_rating !== null && item.google_rating !== ""
+              ? Number(item.google_rating)
+              : (row?.google_rating !== null && row?.google_rating !== undefined ? Number(row.google_rating) : null);
+            const reviewCount = Number(item.review_count ?? row?.review_count ?? 0);
+            const website = String(item.website || row?.website || "");
+            const source = String(item.source || row?.source || "Lead Scraper");
+            const { score, painPoint } = scoreLead({ category, googleRating: ratingVal, reviewCount, website, clinicType });
+            const ice = generateIcebreakers({ name, contactPerson, city, category, reviewCount, googleRating: ratingVal }, origin, settings.brand_name);
+
+            const res = await upsertLead(env.DB, {
+              name,
+              contactPerson,
+              category,
+              clinicType,
+              chairsCount,
+              phone,
+              city,
+              source,
+              googleRating: ratingVal,
+              reviewCount,
+              website,
+              score,
+              painPoint,
+              icebreakerWhatsapp: ice.whatsapp,
+              icebreakerEmail: ice.email,
+              notes: String(item.notes || (row?.address ? `Address: ${row.address}` : "")),
+              status: "NEW_LEAD",
+            });
+            approvedLeads.push(res.lead);
+            approvedCount++;
+
+            if (candidateId) {
+              await env.DB.prepare("UPDATE scraped_candidates SET status = 'APPROVED', phone = ? WHERE candidate_id = ?")
+                .bind(phone, candidateId)
+                .run();
+            }
+          }
+
+          if (settings.google_sheet_sync_url && approvedLeads.length) {
+            await dispatchWebhook(env, settings.google_sheet_sync_url, "scraper_approved_sync", {
+              event: "scraper_leads_approved",
+              vertical: "crm",
+              target_tab: "CRM_Leads",
+              count: approvedLeads.length,
+              leads: approvedLeads,
+            });
+          }
+
+          if (approvedCount === 0 && missingPhoneNames.length > 0) {
+            return err(`Please enter a valid phone/WhatsApp number for: ${missingPhoneNames.slice(0, 3).join(", ")}`, 400);
+          }
+
+          return json({
+            status: "ok",
+            approved: approvedCount,
+            missing_phone: missingPhoneNames,
+            leads: approvedLeads,
+          });
+        }
+
+        if (pathname === "/api/crm/scraper/dismiss" && method === "POST") {
+          const body = (await request.json()) as Record<string, unknown>;
+          if (body.all) {
+            await env.DB.prepare("DELETE FROM scraped_candidates WHERE status = 'PENDING'").run();
+            return json({ status: "ok", cleared: true });
+          }
+          const ids = Array.isArray(body.candidate_ids) ? (body.candidate_ids as string[]) : [];
+          for (const cid of ids) {
+            await env.DB.prepare("DELETE FROM scraped_candidates WHERE candidate_id = ?").bind(String(cid)).run();
+          }
+          return json({ status: "ok", dismissed: ids.length });
+        }
+
         if (pathname === "/api/crm/settings" && method === "GET") {
           return json(await readSettings(env.DB));
         }
@@ -1501,16 +1694,16 @@ export default {
               n8n_inbound_webhook_url = ?, n8n_outreach_webhook_url = ?, n8n_meeting_webhook_url = ?,
               n8n_proposal_webhook_url = ?, n8n_digest_webhook_url = ?, google_sheet_sync_url = ?,
               whatsapp_provider = ?, whatsapp_phone_number_id = ?, ai_language_mode = ?, ai_model_name = ?,
-              email_webhook_url = ?, slack_telegram_webhook_url = ?, updated_at = ?
+              email_webhook_url = ?, slack_telegram_webhook_url = ?, google_places_api_key = ?, serper_api_key = ?, updated_at = ?
             WHERE id = 1`
           )
             .bind(
               String(body.brand_name || "PavitraAI"),
-              String(body.tagline || "Your Business, On Autopilot"),
+              String(body.tagline || "Booked Chairs, Faster Replies & Compliant Patient Growth"),
               String(body.admin_phone || "+919800000000"),
               String(body.admin_email || "admin@pavitraai.in"),
-              Number(body.default_setup_fee_inr ?? 9500),
-              Number(body.default_monthly_retainer_inr ?? 4999),
+              Number(body.default_setup_fee_inr ?? 25000),
+              Number(body.default_monthly_retainer_inr ?? 15000),
               String(body.cal_booking_url || ""),
               String(body.n8n_inbound_webhook_url || ""),
               String(body.n8n_outreach_webhook_url || ""),
@@ -1524,6 +1717,8 @@ export default {
               String(body.ai_model_name || "gemini-2.5-flash"),
               String(body.email_webhook_url || ""),
               String(body.slack_telegram_webhook_url || ""),
+              String(body.google_places_api_key || ""),
+              String(body.serper_api_key || ""),
               nowIstIso()
             )
             .run();
