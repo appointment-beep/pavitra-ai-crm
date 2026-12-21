@@ -29,13 +29,17 @@ function buildLeadScriptsLocal(l) {
   const docRaw = String(l?.contact_person || "").trim().replace(/^dr\.?\s*/i, "");
   const doc = docRaw ? `Dr. ${docRaw}` : "Dr. [Doctor Name]";
   const area = String(l?.city || "").trim() || "[Area]";
-  const delay = String(l?.test_delay_label || "").trim() || "[X hours later / next morning]";
+  const delay = String(l?.test_delay_label || "").trim() || "next morning";
   return {
-    mysteryTestMsg: "Hi, do you offer single-sitting RCT and dental implants? Looking for an evening appointment slot this week.",
-    scriptA: l?.icebreaker_whatsapp || `Hi ${doc} / ${clinic} team — this is Dhanvant. Quick heads-up: I sent a test patient enquiry on your WhatsApp around [3:00 PM / 8:30 PM] asking about an evening RCT slot, and the reply came ${delay}. Totally normal when staff is busy chairside—but high-ticket implant/RCT leads usually move to the next clinic on Google Maps within 15 minutes.\n\nWith the new Oct 2026 NDC rules tightening discount ads and before/after reels, fast replies + past-patient recalls are now the safest way to fill chairs. I recorded a 60-second demo using ${clinic}'s name showing how enquiries get captured in English/Hinglish in seconds—without replacing Practo or your current system.\n\nOkay if I send the short video here?`,
-    scriptB: `Hi [Name / ma'am], Dhanvant here—I work with dental clinics in ${area} on reducing repeated WhatsApp enquiries while you're assisting Doctor chairside. Quick question, not a long pitch: when patients message after 8 PM or while you're inside with a patient, how do you usually catch up on those messages—next morning? [Listen & write down her exact frustration]\n\nGot it—that's exactly what we automate so messages get logged cleanly and pause the second you step in. When is the best 2-minute window to speak with ${doc}, around lunch (1:30–2:30 PM) or right before evening OPD (4:15–4:45 PM)?`,
-    scriptC: `Hi ${doc}, Dhanvant here—I have just 30 seconds. I'm helping specialty clinics keep implant and RCT chairs full by capturing after-hours WhatsApp leads in under a minute and automatically following up on pending quotes and 6-month recalls—without changing your current software. Yesterday your WhatsApp took ${delay} to reply to a test slot enquiry. Worth a quick 15-minute screen-share this week so I can show you how it works live?`,
-    scriptD: `Hi, I'm Dhanvant—I live nearby in ${area}. I noticed ${doc}'s clinic (${clinic}) has strong reviews on Google. I build simple WhatsApp follow-up and patient-recall systems for dental clinics so reception doesn't lose evening enquiries. Is the doctor free for 2 minutes, or could I leave this 1-page summary and follow up on WhatsApp?`,
+    mysteryTestMsg: "Hi, do you offer single-sitting RCT & implants? Looking for an evening slot this week.",
+    scriptA: l?.icebreaker_whatsapp || `Hi ${doc} / ${clinic} team, Dhanvant here.\n\nSent a quick test RCT enquiry on your WhatsApp and the reply came ${delay} — high-ticket implant/RCT leads usually book another clinic in 15 mins.\n\nWith Oct 2026 NDC rules restricting discount/smile ads, instant WhatsApp replies + 6-month recalls are now the safest way to fill chairs (Practo stays untouched).\n\nRecorded a 60-sec demo with ${clinic}'s name. Can I share it here?`,
+    scriptB: `Hi Ma'am, Dhanvant here — I help clinics in ${area} handle after-hours WhatsApp enquiries so you aren't overloaded chairside.\n\nQuick question: when patients message after 8 PM, do you reply the next morning?\n[Note her exact pain point]\n\nOur system replies in 10 sec & pauses the second you step in. Best 2-min slot for ${doc} — 1:30 PM lunch or 4:15 PM pre-OPD?`,
+    scriptC: `Hi ${doc}, Dhanvant here — just 30 sec.\n\nYour WhatsApp took ${delay} to reply to a test RCT slot enquiry. I help 2–5 chair clinics capture evening leads in <15 sec & auto-recall 6-month patients without touching Practo.\n\nOpen to a 15-min live screen-share this week?`,
+    scriptD: `Hi, I'm Dhanvant from nearby. Saw ${doc}'s reviews for ${clinic}. I build instant WhatsApp reply & recall systems for dental clinics so evening leads aren't lost. Free for 2 mins, or can I leave this 1-page summary?`,
+    day3: `Hi ${doc}, quick follow-up in case this slipped between patients.\n\nWant me to drop the 60-sec demo clip built for ${clinic}?`,
+    day5: `Quick ROI thought, ${doc}:\n\n~1,500 past patients x 3% automated 6-month recall = 45 returning visits (zero ad spend, 100% NDC safe).\n\nWorth a 15-min live walkthrough this week?`,
+    day7: `Hi ${doc} / team — checking in once more. Does Thu/Sat at 1:45 PM or 4:30 PM work for a quick 15-min live demo?`,
+    day14: `Hi ${doc}, won't keep pinging — timing may not be right.\n\nWhenever you want instant after-hours WhatsApp replies or past-patient recalls, just reply 'DEMO'. Wishing ${clinic} a great week!`,
   };
 }
 
@@ -454,7 +458,7 @@ function mysteryBadgeHtml(tier, delayLabel) {
   if (tier === "TIER_1_HOT") return `<span class="inline-flex rounded-full bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 text-[10px] font-extrabold text-rose-200">🔥 Tier 1 Hot</span><div class="mt-1 text-[11px] text-rose-200/85">${esc(delayLabel || "2+ hrs / No reply")}</div>`;
   if (tier === "TIER_2_WARM") return `<span class="inline-flex rounded-full bg-amber-400/15 border border-amber-300/35 px-2 py-0.5 text-[10px] font-extrabold text-amber-200">⚡ Tier 2 Warm</span><div class="mt-1 text-[11px] text-amber-100/80">${esc(delayLabel || "15m–2h")}</div>`;
   if (tier === "TIER_3_LOW") return `<span class="inline-flex rounded-full bg-[#a7f3d0]/15 border border-[#a7f3d0]/35 px-2 py-0.5 text-[10px] font-extrabold text-[#a7f3d0]">🟢 Tier 3 Low</span><div class="mt-1 text-[11px] text-[#a7f3d0]/80">${esc(delayLabel || "<15m (Pitch Recalls)")}</div>`;
-  return `<span class="inline-flex rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-purple-200/80">🔬 Pending Test</span><div class="mt-1 text-[10px] text-purple-200/55">Run 3 PM / 8:30 PM WA</div>`;
+  return `<span class="inline-flex rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-purple-200/80">⏳ Not Checked Yet</span><div class="mt-1 text-[10px] text-purple-200/55">Send test msg at 3 PM / 8:30 PM</div>`;
 }
 
 function renderCrmView() {
@@ -501,11 +505,11 @@ function renderCrmView() {
             ${phones.secondary.length ? `<span class="rounded-full bg-[#c4b5fd]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#c4b5fd]">+${phones.secondary.length}</span>` : ""}
           </div>
           ${secHtml}
-          <div class="mt-1 text-[11px] text-purple-200/70">${esc(l.city || "India")} • ${esc(l.source || "Google Maps")}${l.review_count ? ` • ⭐ ${l.google_rating || "4.5"} (${l.review_count})` : ""}</div>
+          <div class="mt-1 text-[11px] text-purple-200/70">${l.email ? `<span class="text-[#a7f3d0]">📧 ${esc(l.email)}</span> • ` : ""}${esc(l.city || "India")} • ${esc(l.source || "Google Maps")}${l.review_count ? ` • ⭐ ${l.google_rating || "4.5"} (${l.review_count})` : ""}</div>
         </td>
         <td class="px-4 py-3 text-xs">
           ${mysteryBadgeHtml(l.mystery_tier || "UNSET", l.test_delay_label)}
-          <button onclick="openMysteryShopModal('${l.lead_id}')" class="mt-1.5 block text-[10px] font-bold text-[#bae6fd] hover:underline">🔬 Log / Edit Delay</button>
+          <button onclick="openMysteryShopModal('${l.lead_id}')" class="mt-1.5 block text-[10px] font-bold text-[#bae6fd] hover:underline">⏱️ Enter Reply Time</button>
         </td>
         <td class="px-4 py-3 text-xs">
           <select onchange="updateLeadStage('${l.lead_id}', this.value)" class="rounded-xl border border-[#c4b5fd]/40 bg-[#120307] px-2.5 py-1 text-[11px] font-bold text-[#c4b5fd]">
@@ -516,9 +520,9 @@ function renderCrmView() {
         </td>
         <td class="px-4 py-3">
           <div class="flex flex-wrap gap-1.5">
-            <button onclick="openMysteryShopModal('${l.lead_id}')" class="rounded-lg border border-[#bae6fd]/40 bg-[#bae6fd]/10 px-2 py-1 text-[11px] font-bold text-[#bae6fd]">🔬 Test</button>
+            <button onclick="openMysteryShopModal('${l.lead_id}')" title="Step 1: Send fake patient WA test & log reply delay" class="rounded-lg border border-[#bae6fd]/40 bg-[#bae6fd]/10 px-2 py-1 text-[11px] font-bold text-[#bae6fd]">🧪 Test Msg</button>
             <button onclick="startCallFlow('${l.lead_id}')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 text-[11px] font-extrabold text-[#160409] hover:opacity-90">📞 Call</button>
-            <a href="https://wa.me/${esc(primaryWa)}?text=${encodeURIComponent(buildLeadScriptsLocal(l).scriptA)}" target="_blank" class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-200">💬 Script A</a>
+            <a href="https://wa.me/${esc(primaryWa)}?text=${encodeURIComponent(buildLeadScriptsLocal(l).scriptA)}" target="_blank" title="Step 2: Send personalized WhatsApp opener" class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-200">💬 WA Pitch</a>
             <button onclick="openProposalBuilder('${l.lead_id}')" class="rounded-lg bg-[#c4b5fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">📄 Pilot</button>
             ${l.status === "CLOSED_WON" ? `<button onclick="onboardLead('${l.lead_id}')" class="rounded-lg bg-[#bae6fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">Onboard</button>` : ""}
             <button onclick="deleteLeadWithConfirm('${l.lead_id}', '${esc(l.name).replace(/'/g, "\\'")}')" title="Delete Lead" class="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">🗑️</button>
@@ -996,127 +1000,170 @@ async function deleteLeadWithConfirm(leadId, name) {
   loadOverview();
 }
 
-function downloadProposalPdf(p) {
+async function downloadProposalPdf(p) {
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
   const items = typeof p.line_items_json === "string" ? JSON.parse(p.line_items_json) : (p.line_items_json || []);
   const delivs = typeof p.deliverables_json === "string" ? JSON.parse(p.deliverables_json || "[]") : (p.deliverables_json || []);
+  const roadmap = typeof p.roadmap_json === "string" ? JSON.parse(p.roadmap_json || "[]") : (p.roadmap_json || [
+    { phase: "Day 1–2", title: "Assets & Architecture", detail: "Gather FAQ sheet, WA Business API number, Calendar access & patient CSV." },
+    { phase: "Day 3–7", title: "Build + 5-Test Handover", detail: "Verify clean booking, Hinglish triage, pain alert, waitlist & manual pause." },
+    { phase: "Week 1+", title: "Recall Campaign & Digest", detail: "Launch 150–200 recall batch + Sunday 8 PM WhatsApp KPI summary." },
+  ]);
 
-  // Header Banner
-  doc.setFillColor(34, 8, 17);
-  doc.rect(0, 0, 210, 36, "F");
+  if (typeof window.html2canvas === "function") {
+    showToast("Generating CRM-styled Executive PDF...");
+    const host = document.createElement("div");
+    host.style.cssText = [
+      "position:fixed",
+      "left:-9999px",
+      "top:0",
+      "width:820px",
+      "padding:36px",
+      "background-color:#18040a",
+      "background-image:radial-gradient(circle at 12% 10%, rgba(196,181,253,0.20), transparent 42%), radial-gradient(circle at 88% 85%, rgba(186,230,253,0.16), transparent 44%), linear-gradient(155deg,#18040a 0%,#2b0814 55%,#130308 100%)",
+      "color:#f8fafc",
+      "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
+      "box-sizing:border-box",
+    ].join(";");
+
+    const rowsHtml = items.map((it) => `
+      <tr style="border-bottom:1px solid rgba(196,181,253,0.14);">
+        <td style="padding:11px 10px 11px 0;">
+          <div style="font-weight:700;color:#ffffff;font-size:13px;">${esc(it.title)}</div>
+          <div style="font-size:11px;color:rgba(233,213,255,0.72);margin-top:2px;">${esc(it.description || "")}</div>
+        </td>
+        <td style="padding:11px 8px;text-align:center;color:#bae6fd;font-weight:700;font-size:12px;">${esc(it.qty || 1)}</td>
+        <td style="padding:11px 8px;text-align:right;color:#e9d5ff;font-size:12px;">${inr(it.unit_price_inr)}</td>
+        <td style="padding:11px 0 11px 8px;text-align:right;color:#a7f3d0;font-weight:800;font-size:13px;">${inr((it.qty || 1) * (it.unit_price_inr || 0))}</td>
+      </tr>`).join("");
+
+    host.innerHTML = `
+      <div style="border:1px solid rgba(196,181,253,0.25);background:linear-gradient(135deg,rgba(54,12,26,0.86),rgba(24,5,11,0.92));border-radius:24px;padding:30px;box-shadow:0 24px 60px rgba(0,0,0,0.5);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1px solid rgba(196,181,253,0.18);padding-bottom:20px;">
+          <div>
+            <div style="display:inline-block;border:1px solid rgba(167,243,208,0.38);background:rgba(167,243,208,0.12);color:#a7f3d0;border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;">PavitraAI • Executive AI Proposal &amp; Quotation</div>
+            <h1 style="margin:12px 0 4px 0;font-size:24px;font-weight:900;color:#ffffff;line-height:1.2;">${esc(p.title || "AI Automation Proposal — " + p.business_name)}</h1>
+            <div style="font-size:13px;color:rgba(233,213,255,0.82);">Prepared for <strong style="color:#ffffff;">${esc(p.business_name)}</strong> (${esc(p.contact_person || "Owner")}) • ${esc(p.city || "India")}${p.phone ? " • " + esc(p.phone) : ""}</div>
+          </div>
+          <div style="text-align:right;font-size:11.5px;color:#bae6fd;line-height:1.65;flex-shrink:0;">
+            <div>Ref: <strong style="color:#ffffff;font-family:monospace;">${esc(p.proposal_id)}</strong></div>
+            <div>Timeline: <strong style="color:#a7f3d0;">${esc(p.timeline || "72 Hours Go-Live")}</strong></div>
+            <div>Valid Until: <strong style="color:#ffffff;">${esc(p.valid_until || "")}</strong></div>
+          </div>
+        </div>
+
+        ${(p.problem_statement || p.expected_roi) ? `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px;">
+          <div style="border-radius:16px;border:1px solid rgba(253,164,175,0.28);background:rgba(0,0,0,0.28);padding:14px;">
+            <div style="font-size:10px;font-weight:800;letter-spacing:0.08em;color:#fda4af;text-transform:uppercase;">Current Bottleneck</div>
+            <div style="margin-top:6px;font-size:12px;line-height:1.5;color:#e2e8f0;">${esc(p.problem_statement || "")}</div>
+          </div>
+          <div style="border-radius:16px;border:1px solid rgba(167,243,208,0.28);background:rgba(6,78,59,0.25);padding:14px;">
+            <div style="font-size:10px;font-weight:800;letter-spacing:0.08em;color:#a7f3d0;text-transform:uppercase;">Projected 30–90 Day ROI</div>
+            <div style="margin-top:6px;font-size:12px;line-height:1.5;color:#ecfdf5;">${esc(p.expected_roi || "")}</div>
+          </div>
+        </div>` : ""}
+
+        <div style="margin-top:18px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.08em;color:#c4b5fd;text-transform:uppercase;">Executive Solution Scope</div>
+          <div style="margin-top:5px;font-size:12.5px;line-height:1.55;color:#f1f5f9;">${esc(p.scope_summary || "")}</div>
+        </div>
+
+        ${delivs.length ? `
+        <div style="margin-top:18px;border-radius:16px;border:1px solid rgba(167,243,208,0.24);background:rgba(0,0,0,0.28);padding:16px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.08em;color:#a7f3d0;text-transform:uppercase;">Included Deliverables &amp; Technical Stack</div>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#e2e8f0;">
+            ${delivs.map((d) => `<div><span style="color:#a7f3d0;font-weight:800;margin-right:6px;">✓</span>${esc(d)}</div>`).join("")}
+          </div>
+        </div>` : ""}
+
+        <div style="margin-top:18px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.08em;color:#bae6fd;text-transform:uppercase;">Implementation Roadmap</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px;">
+            ${roadmap.slice(0, 3).map((r) => `
+              <div style="border-radius:14px;border:1px solid rgba(196,181,253,0.2);background:rgba(0,0,0,0.32);padding:12px;">
+                <div style="font-size:10px;font-weight:900;color:#c4b5fd;text-transform:uppercase;">${esc(r.phase)}</div>
+                <div style="margin-top:4px;font-size:12px;font-weight:800;color:#ffffff;">${esc(r.title)}</div>
+                <div style="margin-top:4px;font-size:11px;line-height:1.4;color:rgba(233,213,255,0.75);">${esc(r.detail)}</div>
+              </div>`).join("")}
+          </div>
+        </div>
+
+        <div style="margin-top:20px;border-radius:16px;border:1px solid rgba(196,181,253,0.22);background:rgba(0,0,0,0.34);padding:16px;">
+          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.08em;color:#c4b5fd;text-transform:uppercase;margin-bottom:8px;">Commercial Quotation (INR)</div>
+          <table style="width:100%;border-collapse:collapse;">
+            <thead>
+              <tr style="border-bottom:1px solid rgba(196,181,253,0.25);font-size:11px;color:#bae6fd;text-transform:uppercase;">
+                <th style="text-align:left;padding:6px 0;">Deliverable</th>
+                <th style="text-align:center;padding:6px 8px;">Qty</th>
+                <th style="text-align:right;padding:6px 8px;">Rate</th>
+                <th style="text-align:right;padding:6px 0;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid rgba(196,181,253,0.2);padding-top:10px;">
+            <div style="font-size:11px;color:rgba(233,213,255,0.7);max-width:60%;line-height:1.45;">
+              ${esc(p.terms_text || "50/50 Low-Risk Pilot • 100% Data Ownership • NDC Oct 2026 & DPDP Safe.")}
+            </div>
+            <div style="text-align:right;">
+              ${Number(p.discount_inr) > 0 ? `<div style="font-size:11.5px;color:#fda4af;">Discount: -${inr(p.discount_inr)}</div>` : ""}
+              ${Number(p.gst_inr) > 0 ? `<div style="font-size:11.5px;color:#bae6fd;">GST (${p.gst_percent}%): ${inr(p.gst_inr)}</div>` : ""}
+              <div style="font-size:11px;color:rgba(233,213,255,0.7);text-transform:uppercase;">Total Investment</div>
+              <div style="font-size:22px;font-weight:900;color:#a7f3d0;">${inr(p.total_inr)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;display:flex;justify-content:space-between;font-size:11px;color:rgba(233,213,255,0.65);">
+          <span>Prepared by Dhanvant Kumar • PavitraAI</span>
+          <span>Zero Payment Links in Quote • Approve Online or Reply on WhatsApp</span>
+        </div>
+      </div>`;
+
+    document.body.appendChild(host);
+    try {
+      const canvas = await window.html2canvas(host, { scale: 2, backgroundColor: "#18040a", useCORS: true });
+      const imgData = canvas.toDataURL("image/png");
+      const doc = new jsPDF({ unit: "mm", format: "a4" });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const imgH = (canvas.height * pageW) / canvas.width;
+
+      let heightLeft = imgH;
+      let yOffset = 0;
+      doc.setFillColor(24, 4, 10);
+      doc.rect(0, 0, pageW, pageH, "F");
+      doc.addImage(imgData, "PNG", 0, yOffset, pageW, imgH);
+      heightLeft -= pageH;
+
+      while (heightLeft > 4) {
+        yOffset -= pageH;
+        doc.addPage();
+        doc.setFillColor(24, 4, 10);
+        doc.rect(0, 0, pageW, pageH, "F");
+        doc.addImage(imgData, "PNG", 0, yOffset, pageW, imgH);
+        heightLeft -= pageH;
+      }
+      doc.save(`${p.proposal_id}.pdf`);
+      showToast(`Executive Proposal PDF (${p.proposal_id}.pdf) downloaded!`);
+      return;
+    } finally {
+      host.remove();
+    }
+  }
+
+  // Fallback styled dark jsPDF if html2canvas fails
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  doc.setFillColor(24, 4, 10);
+  doc.rect(0, 0, 210, 297, "F");
   doc.setTextColor(196, 181, 253);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
-  doc.text("PavitraAI", 14, 15);
-  doc.setTextColor(167, 243, 208);
-  doc.setFontSize(10);
-  doc.text("Executive AI Automation Proposal & Commercial Quotation", 14, 23);
-  doc.setTextColor(186, 230, 253);
-  doc.text(`Ref: ${p.proposal_id} | Go-Live: ${p.timeline} | Valid Until: ${p.valid_until}`, 14, 30);
-
-  // Client Block
-  doc.setTextColor(30, 41, 59);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.text(`Prepared For: ${p.business_name}`, 14, 46);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  doc.text(`Attention: ${p.contact_person || "Owner"} | Category: ${String(p.category).toUpperCase()} | City: ${p.city} | Phone: ${p.phone || "-"}`, 14, 53);
-
-  let y = 61;
-  if (p.problem_statement || p.expected_roi) {
-    doc.setFillColor(250, 245, 255);
-    doc.rect(14, y, 182, 22, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.setTextColor(127, 29, 29);
-    doc.text("Problem & Impact:", 17, y + 6);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(30, 41, 59);
-    const pLines = doc.splitTextToSize(`${p.problem_statement || ""} | Target ROI: ${p.expected_roi || ""}`, 176);
-    doc.text(pLines.slice(0, 3), 17, y + 11.5);
-    y += 27;
-  }
-
-  // Scope
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
-  doc.setTextColor(88, 28, 135);
-  doc.text("Solution Scope & Architecture", 14, y);
-  y += 5;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  doc.setTextColor(30, 41, 59);
-  const scopeLines = doc.splitTextToSize(p.scope_summary || "", 182);
-  doc.text(scopeLines, 14, y);
-  y += scopeLines.length * 4.8 + 5;
-
-  // Deliverables
-  if (delivs.length) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10.5);
-    doc.setTextColor(6, 95, 70);
-    doc.text("Included Deliverables", 14, y);
-    y += 5;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.setTextColor(30, 41, 59);
-    delivs.slice(0, 5).forEach((d) => {
-      const dLines = doc.splitTextToSize(`- ${d}`, 180);
-      doc.text(dLines, 16, y);
-      y += dLines.length * 4.5 + 1;
-    });
-    y += 4;
-  }
-
-  // Quotation Table
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
-  doc.setTextColor(34, 8, 17);
-  doc.text("Commercial Quotation (INR)", 14, y);
-  y += 3;
-  doc.setFillColor(243, 232, 255);
-  doc.rect(14, y, 182, 7.5, "F");
-  doc.setFontSize(9);
-  doc.text("Deliverable", 16, y + 5);
-  doc.text("Qty", 132, y + 5);
-  doc.text("Unit Rate", 148, y + 5);
-  doc.text("Total", 174, y + 5);
-  y += 11;
-
-  doc.setFont("helvetica", "normal");
-  items.forEach((it) => {
-    doc.text(String(it.title || "").slice(0, 54), 16, y);
-    doc.text(String(it.qty || 1), 134, y);
-    doc.text(`Rs. ${Math.round(it.unit_price_inr || 0)}`, 148, y);
-    doc.text(`Rs. ${Math.round((it.qty || 1) * (it.unit_price_inr || 0))}`, 174, y);
-    y += 6.5;
-  });
-
-  doc.line(14, y, 196, y);
-  y += 6;
-  if (Number(p.discount_inr) > 0) {
-    doc.text(`Discount: -Rs. ${p.discount_inr}`, 148, y);
-    y += 5.5;
-  }
-  if (Number(p.gst_inr) > 0) {
-    doc.text(`GST (${p.gst_percent}%): Rs. ${p.gst_inr}`, 148, y);
-    y += 5.5;
-  }
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11.5);
-  doc.setTextColor(6, 95, 70);
-  doc.text(`Total Quoted: Rs. ${p.total_inr}`, 142, y);
-
-  // Terms Footer
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  const termsLines = doc.splitTextToSize(`Terms & SLA: ${p.terms_text || "72-Hour Remote Go-Live SLA • 14 Days Post-Launch Support Included."}`, 182);
-  doc.text(termsLines, 14, 266);
-  doc.setFont("helvetica", "italic");
-  doc.text("Prepared by PavitraAI • Approve online or reply on WhatsApp to initiate 72-hour setup.", 14, 282);
+  doc.text("PavitraAI Executive Proposal", 14, 20);
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(12);
+  doc.text(`${p.business_name} (${p.proposal_id}) — Total: Rs. ${p.total_inr}`, 14, 32);
   doc.save(`${p.proposal_id}.pdf`);
 }
 
@@ -1501,17 +1548,18 @@ async function runLeadScraper(e) {
   const loc = document.getElementById("scLocation").value.trim();
   const kw = document.getElementById("scKeyword").value.trim() || "dental";
   const radius = Number(document.getElementById("scRadius").value || 8);
+  const verifiedOnly = document.getElementById("scVerifiedOnly")?.checked !== false;
 
   const link = document.getElementById("scOpenMapsLink");
   if (link) link.href = `https://www.google.com/maps/search/${encodeURIComponent(`${kw} ${loc}`)}`;
 
   btn.disabled = true;
-  btn.textContent = "Scraping...";
+  btn.textContent = "Verifying...";
   try {
     const res = await fetch("/api/crm/scraper/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ location: loc, keyword: kw, radius_km: radius, clear_previous: true }),
+      body: JSON.stringify({ location: loc, keyword: kw, radius_km: radius, verified_only: verifiedOnly, clear_previous: true }),
     });
     const data = await res.json();
     if (!res.ok) return showToast(data.detail || "Scrape failed.", true);
@@ -1519,10 +1567,16 @@ async function runLeadScraper(e) {
     const banner = document.getElementById("scStatusBanner");
     if (banner) {
       banner.classList.remove("hidden");
-      banner.innerHTML = `<strong>Engine:</strong> ${esc(data.engine_used)} &bull; <strong>Resolved:</strong> ${esc(data.resolved_location)}${data.resolved_pincode ? ` (${esc(data.resolved_pincode)})` : ""} &bull; <strong>Found:</strong> ${data.found} prospects ready for review below. (Tip: Add a free Serper.dev or Google Places API key in Integrations to auto-fill ratings &amp; phones.)`;
+      const filteredNote = data.unverified_mapped
+        ? ` • Filtered out <strong>${data.unverified_mapped}</strong> unverified entries without phone numbers.`
+        : "";
+      const tipNote = data.found === 0 && verifiedOnly
+        ? ` <strong>0 clinics in free OpenStreetMap data had verified phone numbers here.</strong> Add a free <strong>Serper.dev</strong> or <strong>Google Places Key</strong> in Integrations to pull 100% verified Google Maps phone numbers, ratings &amp; clinic websites!`
+        : "";
+      banner.innerHTML = `<strong>Engine:</strong> ${esc(data.engine_used)} &bull; <strong>Resolved:</strong> ${esc(data.resolved_location)}${data.resolved_pincode ? ` (${esc(data.resolved_pincode)})` : ""} &bull; <strong>Verified Found:</strong> ${data.found}.${filteredNote}${tipNote}`;
     }
     renderScraperCandidates();
-    showToast(`Scraped ${data.found} leads in ${data.resolved_location}. Review & click Approve to add to CRM!`);
+    showToast(data.found ? `Found ${data.found} verified leads in ${data.resolved_location}. Review & Approve!` : `0 verified phone leads found in free OSM here — see banner tip!`);
   } finally {
     btn.disabled = false;
     btn.textContent = "🔍 Scrape Leads";
@@ -1535,7 +1589,7 @@ function renderScraperCandidates() {
   if (cnt) cnt.textContent = String(scrapedCandidates.length);
   if (!body) return;
   if (!scrapedCandidates.length) {
-    body.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-purple-200/60">No pending scraped leads. Enter a city or pincode above and click <strong>🔍 Scrape Leads</strong>.</td></tr>';
+    body.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-purple-200/60">No pending verified leads. Enter a city or pincode above and click <strong>🔍 Scrape Leads</strong>.</td></tr>';
     return;
   }
 
@@ -1553,6 +1607,7 @@ function renderScraperCandidates() {
           <input id="candName-${cid}" value="${esc(c.name)}" class="w-full rounded-lg border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1 font-bold text-white" />
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${isSkip ? "bg-rose-500/20 text-rose-200" : "bg-[#a7f3d0]/15 text-[#a7f3d0]"}">${esc(c.icp_reason || (isSkip ? "SKIP ICP" : "Target ICP"))}</span>
+            ${c.phone ? `<span class="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">✓ Verified Phone</span>` : ""}
             <select id="candType-${cid}" class="rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-0.5 text-[10px] text-purple-100">
               <option value="growth_specialty" ${c.clinic_type === "growth_specialty" ? "selected" : ""}>Growth / Specialty</option>
               <option value="multi_branch" ${c.clinic_type === "multi_branch" ? "selected" : ""}>Multi-Branch</option>
@@ -1562,13 +1617,15 @@ function renderScraperCandidates() {
             </select>
           </div>
           ${c.address ? `<div class="text-[10px] text-purple-200/60 line-clamp-2">${esc(c.address)}</div>` : ""}
+          ${c.website ? `<a href="${esc(c.website)}" target="_blank" class="inline-block text-[10px] text-[#bae6fd] underline">${esc(c.website)}</a>` : ""}
         </td>
         <td class="px-3 py-3 space-y-1.5 align-top">
           <div class="flex items-center gap-1.5">
-            <input id="candPhone-${cid}" value="${esc(c.phone || "")}" placeholder="Enter WhatsApp / Phone *" class="w-full rounded-lg border ${c.phone ? "border-[#a7f3d0]/40" : "border-amber-300/45"} bg-[#120307]/80 px-2.5 py-1 text-white" />
-            <a href="${mapsFindUrl}" target="_blank" title="Find phone & reviews on Google Maps" class="shrink-0 rounded-lg border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-2 py-1 text-[10px] font-bold text-[#bae6fd]">Maps ↗</a>
+            <input id="candPhone-${cid}" value="${esc(c.phone || "")}" placeholder="Phone / WhatsApp *" class="w-full rounded-lg border ${c.phone ? "border-[#a7f3d0]/40" : "border-amber-300/45"} bg-[#120307]/80 px-2.5 py-1 text-white" />
+            <a href="${mapsFindUrl}" target="_blank" title="Verify on Google Maps" class="shrink-0 rounded-lg border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-2 py-1 text-[10px] font-bold text-[#bae6fd]">Maps ↗</a>
           </div>
-          <input id="candDoc-${cid}" value="${esc(c.contact_person || "")}" placeholder="Doctor Name (optional, e.g. Dr. Mehta)" class="w-full rounded-lg border border-purple-200/15 bg-[#120307]/80 px-2.5 py-1 text-[11px] text-purple-100" />
+          <input id="candEmail-${cid}" value="${esc(c.email || "")}" placeholder="Email ID (e.g. info@clinic.in)" class="w-full rounded-lg border border-purple-200/15 bg-[#120307]/80 px-2.5 py-1 text-[11px] text-[#a7f3d0]" />
+          <input id="candDoc-${cid}" value="${esc(c.contact_person || "")}" placeholder="Doctor Name (e.g. Dr. Mehta)" class="w-full rounded-lg border border-purple-200/15 bg-[#120307]/80 px-2.5 py-1 text-[11px] text-purple-100" />
         </td>
         <td class="px-3 py-3 space-y-1.5 align-top">
           <input id="candCity-${cid}" value="${esc(c.city || "")}${c.pincode ? " " + esc(c.pincode) : ""}" class="w-full rounded-lg border border-purple-200/15 bg-[#120307]/80 px-2.5 py-1 text-[11px] text-white" />
@@ -1595,6 +1652,7 @@ function collectCandidatePayload(cid) {
     name: document.getElementById(`candName-${cid}`)?.value || row.name,
     contact_person: document.getElementById(`candDoc-${cid}`)?.value || "",
     phone: document.getElementById(`candPhone-${cid}`)?.value || "",
+    email: document.getElementById(`candEmail-${cid}`)?.value || "",
     city: document.getElementById(`candCity-${cid}`)?.value || row.city || "",
     clinic_type: document.getElementById(`candType-${cid}`)?.value || row.clinic_type || "growth_specialty",
     google_rating: document.getElementById(`candRating-${cid}`)?.value || null,

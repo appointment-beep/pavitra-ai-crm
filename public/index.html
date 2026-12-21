@@ -112,39 +112,13 @@
         radial-gradient(620px circle at var(--mx, 50%) var(--my, 20%), rgba(196, 181, 253, 0.14), transparent 72%);
       transition: background 0.08s linear;
     }
-    .cursor-ring, .cursor-dot, .cursor-robot {
+    .cursor-robot {
       position: fixed;
       top: 0;
       left: 0;
       pointer-events: none;
       opacity: 0;
       will-change: transform, opacity;
-    }
-    .cursor-ring {
-      z-index: 9999;
-      width: 32px;
-      height: 32px;
-      margin-left: -16px;
-      margin-top: -16px;
-      border-radius: 9999px;
-      border: 1.5px solid rgba(196, 181, 253, 0.72);
-      background: transparent;
-      box-shadow: 0 0 14px rgba(196, 181, 253, 0.22);
-      transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease, border-color 0.2s ease;
-    }
-    .cursor-ring.is-hover {
-      width: 44px;
-      height: 44px;
-      margin-left: -22px;
-      margin-top: -22px;
-      border-color: rgba(167, 243, 208, 0.92);
-      background: transparent;
-      box-shadow: 0 0 16px rgba(167, 243, 208, 0.25);
-    }
-    .cursor-ring.is-down {
-      transform: translate3d(var(--rx, -100px), var(--ry, -100px), 0) scale(0.82) !important;
-    }
-    .cursor-robot {
       z-index: 9998;
       width: 34px;
       height: 36px;
@@ -163,18 +137,8 @@
       transform-origin: 17px 4px;
       animation: botAntennaPulse 1.8s ease-in-out infinite;
     }
-    .cursor-dot {
-      z-index: 9999;
-      width: 7px;
-      height: 7px;
-      margin-left: -3.5px;
-      margin-top: -3.5px;
-      border-radius: 9999px;
-      background: linear-gradient(135deg, #a7f3d0, #bae6fd);
-      box-shadow: 0 0 10px rgba(167, 243, 208, 0.85);
-    }
     @media (hover: none), (pointer: coarse) {
-      .cursor-ring, .cursor-dot, .cursor-robot { display: none !important; }
+      .cursor-robot { display: none !important; }
     }
 
     /* Even, Harmonized Live AI Workflow Engine */
@@ -300,9 +264,6 @@
     html[data-theme="light"] .sim-tag { background: rgba(109, 40, 217, 0.1); border-color: rgba(109, 40, 217, 0.24); color: #5b21b6; }
     html[data-theme="light"] .sim-text { color: #240914; }
     html[data-theme="light"] .sim-footer { background: rgba(255, 255, 255, 0.82); border-color: rgba(136, 19, 55, 0.16); }
-    html[data-theme="light"] .cursor-ring { border-color: rgba(136, 19, 55, 0.55); background: transparent; box-shadow: 0 0 12px rgba(136, 19, 55, 0.14); }
-    html[data-theme="light"] .cursor-ring.is-hover { border-color: rgba(4, 120, 87, 0.78); background: transparent; }
-    html[data-theme="light"] .cursor-dot { background: linear-gradient(135deg, #881337, #6d28d9); }
 
     /* Smooth Playbook Photo Transition & Interactive Workflow Row */
     @keyframes playbookFadeIn {
@@ -334,28 +295,43 @@
     html[data-theme="light"] .wf-item.active { background: rgba(236, 253, 245, 0.95); border-color: rgba(4, 120, 87, 0.48); }
     html[data-theme="light"] .wa-bubble { background: rgba(236, 253, 245, 0.92); border-color: rgba(4, 120, 87, 0.28); }
 
-    /* Floating Smooth Auto-Minimizing Quick Audit Pop-Up */
+    /* Centered Smooth Auto-Minimizing Quick Audit Pop-Up */
+    .visit-popup-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 44;
+      background: rgba(12, 2, 6, 0.56);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.34s ease;
+    }
+    .visit-popup-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
     .visit-popup-card {
       position: fixed;
-      right: 1.25rem;
-      bottom: 1.25rem;
+      top: 50%;
+      left: 50%;
       z-index: 45;
-      width: min(370px, calc(100vw - 2rem));
-      border-radius: 1.35rem;
-      border: 1px solid rgba(196, 181, 253, 0.34);
-      background: linear-gradient(155deg, rgba(31, 7, 16, 0.94), rgba(53, 12, 27, 0.94));
+      width: min(410px, calc(100vw - 2rem));
+      border-radius: 1.5rem;
+      border: 1px solid rgba(196, 181, 253, 0.36);
+      background: linear-gradient(155deg, rgba(31, 7, 16, 0.96), rgba(53, 12, 27, 0.96));
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
-      box-shadow: 0 24px 55px rgba(10, 2, 6, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      box-shadow: 0 28px 70px rgba(10, 2, 6, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
       overflow: hidden;
       opacity: 0;
-      transform: translateY(24px) scale(0.96);
+      transform: translate(-50%, -44%) scale(0.95);
       pointer-events: none;
       transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .visit-popup-card.is-open {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translate(-50%, -50%) scale(1);
       pointer-events: auto;
     }
     .visit-popup-pill {
@@ -507,8 +483,6 @@
 <body class="relative min-h-screen text-slate-100 antialiased selection:bg-[#c4b5fd] selection:text-[#18040a]">
   <div class="magic-aura-orb" id="scrollAura" aria-hidden="true"></div>
   <div class="spotlight" id="spotlight"></div>
-  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
-  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
   <div class="cursor-robot" id="cursorRobot" aria-hidden="true">
     <svg viewBox="0 0 34 36" fill="none" xmlns="http://www.w3.org/2000/svg">
       <line x1="17" y1="9" x2="17" y2="5" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round"/>
@@ -1024,7 +998,8 @@
     </div>
   </div>
 
-  <!-- Floating Smooth Pop-up Form (Auto-minimizes in 4s; pauses if user hovers/types) -->
+  <!-- Centered Smooth Pop-up Form (Auto-minimizes in 4s; pauses if user hovers/types) -->
+  <div id="visitPopupBackdrop" class="visit-popup-backdrop" onclick="minimizeVisitPopup()" aria-hidden="true"></div>
   <aside id="visitPopup" class="visit-popup-card" aria-label="Quick Automation Audit Form">
     <div class="popup-progress-track">
       <div id="visitPopupTimerBar" class="popup-progress-fill"></div>

@@ -296,18 +296,18 @@ export function buildPlaybookScripts(input: {
   const docRaw = (input.contactPerson || "").trim().replace(/^dr\.?\s*/i, "");
   const doc = docRaw ? `Dr. ${docRaw}` : "Dr. [Doctor Name]";
   const area = (input.city || "").trim() || "[Area]";
-  const delay = (input.testDelayLabel || "").trim() || "[X hours later / next morning]";
+  const delay = (input.testDelayLabel || "").trim() || "next morning";
 
   return {
-    mysteryTestMsg: "Hi, do you offer single-sitting RCT and dental implants? Looking for an evening appointment slot this week.",
-    scriptA: `Hi ${doc} / ${clinic} team — this is Dhanvant. Quick heads-up: I sent a test patient enquiry on your WhatsApp around [3:00 PM / 8:30 PM] asking about an evening RCT slot, and the reply came ${delay}. Totally normal when staff is busy chairside—but high-ticket implant/RCT leads usually move to the next clinic on Google Maps within 15 minutes.\n\nWith the new Oct 2026 NDC rules tightening discount ads and before/after reels, fast replies + past-patient recalls are now the safest way to fill chairs. I recorded a 60-second demo using ${clinic}'s name showing how enquiries get captured in English/Hinglish in seconds—without replacing Practo or your current system.\n\nOkay if I send the short video here?`,
-    scriptB: `Hi [Name / ma'am], Dhanvant here—I work with dental clinics in ${area} on reducing repeated WhatsApp enquiries while you're assisting Doctor chairside. Quick question, not a long pitch: when patients message after 8 PM or while you're inside with a patient, how do you usually catch up on those messages—next morning? [Listen & note frustration]\n\nGot it—that's exactly what we automate so messages get logged cleanly and pause the second you step in. When is the best 2-minute window to speak with ${doc}, around lunch (1:30–2:30 PM) or right before evening OPD (4:15–4:45 PM)?`,
-    scriptC: `Hi ${doc}, Dhanvant here—I have just 30 seconds. I'm helping specialty clinics keep implant and RCT chairs full by capturing after-hours WhatsApp leads in under a minute and automatically following up on pending quotes and 6-month recalls—without changing your current software. Yesterday your WhatsApp took ${delay} to reply to a test slot enquiry. Worth a quick 15-minute screen-share this week so I can show you how it works live?`,
-    scriptD: `Hi, I'm Dhanvant—I live nearby in ${area}. I noticed ${doc}'s clinic (${clinic}) has strong reviews on Google. I build simple WhatsApp follow-up and patient-recall systems for dental clinics so reception doesn't lose evening enquiries. Is the doctor free for 2 minutes, or could I leave this 1-page summary and follow up on WhatsApp?`,
-    day3: `Hi ${doc}, just bubbling this up in case it got buried between patients. Want me to drop the 60-sec clip showing how past-patient recalls + instant WhatsApp replies work for ${clinic}?`,
-    day5: `Quick thought—if ${clinic} has ~1,500 past patients and automated 6-month reminders bring back just 2–3% over 90 days, that's 30–45 booked visits with zero extra ad spend (compliant with NDC Oct 2026 rules). Happy to show the exact flow in 10–15 mins if useful.`,
-    day7: `Hi ${doc} / reception team—quick friendly check-in. Open for a 15-min live WhatsApp demo on Thursday/Saturday at 1:45 PM or 4:30 PM?`,
-    day14: `Hi ${doc}, I won't keep pinging you—timing probably isn't right. Whenever you want to automate after-hours WhatsApp enquiries or reactivate your old patient list, just reply 'DEMO' and I'll send a link. Wishing you a great week ahead!`,
+    mysteryTestMsg: "Hi, do you offer single-sitting RCT & implants? Looking for an evening slot this week.",
+    scriptA: `Hi ${doc} / ${clinic} team, Dhanvant here.\n\nSent a quick test RCT enquiry on your WhatsApp and the reply came ${delay} — high-ticket implant/RCT leads usually book another clinic in 15 mins.\n\nWith Oct 2026 NDC rules restricting discount/smile ads, instant WhatsApp replies + 6-month recalls are now the safest way to fill chairs (Practo stays untouched).\n\nRecorded a 60-sec demo with ${clinic}'s name. Can I share it here?`,
+    scriptB: `Hi Ma'am, Dhanvant here — I help clinics in ${area} handle after-hours WhatsApp enquiries so you aren't overloaded chairside.\n\nQuick question: when patients message after 8 PM, do you reply the next morning?\n[Note her exact pain point]\n\nOur system replies in 10 sec & pauses the second you step in. Best 2-min slot for ${doc} — 1:30 PM lunch or 4:15 PM pre-OPD?`,
+    scriptC: `Hi ${doc}, Dhanvant here — just 30 sec.\n\nYour WhatsApp took ${delay} to reply to a test RCT slot enquiry. I help 2–5 chair clinics capture evening leads in <15 sec & auto-recall 6-month patients without touching Practo.\n\nOpen to a 15-min live screen-share this week?`,
+    scriptD: `Hi, I'm Dhanvant from nearby. Saw ${doc}'s reviews for ${clinic}. I build instant WhatsApp reply & recall systems for dental clinics so evening leads aren't lost. Free for 2 mins, or can I leave this 1-page summary?`,
+    day3: `Hi ${doc}, quick follow-up in case this slipped between patients.\n\nWant me to drop the 60-sec demo clip built for ${clinic}?`,
+    day5: `Quick ROI thought, ${doc}:\n\n~1,500 past patients x 3% automated 6-month recall = 45 returning visits (zero ad spend, 100% NDC safe).\n\nWorth a 15-min live walkthrough this week?`,
+    day7: `Hi ${doc} / team — checking in once more. Does Thu/Sat at 1:45 PM or 4:30 PM work for a quick 15-min live demo?`,
+    day14: `Hi ${doc}, won't keep pinging — timing may not be right.\n\nWhenever you want instant after-hours WhatsApp replies or past-patient recalls, just reply 'DEMO'. Wishing ${clinic} a great week!`,
   };
 }
 

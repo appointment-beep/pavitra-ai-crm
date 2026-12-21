@@ -1,14 +1,15 @@
-/** Multi-source local business & dental clinic scraper for PavitraAI CRM (India). */
+/** Verified Multi-Source Local Business & Dental Clinic Scraper for PavitraAI CRM (India). */
 
 import { normalizeIndianPhone, normalizeIndustry } from "./helpers";
 
 export interface ScrapedCandidateInput {
   name: string;
-  contact_person?: string;
+  contact_person: string;
   category: string;
   clinic_type: string;
   chairs_count: number;
   phone: string;
+  email: string;
   city: string;
   pincode: string;
   address: string;
@@ -23,7 +24,7 @@ export interface ScrapedCandidateInput {
 
 const CORPORATE_CHAIN_RE = /\b(clove dental|apollo dental|sabka dentist|partha dental|dentzz|my dental plan|32 smiles)\b/i;
 const TOURISM_CITY_RE = /\b(goa|panjim|panaji|calangute|margao|kerala|kochi|ernakulam|trivandrum|kovalam|udaipur|dental tourism)\b/i;
-const MULTI_BRANCH_RE = /\b(multi[\s-]?branch|implant centre|orthodontic centre|super speciality|multispeciality|chains|branch)\b/i;
+const MULTI_BRANCH_RE = /\b(multi[\s-]?branch|implant centre|orthodontic centre|super speciality|multispeciality|chains)\b/i;
 
 export function detectIcpClinicType(
   name: string,
@@ -62,12 +63,158 @@ export function detectIcpClinicType(
   };
 }
 
-function buildQueryKeyword(keyword: string): { osmTerm: string; category: string } {
+export function isValidRealIndianPhone(raw: string): string {
+  const norm = normalizeIndianPhone(raw);
+  if (!norm) return "";
+  const digits = norm.replace(/\D/g, "");
+  const ten = digits.startsWith("91") && digits.length === 12 ? digits.slice(2) : digits;
+  // Reject obvious dummy/placeholder phone numbers
+  if (!ten || ten.length < 8 || ten.length > 12) return "";
+  if (/^(\d)\1{6,}$/.test(ten)) return "";
+  if (["1234567890", "0987654321", "9876543210", "0123456789"].includes(ten)) return "";
+  if (digits.length === 12 && digits.startsWith("91") && !/^[6-9]\d{9}$/.test(ten) && !/^[1-8]\d{7,9}$/.test(ten)) {
+    return "";
+  }
+  return norm;
+}
+
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function cleanEmail(raw: string): string {
+  const e = raw.trim().toLowerCase().replace(/^mailto:/, "").split("?")[0];
+  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,10}$/.test(e)) return "";
+  const bad = ["example.com", "wixpress.com", "sentry.io", "domain.com", "email.com", "wordpress.com", "godaddy.com", "png", "jpg", "webp", "svg"];
+  if (bad.some((b) => e.includes(b) || e.endsWith(`.${b}`))) return "";
+  if (e.startsWith("noreply@") || e.startsWith("no-reply@")) return "";
+  return e;
+}
+
+function cleanDoctorMatch(raw: string): string {
+  const s = raw.replace(/\s+/g, " ").trim();
+  if (/appointment|clinic|dental|care|book|schedule|today|specialist|center|centre|hospital/i.test(s)) return "";
+  const words = s.split(" ");
+  if (words.length < 2 || words.length > 4) return "";
+  return s;
+}
+
+async function fetchHtmlTimeout(url: string, timeoutMs = 3500): Promise<string> {
+  if (!/^https?:\/\//i.test(url)) return "";
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, {
+      signal: ctrl.signal,
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      },
+    });
+    if (!resp.ok) return "";
+    const text = await resp.text();
+    return text.slice(0, 180000);
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function enrichFromClinicWebsite(websiteUrl: string): Promise<{ phone: string; email: string; doctorName: string }> {
+  if (!websiteUrl) return { phone: "", email: "", doctorName: "" };
+  const normalizedUrl = /^https?:\/\//i.test(websiteUrl) ? websiteUrl : `https://${websiteUrl}`;
+  const html = await fetchHtmlTimeout(normalizedUrl, 3600);
+  if (!html) return { phone: "", email: "", doctorName: "" };
+
+  const extractFromHtml = (doc: string) => {
+    let phone = "";
+    const telMatches = doc.match(/href=["']tel:([^"']+)["']/gi) || [];
+    for (const tm of telMatches) {
+      const candidate = isValidRealIndianPhone(tm.replace(/href=["']tel:/i, "").replace(/["']$/, ""));
+      if (candidate) {
+        phone = candidate;
+        break;
+      }
+    }
+    if (!phone) {
+      const textPhones = doc.match(/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/g) || [];
+      for (const tp of textPhones) {
+        const candidate = isValidRealIndianPhone(tp);
+        if (candidate) {
+          phone = candidate;
+          break;
+        }
+      }
+    }
+
+    let email = "";
+    const mailMatches = doc.match(/href=["']mailto:([^"']+)["']/gi) || [];
+    for (const mm of mailMatches) {
+      const c = cleanEmail(mm.replace(/href=["']mailto:/i, "").replace(/["']$/, ""));
+      if (c) {
+        email = c;
+        break;
+      }
+    }
+    if (!email) {
+      const rawEmails = doc.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,10}/g) || [];
+      for (const re of rawEmails) {
+        const c = cleanEmail(re);
+        if (c) {
+          email = c;
+          break;
+        }
+      }
+    }
+
+    let doctorName = "";
+    const plain = doc.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ");
+    const drMatches = plain.match(/\bDr\.?\s+[A-Z][a-z]{2,18}(?:\s+[A-Z][a-z]{2,18}){0,2}/g) || [];
+    for (const dm of drMatches) {
+      const clean = cleanDoctorMatch(dm);
+      if (clean) {
+        doctorName = clean.startsWith("Dr.") ? clean : clean.replace(/^Dr\s+/, "Dr. ");
+        break;
+      }
+    }
+    return { phone, email, doctorName };
+  };
+
+  const primary = extractFromHtml(html);
+  if (primary.phone && primary.email && primary.doctorName) return primary;
+
+  // Try /contact if anything is still missing
+  try {
+    const u = new URL(normalizedUrl);
+    if (u.pathname === "/" || u.pathname === "") {
+      const contactHtml = await fetchHtmlTimeout(`${u.origin}/contact`, 2500);
+      if (contactHtml) {
+        const sec = extractFromHtml(contactHtml);
+        return {
+          phone: primary.phone || sec.phone,
+          email: primary.email || sec.email,
+          doctorName: primary.doctorName || sec.doctorName,
+        };
+      }
+    }
+  } catch {}
+  return primary;
+}
+
+function buildQueryKeyword(keyword: string): { osmTerms: string[]; category: string } {
   const k = keyword.trim().toLowerCase();
   if (!k || /dental|dentist|implant|ortho|aligner|endodont|smile|rct/.test(k)) {
-    return { osmTerm: k || "dental", category: "clinic" };
+    return { osmTerms: [k || "dental", "dentist", "dental clinic", "dental implant"], category: "clinic" };
   }
-  return { osmTerm: k, category: normalizeIndustry(k) };
+  return { osmTerms: [k], category: normalizeIndustry(k) };
 }
 
 function cleanKey(name: string): string {
@@ -84,7 +231,13 @@ function extractOsmPhone(tags: Record<string, unknown> | undefined): string {
       tags.mobile ||
       ""
   ).trim();
-  return raw ? normalizeIndianPhone(raw) : "";
+  return raw ? isValidRealIndianPhone(raw) : "";
+}
+
+function extractOsmEmail(tags: Record<string, unknown> | undefined): string {
+  if (!tags) return "";
+  const raw = String(tags.email || tags["contact:email"] || "").trim();
+  return raw ? cleanEmail(raw) : "";
 }
 
 async function fetchJsonTimeout<T>(url: string, init: RequestInit, timeoutMs = 7000): Promise<T | null> {
@@ -105,6 +258,7 @@ export async function scrapeLeadsForLocation(params: {
   location: string;
   keyword: string;
   radiusKm: number;
+  verifiedOnly?: boolean;
   googlePlacesApiKey?: string;
   serperApiKey?: string;
 }): Promise<{
@@ -113,10 +267,12 @@ export async function scrapeLeadsForLocation(params: {
   resolvedPincode: string;
   lat: number | null;
   lon: number | null;
+  unverifiedMappedCount: number;
   candidates: ScrapedCandidateInput[];
 }> {
   const location = params.location.trim();
-  const { osmTerm, category } = buildQueryKeyword(params.keyword);
+  const verifiedOnly = params.verifiedOnly !== false;
+  const { osmTerms, category } = buildQueryKeyword(params.keyword);
   const pincodeMatch = location.match(/\b\d{6}\b/);
   let resolvedPincode = pincodeMatch ? pincodeMatch[0] : "";
   let resolvedLocation = location;
@@ -149,21 +305,26 @@ export async function scrapeLeadsForLocation(params: {
     if (!resolvedPincode && addr.postcode) resolvedPincode = String(addr.postcode).slice(0, 6);
   }
 
-  const results: ScrapedCandidateInput[] = [];
+  const rawList: ScrapedCandidateInput[] = [];
   const seenNames = new Set<string>();
 
-  const pushCandidate = (c: ScrapedCandidateInput) => {
+  const pushRaw = (c: ScrapedCandidateInput, itemLat?: number, itemLon?: number) => {
     const key = cleanKey(c.name);
-    if (!key || key.length < 3 || seenNames.has(key)) return;
-    // Filter obvious roads/highways/non-business nodes
-    if (/\b(road|marg|chowk|colony|sector|bus stop|metro station|park)\b/i.test(c.name) && !/clinic|dental|hospital|care|studio|center|centre|ortho|gym|cafe|legal|ca\b/i.test(c.name)) {
+    if (!key || key.length < 4 || seenNames.has(key)) return;
+    if (/^(dental|clinic|dentist|dental clinic|dental care|hospital|gym|cafe)$/i.test(c.name.trim())) return;
+    if (/\b(road|marg|chowk|colony|sector|bus stop|metro station|park|apartment)\b/i.test(c.name) && !/clinic|dental|hospital|care|studio|center|centre|ortho|gym|cafe|legal/i.test(c.name)) {
       return;
     }
+    if (lat !== null && lon !== null && itemLat && itemLon) {
+      if (haversineKm(lat, lon, itemLat, itemLon) > (params.radiusKm || 8) + 4) return;
+    }
     seenNames.add(key);
-    results.push(c);
+    rawList.push(c);
   };
 
-  // Step 2A: Serper Google Maps API (if configured — returns real phones, ratings & review counts)
+  let engineUsed = "OpenStreetMap + Clinic Website Verifier";
+
+  // Step 2A: Serper Google Maps API (if configured — returns verified Google Maps phone, rating, reviews & site)
   if (params.serperApiKey) {
     const serperData = await fetchJsonTimeout<{
       places?: Array<{
@@ -185,22 +346,25 @@ export async function scrapeLeadsForLocation(params: {
       8000
     );
     if (serperData?.places?.length) {
+      engineUsed = "Google Maps Verified (Serper) + Website Enricher";
       for (const p of serperData.places) {
         const name = String(p.title || "").trim();
         if (!name) continue;
         const addr = String(p.address || resolvedLocation);
         const icp = detectIcpClinicType(name, addr, category);
         const pin = (addr.match(/\b\d{6}\b/) || [])[0] || resolvedPincode;
-        pushCandidate({
+        pushRaw({
           name,
+          contact_person: "",
           category,
           clinic_type: icp.clinicType,
           chairs_count: icp.clinicType === "budget_solo" ? 1 : 3,
-          phone: p.phoneNumber ? normalizeIndianPhone(p.phoneNumber) : "",
+          phone: p.phoneNumber ? isValidRealIndianPhone(p.phoneNumber) : "",
+          email: "",
           city: resolvedLocation,
           pincode: pin,
           address: addr,
-          source: "Google Maps (Serper)",
+          source: "Google Maps Verified",
           google_rating: typeof p.rating === "number" ? p.rating : null,
           review_count: Number(p.ratingCount || 0),
           website: String(p.website || ""),
@@ -209,14 +373,11 @@ export async function scrapeLeadsForLocation(params: {
           raw_tags_json: JSON.stringify({ type: p.type || "" }),
         });
       }
-      if (results.length > 0) {
-        return { engineUsed: "Google Maps (Serper)", resolvedLocation, resolvedPincode, lat, lon, candidates: results };
-      }
     }
   }
 
-  // Step 2B: Google Places API (New) (if configured — returns real phones, ratings & reviews)
-  if (params.googlePlacesApiKey) {
+  // Step 2B: Google Places API (New) (if configured)
+  if (!rawList.length && params.googlePlacesApiKey) {
     const gpData = await fetchJsonTimeout<{
       places?: Array<{
         displayName?: { text?: string };
@@ -242,22 +403,25 @@ export async function scrapeLeadsForLocation(params: {
       8000
     );
     if (gpData?.places?.length) {
+      engineUsed = "Google Places API Verified + Website Enricher";
       for (const p of gpData.places) {
         const name = String(p.displayName?.text || "").trim();
         if (!name) continue;
         const addr = String(p.formattedAddress || resolvedLocation);
         const icp = detectIcpClinicType(name, addr, category);
         const pin = (addr.match(/\b\d{6}\b/) || [])[0] || resolvedPincode;
-        pushCandidate({
+        pushRaw({
           name,
+          contact_person: "",
           category,
           clinic_type: icp.clinicType,
           chairs_count: 3,
-          phone: normalizeIndianPhone(p.internationalPhoneNumber || p.nationalPhoneNumber || ""),
+          phone: isValidRealIndianPhone(p.internationalPhoneNumber || p.nationalPhoneNumber || ""),
+          email: "",
           city: resolvedLocation,
           pincode: pin,
           address: addr,
-          source: "Google Places API",
+          source: "Google Places Verified",
           google_rating: typeof p.rating === "number" ? p.rating : null,
           review_count: Number(p.userRatingCount || 0),
           website: String(p.websiteUri || ""),
@@ -266,144 +430,114 @@ export async function scrapeLeadsForLocation(params: {
           raw_tags_json: "{}",
         });
       }
-      if (results.length > 0) {
-        return { engineUsed: "Google Places API", resolvedLocation, resolvedPincode, lat, lon, candidates: results };
-      }
     }
   }
 
-  // Step 3: Free Zero-Key OpenStreetMap Multi-Source Scrape (Nominatim Bounded Viewbox + Photon Komoot)
-  const deltaDeg = Math.min(0.16, Math.max(0.035, (params.radiusKm || 6) * 0.009));
-  const queries: Promise<unknown>[] = [];
+  // Step 3: Free Zero-Key OpenStreetMap Nominatim (bounded viewbox + extratags) + Website Verification Crawl
+  if (!rawList.length) {
+    const deltaDeg = Math.min(0.14, Math.max(0.04, (params.radiusKm || 8) * 0.009));
+    const cityToken = resolvedLocation.split(",")[0].trim() || location;
+    const queries: Promise<unknown>[] = [];
 
-  if (lat !== null && lon !== null) {
-    const viewbox = `${(lon - deltaDeg).toFixed(4)},${(lat + deltaDeg).toFixed(4)},${(lon + deltaDeg).toFixed(4)},${(lat - deltaDeg).toFixed(4)}`;
+    if (lat !== null && lon !== null) {
+      const viewbox = `${(lon - deltaDeg).toFixed(4)},${(lat + deltaDeg).toFixed(4)},${(lon + deltaDeg).toFixed(4)},${(lat - deltaDeg).toFixed(4)}`;
+      for (const term of osmTerms.slice(0, 2)) {
+        queries.push(
+          fetchJsonTimeout(
+            `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(term)}&format=jsonv2&addressdetails=1&extratags=1&bounded=1&viewbox=${viewbox}&limit=30`,
+            { headers: osmHeaders },
+            6500
+          )
+        );
+      }
+    }
     queries.push(
-      fetchJsonTimeout<Array<{
-        name?: string;
-        display_name?: string;
-        type?: string;
-        category?: string;
-        address?: Record<string, string>;
-        extratags?: Record<string, unknown>;
-      }>>(
-        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(osmTerm)}&format=jsonv2&addressdetails=1&extratags=1&bounded=1&viewbox=${viewbox}&limit=30`,
+      fetchJsonTimeout(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(`${osmTerms[0]} ${cityToken}`)}&format=jsonv2&addressdetails=1&extratags=1&countrycodes=in&limit=25`,
         { headers: osmHeaders },
         6500
       )
     );
-  } else {
-    queries.push(Promise.resolve(null));
-  }
 
-  const cityBias = resolvedLocation.split(",")[0].trim() || location;
-  const photonUrl =
-    lat !== null && lon !== null
-      ? `https://photon.komoot.io/api/?q=${encodeURIComponent(`${osmTerm} ${cityBias}`)}&lat=${lat}&lon=${lon}&limit=25`
-      : `https://photon.komoot.io/api/?q=${encodeURIComponent(`${osmTerm} ${location}`)}&limit=25`;
-
-  queries.push(
-    fetchJsonTimeout<{
-      features?: Array<{
-        properties?: Record<string, unknown>;
-      }>;
-    }>(photonUrl, { headers: osmHeaders }, 6500)
-  );
-
-  // Also direct Nominatim query combining keyword + location string
-  queries.push(
-    fetchJsonTimeout<Array<{
+    const nomResponses = (await Promise.all(queries)) as Array<Array<{
+      lat?: string;
+      lon?: string;
       name?: string;
       display_name?: string;
       type?: string;
       address?: Record<string, string>;
       extratags?: Record<string, unknown>;
-    }>>(
-      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(`${osmTerm} ${location}`)}&format=jsonv2&addressdetails=1&extratags=1&countrycodes=in&limit=20`,
-      { headers: osmHeaders },
-      6500
-    )
+    }> | null>;
+
+    for (const batch of nomResponses) {
+      for (const item of batch || []) {
+        const name = String(item.name || (item.display_name || "").split(",")[0] || "").trim();
+        if (!name) continue;
+        const addrObj = item.address || {};
+        const addrText = item.display_name || [addrObj.road, addrObj.suburb, addrObj.city, addrObj.postcode].filter(Boolean).join(", ");
+        const areaCity = addrObj.suburb || addrObj.city || addrObj.town || resolvedLocation;
+        const postcode = String(addrObj.postcode || resolvedPincode || "");
+        const phone = extractOsmPhone(item.extratags);
+        const email = extractOsmEmail(item.extratags);
+        const website = String(item.extratags?.website || item.extratags?.["contact:website"] || "");
+        const icp = detectIcpClinicType(name, addrText, category);
+        pushRaw(
+          {
+            name,
+            contact_person: "",
+            category,
+            clinic_type: icp.clinicType,
+            chairs_count: 3,
+            phone,
+            email,
+            city: areaCity,
+            pincode: postcode,
+            address: addrText,
+            source: "Verified OSM / Website",
+            google_rating: null,
+            review_count: 0,
+            website,
+            icp_skip: icp.icpSkip,
+            icp_reason: icp.icpReason,
+            raw_tags_json: JSON.stringify(item.extratags || {}),
+          },
+          item.lat ? Number(item.lat) : undefined,
+          item.lon ? Number(item.lon) : undefined
+        );
+      }
+    }
+  }
+
+  // Step 4: Live Clinic Website Enricher (crawls each clinic's own website for verified phone, email & Doctor Name)
+  const toCrawl = rawList.filter((c) => c.website && (!c.phone || !c.email || !c.contact_person)).slice(0, 15);
+  await Promise.all(
+    toCrawl.map(async (c) => {
+      const enriched = await enrichFromClinicWebsite(c.website);
+      if (!c.phone && enriched.phone) c.phone = enriched.phone;
+      if (!c.email && enriched.email) c.email = enriched.email;
+      if (!c.contact_person && enriched.doctorName) c.contact_person = enriched.doctorName;
+    })
   );
 
-  const [boundedNom, photonData, directNom] = (await Promise.all(queries)) as [
-    Array<{ name?: string; display_name?: string; type?: string; address?: Record<string, string>; extratags?: Record<string, unknown> }> | null,
-    { features?: Array<{ properties?: Record<string, unknown> }> } | null,
-    Array<{ name?: string; display_name?: string; type?: string; address?: Record<string, string>; extratags?: Record<string, unknown> }> | null
-  ];
+  // Step 5: Strict Real-Lead Verification Filter (never pass unverified / no-phone junk if verifiedOnly is ON)
+  const verifiedList = rawList.filter((c) => Boolean(c.phone && isValidRealIndianPhone(c.phone)));
+  const unverifiedMappedCount = Math.max(0, rawList.length - verifiedList.length);
+  const finalCandidates = verifiedOnly ? verifiedList : rawList;
 
-  for (const item of [...(boundedNom || []), ...(directNom || [])]) {
-    const name = String(item.name || (item.display_name || "").split(",")[0] || "").trim();
-    if (!name) continue;
-    const addrObj = item.address || {};
-    const addrText = item.display_name || [addrObj.road, addrObj.suburb, addrObj.city, addrObj.postcode].filter(Boolean).join(", ");
-    const areaCity = addrObj.suburb || addrObj.city || addrObj.town || resolvedLocation;
-    const postcode = String(addrObj.postcode || resolvedPincode || "");
-    const phone = extractOsmPhone(item.extratags);
-    const website = String(item.extratags?.website || item.extratags?.["contact:website"] || "");
-    const icp = detectIcpClinicType(name, addrText, category);
-    pushCandidate({
-      name,
-      category,
-      clinic_type: icp.clinicType,
-      chairs_count: 3,
-      phone,
-      city: areaCity,
-      pincode: postcode,
-      address: addrText,
-      source: "Google Maps / OSM Scrape",
-      google_rating: null,
-      review_count: 0,
-      website,
-      icp_skip: icp.icpSkip,
-      icp_reason: icp.icpReason,
-      raw_tags_json: JSON.stringify(item.extratags || {}),
-    });
-  }
-
-  for (const f of photonData?.features || []) {
-    const p = f.properties || {};
-    const osmVal = String(p.osm_value || "").toLowerCase();
-    if (["residential", "tertiary", "secondary", "primary", "bus_stop", "suburb", "city"].includes(osmVal)) continue;
-    const name = String(p.name || "").trim();
-    if (!name) continue;
-    const areaCity = String(p.district || p.city || resolvedLocation);
-    const postcode = String(p.postcode || resolvedPincode || "");
-    const addrText = [p.street, p.district, p.city, p.state, p.postcode].filter(Boolean).join(", ");
-    const icp = detectIcpClinicType(name, addrText, category);
-    pushCandidate({
-      name,
-      category,
-      clinic_type: icp.clinicType,
-      chairs_count: 3,
-      phone: "",
-      city: areaCity,
-      pincode: postcode,
-      address: addrText,
-      source: "OSM Directory Scrape",
-      google_rating: null,
-      review_count: 0,
-      website: "",
-      icp_skip: icp.icpSkip,
-      icp_reason: icp.icpReason,
-      raw_tags_json: JSON.stringify({ osm_key: p.osm_key, osm_value: p.osm_value }),
-    });
-  }
-
-  // Prioritize target-pincode matches and non-skip clinics first
-  results.sort((a, b) => {
-    const aPin = resolvedPincode && a.pincode === resolvedPincode ? 0 : 1;
-    const bPin = resolvedPincode && b.pincode === resolvedPincode ? 0 : 1;
-    if (aPin !== bPin) return aPin - bPin;
+  finalCandidates.sort((a, b) => {
     if (a.icp_skip !== b.icp_skip) return a.icp_skip ? 1 : -1;
-    return (b.phone ? 1 : 0) - (a.phone ? 1 : 0);
+    const aRich = (a.phone ? 2 : 0) + (a.email ? 1 : 0) + (a.contact_person ? 1 : 0);
+    const bRich = (b.phone ? 2 : 0) + (b.email ? 1 : 0) + (b.contact_person ? 1 : 0);
+    return bRich - aRich;
   });
 
   return {
-    engineUsed: "OpenStreetMap Live (Nominatim + Photon)",
+    engineUsed,
     resolvedLocation,
     resolvedPincode,
     lat,
     lon,
-    candidates: results,
+    unverifiedMappedCount,
+    candidates: finalCandidates,
   };
 }

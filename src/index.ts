@@ -9,7 +9,7 @@ import {
   verifySessionToken,
 } from "./auth";
 import { handleDemoRequest } from "./demos";
-import { scrapeLeadsForLocation } from "./scraper";
+import { isValidRealIndianPhone, scrapeLeadsForLocation } from "./scraper";
 import {
   buildClientN8nWorkflow,
   buildGoogleCalendarUrl,
@@ -1507,7 +1507,8 @@ export default {
           const body = (await request.json()) as Record<string, unknown>;
           const location = String(body.location || "").trim();
           const keyword = String(body.keyword || "dental clinic").trim();
-          const radiusKm = Math.max(2, Math.min(25, Number(body.radius_km || 6)));
+          const radiusKm = Math.max(2, Math.min(25, Number(body.radius_km || 8)));
+          const verifiedOnly = body.verified_only !== false;
           if (!location) return err("Please enter a City, Area, or Pincode to scrape.", 400);
 
           const settings = await readSettings(env.DB);
@@ -1515,6 +1516,7 @@ export default {
             location,
             keyword,
             radiusKm,
+            verifiedOnly,
             googlePlacesApiKey: settings.google_places_api_key,
             serperApiKey: settings.serper_api_key,
           });
@@ -1535,9 +1537,9 @@ export default {
             const cid = `cand_${crypto.randomUUID().slice(0, 8)}`;
             await env.DB.prepare(
               `INSERT INTO scraped_candidates (
-                candidate_id, name, contact_person, category, clinic_type, chairs_count, phone, city, pincode, address,
+                candidate_id, name, contact_person, category, clinic_type, chairs_count, phone, email, city, pincode, address,
                 source, google_rating, review_count, website, icp_skip, icp_reason, raw_tags_json, status, created_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)`
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)`
             )
               .bind(
                 cid,
@@ -1547,6 +1549,7 @@ export default {
                 c.clinic_type,
                 c.chairs_count,
                 c.phone,
+                c.email || "",
                 c.city,
                 c.pincode,
                 c.address,
@@ -1572,6 +1575,8 @@ export default {
             engine_used: scraped.engineUsed,
             resolved_location: scraped.resolvedLocation,
             resolved_pincode: scraped.resolvedPincode,
+            verified_only: verifiedOnly,
+            unverified_mapped: scraped.unverifiedMappedCount,
             found: scraped.candidates.length,
             inserted,
             candidates: pending,
@@ -1596,7 +1601,7 @@ export default {
 
             const name = String(item.name || row?.name || "").trim();
             const phoneRaw = String(item.phone !== undefined ? item.phone : row?.phone || "").trim();
-            const phone = normalizeIndianPhone(phoneRaw);
+            const phone = isValidRealIndianPhone(phoneRaw);
             if (!name) continue;
             if (!phone) {
               missingPhoneNames.push(name);
@@ -1604,6 +1609,7 @@ export default {
             }
 
             const contactPerson = String(item.contact_person !== undefined ? item.contact_person : row?.contact_person || "").trim();
+            const email = String(item.email !== undefined ? item.email : row?.email || "").trim();
             const category = normalizeIndustry(String(item.category || row?.category || "clinic"));
             const clinicType = String(item.clinic_type || row?.clinic_type || "growth_specialty");
             const chairsCount = Number(item.chairs_count ?? row?.chairs_count ?? 3);
@@ -1624,6 +1630,7 @@ export default {
               clinicType,
               chairsCount,
               phone,
+              email,
               city,
               source,
               googleRating: ratingVal,
@@ -1640,8 +1647,8 @@ export default {
             approvedCount++;
 
             if (candidateId) {
-              await env.DB.prepare("UPDATE scraped_candidates SET status = 'APPROVED', phone = ? WHERE candidate_id = ?")
-                .bind(phone, candidateId)
+              await env.DB.prepare("UPDATE scraped_candidates SET status = 'APPROVED', phone = ?, email = ?, contact_person = ? WHERE candidate_id = ?")
+                .bind(phone, email, contactPerson, candidateId)
                 .run();
             }
           }

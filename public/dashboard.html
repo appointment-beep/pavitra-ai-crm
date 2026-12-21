@@ -12,6 +12,7 @@
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     body {
       background-color: #160409;
@@ -383,10 +384,10 @@
                   <thead class="bg-black/35 text-[11px] uppercase text-purple-200/70">
                     <tr>
                       <th class="px-4 py-3">Clinic, Doctor &amp; ICP</th>
-                      <th class="px-4 py-3">Phone, Area &amp; Reviews</th>
-                      <th class="px-4 py-3">Mystery Shop Delay &amp; Priority</th>
+                      <th class="px-4 py-3">Phone, Email, Area &amp; Reviews</th>
+                      <th class="px-4 py-3">WhatsApp Reply Check</th>
                       <th class="px-4 py-3">Playbook Stage &amp; Next Action</th>
-                      <th class="px-4 py-3">Mystery Shop / Call / Quote</th>
+                      <th class="px-4 py-3">Test / Call / Pitch / Pilot</th>
                     </tr>
                   </thead>
                   <tbody id="crmTableBody" class="divide-y divide-purple-200/10"></tbody>
@@ -516,7 +517,11 @@
                   <button type="button" onclick="setScraperZone('South Delhi Greater Kailash')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">South Delhi</button>
                   <button type="button" onclick="setScraperZone('Indiranagar Bengaluru')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">Bengaluru</button>
                 </div>
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap gap-2 items-center">
+                  <label class="flex items-center gap-1.5 rounded-lg border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-2.5 py-1 text-[10px] font-bold text-[#a7f3d0] cursor-pointer">
+                    <input id="scVerifiedOnly" type="checkbox" checked class="h-3.5 w-3.5 accent-[#a7f3d0]" />
+                    <span>Strict Verified Only (Business + Phone)</span>
+                  </label>
                   <a id="scOpenMapsLink" href="https://www.google.com/maps/search/dental+implant+clinic+Noida" target="_blank" class="rounded-lg border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-2.5 py-1 text-[10px] font-bold text-[#a7f3d0]">↗ Open in Google Maps</a>
                   <a href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&q=dental%20implant&search_type=keyword_unordered" target="_blank" class="rounded-lg border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-2.5 py-1 text-[10px] font-bold text-[#bae6fd]">↗ Meta Ad Library</a>
                 </div>
@@ -545,7 +550,7 @@
                     <tr>
                       <th class="px-3 py-2.5 w-8"><input id="scSelectAll" type="checkbox" onchange="toggleAllCandidates(this.checked)" class="h-4 w-4 accent-[#a7f3d0]" /></th>
                       <th class="px-3 py-2.5">Scraped Clinic &amp; ICP Fit</th>
-                      <th class="px-3 py-2.5">Phone / WhatsApp * &amp; Doctor</th>
+                      <th class="px-3 py-2.5">Phone *, Email ID &amp; Doctor Name</th>
                       <th class="px-3 py-2.5">Area / Pincode &amp; Reviews</th>
                       <th class="px-3 py-2.5">Approve / Reject</th>
                     </tr>
