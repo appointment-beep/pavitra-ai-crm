@@ -12,23 +12,31 @@ import { handleDemoRequest } from "./demos";
 import {
   buildClientN8nWorkflow,
   buildGoogleCalendarUrl,
+  buildPlaybookScripts,
   CALL_DISPOSITIONS,
+  classifyMysteryDelay,
+  CLINIC_TYPES,
   CRM_STAGES,
   currentIstYm,
   defaultProposalBlueprint,
   formatStoredPhones,
   generateIcebreakers,
   industryLabel,
+  MYSTERY_TIERS,
   normalizeIndianPhone,
   normalizeIndustry,
+  normalizeStage,
   nowIstIso,
   OUTREACH_HALT_STAGES,
   parseCsvRows,
   parseIndianPhones,
+  PLAYBOOK_REFERENCE,
+  PLAYBOOK_TIERS,
   rowsToCsv,
   SAMPLE_MULTI_LEADS,
   scoreLead,
   slugify,
+  STAGE_LABELS,
   todayIstYmd,
 } from "./helpers";
 
@@ -59,6 +67,8 @@ interface LeadRow {
   name: string;
   contact_person: string;
   category: string;
+  clinic_type: string;
+  chairs_count: number;
   phone: string;
   email: string;
   city: string;
@@ -68,12 +78,17 @@ interface LeadRow {
   website: string;
   score: number;
   pain_point: string;
+  test_delay_label: string;
+  mystery_tier: string;
+  mystery_shop_at: string;
   icebreaker_whatsapp: string;
   icebreaker_email: string;
   status: string;
   last_disposition: string;
   next_followup_at: string;
   followup_stage: number;
+  lost_reason: string;
+  revisit_at: string;
   notes: string;
   created_at: string;
   updated_at: string;
@@ -180,6 +195,8 @@ async function upsertLead(
     name: string;
     contactPerson?: string;
     category: string;
+    clinicType?: string;
+    chairsCount?: number;
     phone: string;
     email?: string;
     city?: string;
@@ -189,10 +206,14 @@ async function upsertLead(
     website?: string;
     score?: number;
     painPoint?: string;
+    testDelayLabel?: string;
+    mysteryTier?: string;
+    mysteryShopAt?: string;
     icebreakerWhatsapp?: string;
     icebreakerEmail?: string;
     notes?: string;
     nextFollowupAt?: string;
+    status?: string;
   }
 ): Promise<{ lead: LeadRow; created: boolean }> {
   const normPhones = parseIndianPhones(input.phone);
@@ -252,30 +273,37 @@ async function upsertLead(
   }
 
   const leadId = `lead_${crypto.randomUUID().slice(0, 8)}`;
+  const initialStage = normalizeStage(input.status || (input.testDelayLabel ? "TESTED" : "NEW_LEAD"));
   await db
     .prepare(
       `INSERT INTO leads (
-        lead_id, name, contact_person, category, phone, email, city, source, google_rating, review_count, website,
-        score, pain_point, icebreaker_whatsapp, icebreaker_email, status, last_disposition, next_followup_at,
+        lead_id, name, contact_person, category, clinic_type, chairs_count, phone, email, city, source, google_rating, review_count, website,
+        score, pain_point, test_delay_label, mystery_tier, mystery_shop_at, icebreaker_whatsapp, icebreaker_email, status, last_disposition, next_followup_at,
         followup_stage, notes, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NEW', '', ?, 0, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 0, ?, ?, ?)`
     )
     .bind(
       leadId,
       input.name.trim(),
       (input.contactPerson || "").trim(),
       input.category,
+      input.clinicType || "growth_specialty",
+      input.chairsCount ?? 3,
       storedPhone,
       (input.email || "").trim(),
       (input.city || "").trim(),
-      input.source || "Manual",
+      input.source || "Google Maps",
       input.googleRating ?? null,
       input.reviewCount ?? 0,
       (input.website || "").trim(),
       input.score ?? 6,
       input.painPoint || "",
+      input.testDelayLabel || "",
+      input.mysteryTier || "UNSET",
+      input.mysteryShopAt || "",
       input.icebreakerWhatsapp || "",
       input.icebreakerEmail || "",
+      initialStage,
       input.nextFollowupAt || "",
       input.notes || "",
       ts,
@@ -296,18 +324,34 @@ async function runOutreachDrip(env: Env, dryRun: boolean, originUrl: string) {
   const items: Array<Record<string, unknown>> = [];
 
   for (const lead of leads) {
-    if (OUTREACH_HALT_STAGES.has(lead.status)) {
+    if (OUTREACH_HALT_STAGES.has(lead.status) || lead.clinic_type === "budget_solo" || lead.clinic_type === "corporate_chain") {
       halted++;
       continue;
     }
     let stage: number | null = null;
-    if (lead.status === "NEW" && lead.followup_stage === 0) stage = 1;
-    else if (lead.followup_stage > 0 && lead.followup_stage < 7) {
+    if ((lead.status === "TESTED" || lead.status === "NEW_LEAD") && lead.followup_stage === 0) stage = 1;
+    else if (lead.followup_stage > 0 && lead.followup_stage < 14) {
       const elapsedHrs = (nowMs - Date.parse(lead.updated_at)) / 3600000;
       if (lead.followup_stage === 1 && elapsedHrs >= 48) stage = 3;
-      else if (lead.followup_stage === 3 && elapsedHrs >= 96) stage = 7;
+      else if (lead.followup_stage === 3 && elapsedHrs >= 48) stage = 5;
+      else if (lead.followup_stage === 5 && elapsedHrs >= 48) stage = 7;
+      else if (lead.followup_stage === 7 && elapsedHrs >= 168) stage = 14;
     }
     if (!stage) continue;
+
+    const scripts = buildPlaybookScripts({
+      name: lead.name,
+      contactPerson: lead.contact_person,
+      city: lead.city,
+      testDelayLabel: lead.test_delay_label,
+    });
+    const msgByDay: Record<number, string> = {
+      1: lead.icebreaker_whatsapp || scripts.scriptA,
+      3: scripts.day3,
+      5: scripts.day5,
+      7: scripts.day7,
+      14: scripts.day14,
+    };
 
     const payload = {
       event: "outreach_drip",
@@ -315,20 +359,22 @@ async function runOutreachDrip(env: Env, dryRun: boolean, originUrl: string) {
       lead_id: lead.lead_id,
       business_name: lead.name,
       category: lead.category,
+      mystery_tier: lead.mystery_tier,
       phone: lead.phone,
       email: lead.email,
-      whatsapp_message: lead.icebreaker_whatsapp || `Hi ${lead.name}, check out ${settings.brand_name}: ${originUrl}`,
+      whatsapp_message: msgByDay[stage] || scripts.scriptA,
       email_message: lead.icebreaker_email,
+      source_origin: originUrl,
     };
 
     if (!dryRun && settings.n8n_outreach_webhook_url) {
       const res = await dispatchWebhook(env, settings.n8n_outreach_webhook_url, `outreach_day_${stage}`, payload);
       if (res === "failed") continue;
     } else {
-      await logWebhook(env.DB, `outreach_day_${stage}`, "dry_run", "crm_drip", `${lead.name} (${lead.phone})`);
+      await logWebhook(env.DB, `outreach_day_${stage}`, "dry_run", "crm_drip_14d", `${lead.name} (Day ${stage} • ${lead.phone})`);
     }
 
-    const nextStatus = lead.status === "NEW" ? "ATTEMPTED" : lead.status;
+    const nextStatus = lead.status === "NEW_LEAD" || lead.status === "TESTED" ? "CONTACTED" : lead.status;
     await env.DB.prepare("UPDATE leads SET status = ?, followup_stage = ?, updated_at = ? WHERE lead_id = ?")
       .bind(nextStatus, stage, ts, lead.lead_id)
       .run();
@@ -747,6 +793,9 @@ export default {
             .reduce((acc, p) => acc + Number(p.total_inr || 0), 0);
           const mrrInr = clients.reduce((acc, c) => acc + Number(c.monthly_retainer_inr || 0), 0);
 
+          const slowResponders = leads.filter((l) => l.mystery_tier === "TIER_1_HOT" || l.mystery_tier === "TIER_2_WARM").length;
+          const demosBooked = leads.filter((l) => ["DEMO_BOOKED", "PILOT_SENT", "CLOSED_WON"].includes(l.status)).length + meetings.length;
+
           return json({
             brand_name: settings.brand_name,
             leads,
@@ -758,6 +807,17 @@ export default {
             digest,
             dispositions: CALL_DISPOSITIONS,
             stages: CRM_STAGES,
+            stage_labels: STAGE_LABELS,
+            clinic_types: CLINIC_TYPES,
+            mystery_tiers: MYSTERY_TIERS,
+            playbook: PLAYBOOK_REFERENCE,
+            tiers: PLAYBOOK_TIERS,
+            funnel_actuals: {
+              scraped_total: leads.length,
+              slow_responders: slowResponders,
+              demos_booked: demosBooked,
+              pilots_closed: stageCounts.CLOSED_WON || 0,
+            },
             stats: {
               total_leads: leads.length,
               due_followups: digest.due_followups.length,
@@ -770,34 +830,50 @@ export default {
           });
         }
 
+        if (pathname === "/api/crm/leads" && method === "DELETE") {
+          await env.DB.prepare("DELETE FROM call_logs").run();
+          await env.DB.prepare("DELETE FROM leads").run();
+          return json({ status: "cleared", deleted_all: true });
+        }
+
         if (pathname === "/api/crm/leads" && method === "POST") {
           const body = (await request.json()) as Record<string, unknown>;
           const name = String(body.name || "").trim();
           const phone = normalizeIndianPhone(String(body.phone || ""));
-          if (!name || !phone) return err("Business name and valid phone are required.", 400);
+          if (!name || !phone) return err("Clinic/Business name and valid phone are required.", 400);
 
           const settings = await readSettings(env.DB);
           const category = normalizeIndustry(String(body.category || "clinic"));
+          const clinicType = String(body.clinic_type || "growth_specialty");
+          const chairsCount = Number(body.chairs_count || 3);
+          const contactPerson = String(body.contact_person || "");
+          const testDelayLabel = String(body.test_delay_label || "").trim();
+          const mysteryTier = testDelayLabel ? classifyMysteryDelay(testDelayLabel, String(body.mystery_tier || "")) : String(body.mystery_tier || "UNSET");
           const rating = body.google_rating ? Number(body.google_rating) : null;
           const reviews = Number(body.review_count || 0);
           const website = String(body.website || "");
           const city = String(body.city || "");
-          const { score, painPoint } = scoreLead({ category, googleRating: rating, reviewCount: reviews, website });
-          const ice = generateIcebreakers({ name, city, category, reviewCount: reviews, googleRating: rating }, origin, settings.brand_name);
+          const { score, painPoint } = scoreLead({ category, googleRating: rating, reviewCount: reviews, website, clinicType, mysteryTier });
+          const ice = generateIcebreakers({ name, contactPerson, city, category, reviewCount: reviews, googleRating: rating, testDelayLabel }, origin, settings.brand_name);
 
           const res = await upsertLead(env.DB, {
             name,
-            contactPerson: String(body.contact_person || ""),
+            contactPerson,
             category,
+            clinicType,
+            chairsCount,
             phone,
             email: String(body.email || ""),
             city,
-            source: String(body.source || "Manual"),
+            source: String(body.source || "Google Maps"),
             googleRating: rating,
             reviewCount: reviews,
             website,
             score,
             painPoint,
+            testDelayLabel,
+            mysteryTier,
+            mysteryShopAt: testDelayLabel ? nowIstIso() : "",
             icebreakerWhatsapp: ice.whatsapp,
             icebreakerEmail: ice.email,
             notes: String(body.notes || ""),
@@ -851,36 +927,47 @@ export default {
               }
               return "";
             };
-            const name = pick("name", "business name");
+            const name = pick("name", "clinic name", "business name");
             const phone = normalizeIndianPhone(pick("phone", "mobile", "whatsapp"));
             if (!name || !phone) {
               skipped++;
               continue;
             }
             const category = normalizeIndustry(pick("category", "industry", "niche") || "clinic");
-            const city = pick("city", "location");
+            const contactPerson = pick("doctor name", "contact person", "owner name", "owner", "contact_person");
+            const clinicType = pick("clinic type", "clinic_type") || "growth_specialty";
+            const chairsCount = Number(pick("chairs", "chairs count", "chairs_count") || 3);
+            const testDelay = pick("test delay", "test_delay", "test_delay_label");
+            const mysteryTier = testDelay ? classifyMysteryDelay(testDelay) : "UNSET";
+            const city = pick("area", "city", "location");
             const ratingStr = pick("google rating", "rating", "google_rating");
             const rating = ratingStr ? Number(ratingStr) : null;
             const reviews = Number(pick("review count", "reviews", "review_count") || 0);
             const website = pick("website", "url");
-            const { score, painPoint } = scoreLead({ category, googleRating: rating, reviewCount: reviews, website });
-            const ice = generateIcebreakers({ name, city, category, reviewCount: reviews, googleRating: rating }, origin, settings.brand_name);
+            const { score, painPoint } = scoreLead({ category, googleRating: rating, reviewCount: reviews, website, clinicType, mysteryTier });
+            const ice = generateIcebreakers({ name, contactPerson, city, category, reviewCount: reviews, googleRating: rating, testDelayLabel: testDelay }, origin, settings.brand_name);
 
             const r = await upsertLead(env.DB, {
               name,
-              contactPerson: pick("contact person", "owner name", "owner", "contact_person"),
+              contactPerson,
               category,
+              clinicType,
+              chairsCount: Number.isNaN(chairsCount) ? 3 : chairsCount,
               phone,
               email: pick("email"),
               city,
-              source: pick("source") || "Bulk Upload",
+              source: pick("source") || "Google Maps",
               googleRating: Number.isNaN(rating as number) ? null : rating,
               reviewCount: Number.isNaN(reviews) ? 0 : reviews,
               website,
               score,
               painPoint,
+              testDelayLabel: testDelay,
+              mysteryTier,
               icebreakerWhatsapp: ice.whatsapp,
               icebreakerEmail: ice.email,
+              notes: pick("notes"),
+              nextFollowupAt: pick("next action date", "next_followup_at"),
             });
             if (r.created) created++;
             else updated++;
@@ -896,7 +983,13 @@ export default {
           const { results: callLogs } = await env.DB.prepare("SELECT * FROM call_logs WHERE lead_id = ? ORDER BY id DESC").bind(leadId).all();
           const { results: meetings } = await env.DB.prepare("SELECT * FROM meetings WHERE lead_id = ? ORDER BY scheduled_at DESC").bind(leadId).all();
           const { results: proposals } = await env.DB.prepare("SELECT * FROM proposals WHERE lead_id = ? ORDER BY created_at DESC").bind(leadId).all();
-          return json({ lead, call_logs: callLogs, meetings, proposals });
+          const scripts = buildPlaybookScripts({
+            name: lead.name,
+            contactPerson: lead.contact_person,
+            city: lead.city,
+            testDelayLabel: lead.test_delay_label,
+          });
+          return json({ lead, call_logs: callLogs, meetings, proposals, scripts });
         }
 
         if (leadDetailMatch && method === "PATCH") {
@@ -905,18 +998,21 @@ export default {
           const existing = await env.DB.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
           if (!existing) return err("Lead not found", 404);
 
-          const nextStatus = body.status ? String(body.status) : existing.status;
+          const nextStatus = body.status ? normalizeStage(String(body.status)) : existing.status;
           if (!(CRM_STAGES as readonly string[]).includes(nextStatus)) return err("Invalid CRM stage", 400);
           const ts = nowIstIso();
           const closedTs = nextStatus === "CLOSED_WON" && !existing.closed_at ? ts : existing.closed_at;
+          const revisitDefault = nextStatus === "LOST" ? new Date(Date.now() + 60 * 86400000 + 330 * 60000).toISOString().slice(0, 10) : existing.revisit_at;
 
           await env.DB.prepare(
-            "UPDATE leads SET status = ?, notes = COALESCE(?, notes), next_followup_at = COALESCE(?, next_followup_at), closed_at = ?, updated_at = ? WHERE lead_id = ?"
+            "UPDATE leads SET status = ?, notes = COALESCE(?, notes), next_followup_at = COALESCE(?, next_followup_at), lost_reason = COALESCE(?, lost_reason), revisit_at = COALESCE(?, revisit_at), closed_at = ?, updated_at = ? WHERE lead_id = ?"
           )
             .bind(
               nextStatus,
               body.notes !== undefined ? String(body.notes) : null,
               body.next_followup_at !== undefined ? String(body.next_followup_at) : null,
+              body.lost_reason !== undefined ? String(body.lost_reason) : null,
+              body.revisit_at !== undefined ? String(body.revisit_at) : revisitDefault,
               closedTs,
               ts,
               leadId
@@ -936,8 +1032,51 @@ export default {
         }
 
         if (leadDetailMatch && method === "DELETE") {
+          await env.DB.prepare("DELETE FROM call_logs WHERE lead_id = ?").bind(leadDetailMatch[1]).run();
           await env.DB.prepare("DELETE FROM leads WHERE lead_id = ?").bind(leadDetailMatch[1]).run();
           return json({ status: "deleted" });
+        }
+
+        // Mystery Shop Test Logger (Section 3: Delay Tracking & Auto-Tiering + Script A)
+        const mysteryMatch = pathname.match(/^\/api\/crm\/leads\/([^/]+)\/mystery-shop$/);
+        if (mysteryMatch && method === "POST") {
+          const leadId = mysteryMatch[1];
+          const lead = await env.DB.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
+          if (!lead) return err("Lead not found", 404);
+
+          const body = (await request.json()) as Record<string, unknown>;
+          const delayLabel = String(body.test_delay_label || "").trim() || "No reply / Next day";
+          const mysteryTier = classifyMysteryDelay(delayLabel, String(body.preset_tier || ""));
+          const settings = await readSettings(env.DB);
+          const { score, painPoint } = scoreLead({
+            category: lead.category,
+            googleRating: lead.google_rating,
+            reviewCount: lead.review_count,
+            website: lead.website,
+            clinicType: lead.clinic_type,
+            mysteryTier,
+          });
+          const scripts = buildPlaybookScripts({
+            name: lead.name,
+            contactPerson: lead.contact_person,
+            city: lead.city,
+            testDelayLabel: delayLabel,
+          });
+          const ts = nowIstIso();
+          const nextStatus = lead.status === "NEW_LEAD" ? "TESTED" : lead.status;
+
+          await env.DB.prepare(
+            `UPDATE leads SET
+              test_delay_label = ?, mystery_tier = ?, mystery_shop_at = ?,
+              score = ?, pain_point = ?, icebreaker_whatsapp = ?,
+              status = ?, updated_at = ?
+            WHERE lead_id = ?`
+          )
+            .bind(delayLabel, mysteryTier, ts, score, painPoint, scripts.scriptA, nextStatus, ts, leadId)
+            .run();
+
+          const updated = await env.DB.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
+          return json({ status: "ok", lead: updated, scripts });
         }
 
         // Post-Call Disposition, Stage Update & Meeting Card Logger
@@ -949,9 +1088,13 @@ export default {
           if (!lead) return err("Lead not found", 404);
 
           const disposition = String(body.disposition || "Connected");
-          const stageAfter = String(body.stage || lead.status);
+          const stageAfter = normalizeStage(String(body.stage || lead.status));
           const notes = String(body.notes || "");
           const nextFollowup = String(body.next_followup_at || "");
+          const lostReason = String(body.lost_reason || (stageAfter === "LOST" ? disposition : lead.lost_reason || ""));
+          const revisitAt = stageAfter === "LOST"
+            ? String(body.revisit_at || new Date(Date.now() + 60 * 86400000 + 330 * 60000).toISOString().slice(0, 10))
+            : lead.revisit_at || "";
           const ts = nowIstIso();
 
           await env.DB.prepare(
@@ -962,9 +1105,9 @@ export default {
 
           const mergedNotes = notes ? (lead.notes ? `${lead.notes}\n[${ts.slice(0, 16)}] ${disposition}: ${notes}` : `[${ts.slice(0, 16)}] ${disposition}: ${notes}`) : lead.notes;
           await env.DB.prepare(
-            "UPDATE leads SET status = ?, last_disposition = ?, next_followup_at = ?, notes = ?, last_called_at = ?, updated_at = ? WHERE lead_id = ?"
+            "UPDATE leads SET status = ?, last_disposition = ?, next_followup_at = ?, lost_reason = ?, revisit_at = ?, notes = ?, last_called_at = ?, updated_at = ? WHERE lead_id = ?"
           )
-            .bind(stageAfter, disposition, nextFollowup, mergedNotes, ts, ts, leadId)
+            .bind(stageAfter, disposition, nextFollowup, lostReason, revisitAt, mergedNotes, ts, ts, leadId)
             .run();
 
           let meetingRecord: Record<string, unknown> | null = null;
@@ -1019,7 +1162,8 @@ export default {
           if (!bizName) return err("Business name is required for proposal.", 400);
 
           const category = normalizeIndustry(String(body.category || "clinic"));
-          const blueprint = defaultProposalBlueprint(category, settings.default_setup_fee_inr, settings.default_monthly_retainer_inr);
+          const tierKey = String(body.tier || "tier_2");
+          const blueprint = defaultProposalBlueprint(category, settings.default_setup_fee_inr, settings.default_monthly_retainer_inr, tierKey);
           const items = Array.isArray(body.line_items) && body.line_items.length
             ? (body.line_items as Array<{ title: string; description: string; qty: number; unit_price_inr: number }>)
             : blueprint.items;
@@ -1072,7 +1216,7 @@ export default {
             .run();
 
           if (leadId) {
-            await env.DB.prepare("UPDATE leads SET status = 'PROPOSAL_SENT', updated_at = ? WHERE lead_id = ? AND status NOT IN ('CLOSED_WON')")
+            await env.DB.prepare("UPDATE leads SET status = 'PILOT_SENT', updated_at = ? WHERE lead_id = ? AND status NOT IN ('CLOSED_WON')")
               .bind(ts, leadId)
               .run();
           }
@@ -1115,8 +1259,9 @@ export default {
 
         if (pathname === "/api/crm/proposal-blueprint" && method === "GET") {
           const cat = url.searchParams.get("category") || "clinic";
+          const tier = url.searchParams.get("tier") || "tier_2";
           const settings = await readSettings(env.DB);
-          return json(defaultProposalBlueprint(cat, settings.default_setup_fee_inr, settings.default_monthly_retainer_inr));
+          return json(defaultProposalBlueprint(cat, settings.default_setup_fee_inr, settings.default_monthly_retainer_inr, tier));
         }
 
         if (pathname === "/api/crm/outreach/run" && method === "POST") {
@@ -1153,14 +1298,19 @@ export default {
 
           const slug = slugify(bizName);
           const normCat = normalizeIndustry(category);
-          const retainer = Number(body.monthly_retainer_inr ?? settings.default_monthly_retainer_inr);
+          const pkgTier = String(body.package_tier || "tier_2");
+          const tierCfg = PLAYBOOK_TIERS[pkgTier] || PLAYBOOK_TIERS.tier_2;
+          const retainer = Number(body.monthly_retainer_inr ?? tierCfg.retainerInr ?? settings.default_monthly_retainer_inr);
           const ts = nowIstIso();
+          const defaultAssets = JSON.stringify({ faq_sheet: false, dedicated_wa_number: false, calendar_access: false, past_patient_csv: false });
+          const defaultTests = JSON.stringify({ clean_booking: false, messy_hinglish: false, pain_escalation: false, waitlist_trigger: false, manual_staff_pause: false });
 
           await env.DB.prepare(
             `INSERT INTO clients (
               client_slug, client_name, lead_id, category, city, contact_person, phone, email,
-              monthly_retainer_inr, google_sheet_url, whatsapp_phone_id, status, onboarded_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)
+              monthly_retainer_inr, google_sheet_url, whatsapp_phone_id, package_tier, pilot_split_status,
+              onboarding_assets_json, handover_tests_json, week1_recall_done, sunday_kpi_enabled, status, onboarded_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '50_UPFRONT_PAID', ?, ?, 0, 1, 'ACTIVE', ?)
             ON CONFLICT(client_slug) DO UPDATE SET monthly_retainer_inr = excluded.monthly_retainer_inr`
           )
             .bind(
@@ -1175,6 +1325,9 @@ export default {
               retainer,
               String(body.google_sheet_url || ""),
               String(body.whatsapp_phone_id || "YOUR_WHATSAPP_PHONE_NUMBER_ID"),
+              pkgTier,
+              defaultAssets,
+              defaultTests,
               ts
             )
             .run();
@@ -1182,12 +1335,37 @@ export default {
           const existingMetric = await env.DB.prepare("SELECT id FROM client_metrics WHERE client_slug = ? LIMIT 1").bind(slug).first();
           if (!existingMetric) {
             await env.DB.prepare(
-              "INSERT INTO client_metrics (client_slug, month_ym, leads_automated, bookings_recovered, hours_saved, revenue_impact_inr, notes, created_at) VALUES (?, ?, 42, 7, 18, 24500, 'Initial 72-hr deployment batch', ?)"
+              "INSERT INTO client_metrics (client_slug, month_ym, leads_automated, bookings_recovered, hours_saved, revenue_impact_inr, notes, created_at) VALUES (?, ?, 42, 7, 18, 24500, 'Week-1 50/50 Pilot setup initialized', ?)"
             )
               .bind(slug, currentIstYm(), ts)
               .run();
           }
           return json({ status: "ok", client_slug: slug, client_name: bizName, category: normCat });
+        }
+
+        const clientChecklistMatch = pathname.match(/^\/api\/crm\/clients\/([^/]+)\/checklist$/);
+        if (clientChecklistMatch && method === "PATCH") {
+          const slug = clientChecklistMatch[1];
+          const body = (await request.json()) as Record<string, unknown>;
+          await env.DB.prepare(
+            `UPDATE clients SET
+              onboarding_assets_json = COALESCE(?, onboarding_assets_json),
+              handover_tests_json = COALESCE(?, handover_tests_json),
+              pilot_split_status = COALESCE(?, pilot_split_status),
+              week1_recall_done = COALESCE(?, week1_recall_done),
+              sunday_kpi_enabled = COALESCE(?, sunday_kpi_enabled)
+            WHERE client_slug = ?`
+          )
+            .bind(
+              body.onboarding_assets ? JSON.stringify(body.onboarding_assets) : null,
+              body.handover_tests ? JSON.stringify(body.handover_tests) : null,
+              body.pilot_split_status ? String(body.pilot_split_status) : null,
+              body.week1_recall_done !== undefined ? (body.week1_recall_done ? 1 : 0) : null,
+              body.sunday_kpi_enabled !== undefined ? (body.sunday_kpi_enabled ? 1 : 0) : null,
+              slug
+            )
+            .run();
+          return json({ status: "ok" });
         }
 
         const wfMatch = pathname.match(/^\/api\/crm\/clients\/([^/]+)\/workflow$/);

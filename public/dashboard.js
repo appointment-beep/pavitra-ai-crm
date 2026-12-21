@@ -2,18 +2,40 @@ let crmData = null;
 let crmMode = "table";
 let quickFilter = "all";
 let activeCallLead = null;
+let activeMysteryLead = null;
 let activeProposalLeadId = "";
 let quoteItems = [];
+window._lead360Scripts = {};
 
 const TITLES = {
-  overview: "Overview & Sales Pipeline",
-  crm: "Leads, Calling & Pipeline CRM",
-  meetings: "Meetings & Due Follow-Ups",
-  proposals: "Proposals & Quotations",
-  outreach: "Automated Outreach Sequencer",
-  clients: "Active Clients & Delivery",
-  integrations: "Integrations, Exports & 8 PM Digest",
+  overview: "Dental Sales Command Center",
+  crm: "Dental Clinic Pipeline & Calling CRM",
+  meetings: "15-Min Demo Meetings & Next Actions",
+  proposals: "50/50 Pilot Proposals & Tier Pricing",
+  outreach: "14-Day WhatsApp Follow-Up Cadence",
+  clients: "Week-1 Onboarding & 5-Test Handover",
+  playbook: "Dental Clinic AI Sales Playbook (India)",
+  integrations: "Integrations, Google Sheets & 8 PM Digest",
 };
+
+function stageLabel(st) {
+  return (crmData?.stage_labels && crmData.stage_labels[st]) || st;
+}
+
+function buildLeadScriptsLocal(l) {
+  const clinic = l?.name || "[Clinic Name]";
+  const docRaw = String(l?.contact_person || "").trim().replace(/^dr\.?\s*/i, "");
+  const doc = docRaw ? `Dr. ${docRaw}` : "Dr. [Doctor Name]";
+  const area = String(l?.city || "").trim() || "[Area]";
+  const delay = String(l?.test_delay_label || "").trim() || "[X hours later / next morning]";
+  return {
+    mysteryTestMsg: "Hi, do you offer single-sitting RCT and dental implants? Looking for an evening appointment slot this week.",
+    scriptA: l?.icebreaker_whatsapp || `Hi ${doc} / ${clinic} team — this is Dhanvant. Quick heads-up: I sent a test patient enquiry on your WhatsApp around [3:00 PM / 8:30 PM] asking about an evening RCT slot, and the reply came ${delay}. Totally normal when staff is busy chairside—but high-ticket implant/RCT leads usually move to the next clinic on Google Maps within 15 minutes.\n\nWith the new Oct 2026 NDC rules tightening discount ads and before/after reels, fast replies + past-patient recalls are now the safest way to fill chairs. I recorded a 60-second demo using ${clinic}'s name showing how enquiries get captured in English/Hinglish in seconds—without replacing Practo or your current system.\n\nOkay if I send the short video here?`,
+    scriptB: `Hi [Name / ma'am], Dhanvant here—I work with dental clinics in ${area} on reducing repeated WhatsApp enquiries while you're assisting Doctor chairside. Quick question, not a long pitch: when patients message after 8 PM or while you're inside with a patient, how do you usually catch up on those messages—next morning? [Listen & write down her exact frustration]\n\nGot it—that's exactly what we automate so messages get logged cleanly and pause the second you step in. When is the best 2-minute window to speak with ${doc}, around lunch (1:30–2:30 PM) or right before evening OPD (4:15–4:45 PM)?`,
+    scriptC: `Hi ${doc}, Dhanvant here—I have just 30 seconds. I'm helping specialty clinics keep implant and RCT chairs full by capturing after-hours WhatsApp leads in under a minute and automatically following up on pending quotes and 6-month recalls—without changing your current software. Yesterday your WhatsApp took ${delay} to reply to a test slot enquiry. Worth a quick 15-minute screen-share this week so I can show you how it works live?`,
+    scriptD: `Hi, I'm Dhanvant—I live nearby in ${area}. I noticed ${doc}'s clinic (${clinic}) has strong reviews on Google. I build simple WhatsApp follow-up and patient-recall systems for dental clinics so reception doesn't lose evening enquiries. Is the doctor free for 2 minutes, or could I leave this 1-page summary and follow up on WhatsApp?`,
+  };
+}
 
 function showToast(msg, isError = false) {
   const el = document.getElementById("toast");
@@ -149,6 +171,7 @@ function switchView(v) {
   document.getElementById("pageTitle").textContent = TITLES[v];
   if (v === "integrations") loadSettings();
   if (v === "proposals") renderProposalLeadsBox();
+  if (v === "playbook") renderPlaybookHub();
 }
 
 // --- Auth ---
@@ -214,58 +237,94 @@ async function loadOverview() {
 
   const stageSel = document.getElementById("crmStageFilter");
   const curVal = stageSel.value;
-  stageSel.innerHTML = '<option value="all">All Stages</option>' + crmData.stages.map((s) => `<option value="${s}">${s}</option>`).join("");
+  stageSel.innerHTML = '<option value="all">All Stages</option>' + crmData.stages.map((s) => `<option value="${s}">${esc(stageLabel(s))}</option>`).join("");
   stageSel.value = curVal || "all";
 
   const srcSel = document.getElementById("crmSourceFilter");
   if (srcSel) {
     const curSrc = srcSel.value;
-    const sources = Array.from(new Set(leads.map((l) => (l.source || "Manual").trim()).filter(Boolean))).sort();
+    const sources = Array.from(new Set(leads.map((l) => (l.source || "Google Maps").trim()).filter(Boolean))).sort();
     srcSel.innerHTML = '<option value="all">All Sources</option>' + sources.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
     srcSel.value = sources.includes(curSrc) ? curSrc : "all";
   }
 
-  document.getElementById("cdStage").innerHTML = crmData.stages.map((s) => `<option value="${s}">${s}</option>`).join("");
+  document.getElementById("cdStage").innerHTML = crmData.stages.map((s) => `<option value="${s}">${esc(stageLabel(s))}</option>`).join("");
   document.getElementById("cdDisposition").innerHTML = crmData.dispositions.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
 
-  // Clickable 8-stage pipeline cards
+  // Today's Side-Hustle Routine (IST Day of Week)
+  const istDow = new Date(Date.now() + 330 * 60000).getUTCDay();
+  const todayRoutine = (crmData.playbook?.weeklyRoutine || []).find((r) => r.dow === istDow);
+  if (todayRoutine) {
+    document.getElementById("todayRoutineDay").textContent = `${todayRoutine.day} (${todayRoutine.time})`;
+    document.getElementById("todayRoutineTask").textContent = todayRoutine.task;
+  }
+
+  // Clickable 7-stage playbook pipeline cards
   document.getElementById("stageGrid").innerHTML = crmData.stages
     .map((st) => `
       <button onclick="jumpToStage('${st}')" class="rounded-2xl border border-purple-200/15 bg-black/30 p-3 text-center transition hover:border-[#a7f3d0]/60">
         <div class="text-lg font-black text-white">${sc[st] || 0}</div>
-        <div class="text-[9px] font-bold tracking-wider text-purple-200/75">${st}</div>
+        <div class="text-[10px] font-bold tracking-wide text-purple-200/80">${esc(stageLabel(st))}</div>
       </button>`)
     .join("");
 
-  // Industry distribution bars
-  const indCounts = { clinic: 0, gym: 0, restaurant: 0, ca: 0, lawyer: 0, other: 0 };
-  leads.forEach((l) => { indCounts[l.category] = (indCounts[l.category] || 0) + 1; });
-  const maxInd = Math.max(1, ...Object.values(indCounts));
-  document.getElementById("industryMix").innerHTML = Object.entries(indCounts)
+  // Mystery Shop Priority Mix
+  const tierCounts = { TIER_1_HOT: 0, TIER_2_WARM: 0, TIER_3_LOW: 0, UNSET: 0 };
+  leads.forEach((l) => { tierCounts[l.mystery_tier || "UNSET"] = (tierCounts[l.mystery_tier || "UNSET"] || 0) + 1; });
+  const maxTier = Math.max(1, ...Object.values(tierCounts));
+  const tierMeta = {
+    TIER_1_HOT: ["🔥 Tier 1 Hot (2h+/No Reply)", "from-rose-400 to-amber-300"],
+    TIER_2_WARM: ["⚡ Tier 2 Warm (15m–2h)", "from-[#c4b5fd] to-[#bae6fd]"],
+    TIER_3_LOW: ["🟢 Tier 3 Low (<15m Recalls)", "from-[#a7f3d0] to-emerald-400"],
+    UNSET: ["🔬 Pending Mystery Shop", "from-slate-400 to-purple-300"],
+  };
+  document.getElementById("industryMix").innerHTML = Object.entries(tierCounts)
     .map(([k, v]) => {
-      const pct = Math.round((v / maxInd) * 100);
+      const pct = Math.round((v / maxTier) * 100);
+      const [lbl, grad] = tierMeta[k] || [k, "from-[#c4b5fd] to-[#a7f3d0]"];
       return `
-      <div onclick="jumpToIndustry('${k}')" class="cursor-pointer space-y-1">
-        <div class="flex justify-between text-[11px]"><span class="uppercase font-semibold text-purple-100">${k}</span><span class="font-bold text-[#a7f3d0]">${v}</span></div>
-        <div class="h-1.5 rounded-full bg-white/10"><div class="h-1.5 rounded-full bg-gradient-to-r from-[#c4b5fd] to-[#a7f3d0]" style="width:${pct}%"></div></div>
+      <div onclick="jumpToMysteryTier('${k}')" class="cursor-pointer space-y-1">
+        <div class="flex justify-between text-[11px]"><span class="font-semibold text-purple-100">${lbl}</span><span class="font-bold text-[#a7f3d0]">${v}</span></div>
+        <div class="h-1.5 rounded-full bg-white/10"><div class="h-1.5 rounded-full bg-gradient-to-r ${grad}" style="width:${pct}%"></div></div>
       </div>`;
     })
     .join("");
 
-  // Priority Call Queue (top 4 active leads)
-  const queue = leads.filter((l) => !["CLOSED_WON", "LOST"].includes(l.status)).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 4);
+  // 30-Day Funnel Benchmarks vs Actuals
+  const fa = crmData.funnel_actuals || {};
+  const benchmarks = [
+    ["Clinics Scraped & Added", fa.scraped_total || 0, "60/mo"],
+    ["Slow Responders (T1+T2)", fa.slow_responders || 0, "35–40/mo"],
+    ["15-Min Demos Booked", fa.demos_booked || 0, "8–10/mo"],
+    ["Paid 50/50 Pilots Closed", fa.pilots_closed || 0, "2–3/mo"],
+  ];
+  const fBox = document.getElementById("funnel30DayBox");
+  if (fBox) {
+    fBox.innerHTML = `<div class="text-[10px] font-bold uppercase tracking-wider text-[#bae6fd]">30-Day Playbook Funnel</div>` +
+      benchmarks.map(([lbl, cur, tgt]) => `<div class="flex justify-between"><span class="text-purple-200/75">${lbl}</span><span class="font-bold text-white">${cur} <span class="text-purple-200/50">/ ${tgt}</span></span></div>`).join("");
+  }
+
+  // Priority Queue (Slow Responders & Un-tested ICP clinics)
+  const tierWeight = { TIER_1_HOT: 30, TIER_2_WARM: 20, UNSET: 10, TIER_3_LOW: 5 };
+  const queue = leads
+    .filter((l) => !["CLOSED_WON", "LOST"].includes(l.status) && !["budget_solo", "corporate_chain"].includes(l.clinic_type))
+    .sort((a, b) => ((tierWeight[b.mystery_tier] || 0) + (b.score || 0)) - ((tierWeight[a.mystery_tier] || 0) + (a.score || 0)))
+    .slice(0, 4);
   document.getElementById("priorityQueue").innerHTML = queue.length
     ? queue
         .map((l) => `
-        <div class="flex items-center justify-between rounded-xl border border-purple-200/10 bg-black/35 px-3 py-2">
-          <div>
-            <div class="font-bold text-white">${esc(l.name)} <span class="text-[#a7f3d0]">(${l.score}/10)</span></div>
-            <div class="text-[10px] text-purple-200/65">${esc(l.category)} • ${esc(l.status)}</div>
+        <div class="flex items-center justify-between gap-2 rounded-xl border border-purple-200/10 bg-black/35 px-3 py-2">
+          <div class="min-w-0">
+            <div class="truncate font-bold text-white">${esc(l.name)} <span class="text-[#a7f3d0]">(${l.score}/10)</span></div>
+            <div class="truncate text-[10px] text-purple-200/70">${esc(stageLabel(l.status))} • ${esc(l.test_delay_label || "Needs 3 PM/8:30 PM test")}</div>
           </div>
-          <button onclick="startCallFlow('${l.lead_id}')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">📞 Call</button>
+          <div class="flex shrink-0 gap-1">
+            ${l.mystery_tier === "UNSET" ? `<button onclick="openMysteryShopModal('${l.lead_id}')" class="rounded-lg bg-[#bae6fd] px-2 py-1 text-[10px] font-extrabold text-[#160409]">🔬 Test</button>` : ""}
+            <button onclick="startCallFlow('${l.lead_id}')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">📞 Call</button>
+          </div>
         </div>`)
         .join("")
-    : '<p class="text-xs text-purple-200/60">No active leads yet. Click + Punch Lead.</p>';
+    : '<p class="text-xs text-purple-200/60">Clean slate! Add specialty clinics (2–5 chairs, 4.3★+, 80+ reviews) via + Punch Lead or Bulk Upload.</p>';
 
   renderCrmView();
   renderMeetingsAndFollowups();
@@ -286,9 +345,15 @@ function jumpToIndustry(ind) {
   renderCrmView();
 }
 
+function jumpToMysteryTier(tier) {
+  switchView("crm");
+  document.getElementById("crmScoreFilter").value = tier;
+  renderCrmView();
+}
+
 function applyQuickFilter(mode) {
   quickFilter = mode;
-  if (["PROPOSAL_SENT", "CLOSED_WON"].includes(mode)) {
+  if (["PILOT_SENT", "CLOSED_WON", "DEMO_BOOKED"].includes(mode)) {
     document.getElementById("crmStageFilter").value = mode;
     quickFilter = "all";
   } else if (mode === "all") {
@@ -297,7 +362,7 @@ function applyQuickFilter(mode) {
   renderCrmView();
 }
 
-// --- Lead CRM (Inline Stage Dropdown + Table + Kanban) ---
+// --- Lead CRM (Playbook Inline Stage Dropdown + Table + Kanban) ---
 function setCrmMode(mode) {
   crmMode = mode;
   document.getElementById("btnTableMode").className = mode === "table" ? "rounded-lg bg-[#c4b5fd] px-3 py-1 font-bold text-[#160409]" : "rounded-lg px-3 py-1 font-semibold text-purple-100";
@@ -309,32 +374,31 @@ function setCrmMode(mode) {
 
 function getFilteredLeads() {
   const q = (document.getElementById("crmSearch")?.value || "").trim().toLowerCase();
-  const ind = document.getElementById("crmIndustryFilter")?.value || "all";
+  const icp = document.getElementById("crmIndustryFilter")?.value || "all";
   const st = document.getElementById("crmStageFilter")?.value || "all";
-  const scoreF = document.getElementById("crmScoreFilter")?.value || "all";
+  const tierF = document.getElementById("crmScoreFilter")?.value || "all";
   const srcF = document.getElementById("crmSourceFilter")?.value || "all";
   const sortMode = document.getElementById("crmSort")?.value || "updated_desc";
 
   const filtered = (crmData?.leads || []).filter((l) => {
-    if (ind !== "all" && l.category !== ind) return false;
+    if (icp !== "all" && (l.clinic_type || "growth_specialty") !== icp) return false;
     if (st !== "all" && l.status !== st) return false;
-    if (srcF !== "all" && (l.source || "Manual") !== srcF) return false;
-    const sc = Number(l.score || 0);
-    if (scoreF === "hot" && sc < 8) return false;
-    if (scoreF === "warm" && (sc < 5 || sc >= 8)) return false;
-    if (scoreF === "cold" && sc >= 5) return false;
-    if (quickFilter === "hot" && sc < 8) return false;
+    if (srcF !== "all" && (l.source || "Google Maps") !== srcF) return false;
+    const mTier = l.mystery_tier || "UNSET";
+    if (tierF !== "all" && mTier !== tierF) return false;
+    if (quickFilter === "tier1" && mTier !== "TIER_1_HOT") return false;
+    if (quickFilter === "untested" && mTier !== "UNSET") return false;
     if (quickFilter === "due" && !l.next_followup_at) return false;
     if (quickFilter === "multi" && extractLeadPhones(l.phone).all.length < 2) return false;
+    if (quickFilter === "revisit60" && l.status !== "LOST") return false;
     if (!q) return true;
-    return [l.name, l.contact_person, l.phone, l.city, l.source, l.last_disposition].some((v) => String(v || "").toLowerCase().includes(q));
+    return [l.name, l.contact_person, l.phone, l.city, l.source, l.last_disposition, l.test_delay_label].some((v) => String(v || "").toLowerCase().includes(q));
   });
 
   filtered.sort((a, b) => {
     if (sortMode === "score_desc") return (b.score || 0) - (a.score || 0);
     if (sortMode === "score_asc") return (a.score || 0) - (b.score || 0);
     if (sortMode === "name_asc") return String(a.name || "").localeCompare(String(b.name || ""));
-    if (sortMode === "name_desc") return String(b.name || "").localeCompare(String(a.name || ""));
     if (sortMode === "reviews_desc") return (b.review_count || 0) - (a.review_count || 0);
     return String(b.updated_at || "").localeCompare(String(a.updated_at || ""));
   });
@@ -350,6 +414,14 @@ function resetCrmFilters() {
   document.getElementById("crmSourceFilter").value = "all";
   document.getElementById("crmSort").value = "updated_desc";
   renderCrmView();
+}
+
+async function clearAllLeadsWithConfirm() {
+  if (!confirm("Remove ALL leads from CRM permanently?")) return;
+  const res = await fetch("/api/crm/leads", { method: "DELETE" });
+  if (!res.ok) return showToast("Failed to clear leads.", true);
+  showToast("All leads removed from CRM.");
+  loadOverview();
 }
 
 async function cleanupMultiPhones() {
@@ -372,19 +444,26 @@ async function updateLeadStage(leadId, newStage) {
 }
 
 function renderStageOptions(selected) {
-  return (crmData?.stages || []).map((s) => `<option value="${s}" ${s === selected ? "selected" : ""}>${s}</option>`).join("");
+  return (crmData?.stages || []).map((s) => `<option value="${s}" ${s === selected ? "selected" : ""}>${esc(stageLabel(s))}</option>`).join("");
+}
+
+function mysteryBadgeHtml(tier, delayLabel) {
+  if (tier === "TIER_1_HOT") return `<span class="inline-flex rounded-full bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 text-[10px] font-extrabold text-rose-200">🔥 Tier 1 Hot</span><div class="mt-1 text-[11px] text-rose-200/85">${esc(delayLabel || "2+ hrs / No reply")}</div>`;
+  if (tier === "TIER_2_WARM") return `<span class="inline-flex rounded-full bg-amber-400/15 border border-amber-300/35 px-2 py-0.5 text-[10px] font-extrabold text-amber-200">⚡ Tier 2 Warm</span><div class="mt-1 text-[11px] text-amber-100/80">${esc(delayLabel || "15m–2h")}</div>`;
+  if (tier === "TIER_3_LOW") return `<span class="inline-flex rounded-full bg-[#a7f3d0]/15 border border-[#a7f3d0]/35 px-2 py-0.5 text-[10px] font-extrabold text-[#a7f3d0]">🟢 Tier 3 Low</span><div class="mt-1 text-[11px] text-[#a7f3d0]/80">${esc(delayLabel || "<15m (Pitch Recalls)")}</div>`;
+  return `<span class="inline-flex rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-purple-200/80">🔬 Pending Test</span><div class="mt-1 text-[10px] text-purple-200/55">Run 3 PM / 8:30 PM WA</div>`;
 }
 
 function renderCrmView() {
   const leads = getFilteredLeads();
   const totalLeads = (crmData?.leads || []).length;
   const countEl = document.getElementById("crmResultCount");
-  if (countEl) countEl.textContent = `Showing ${leads.length} of ${totalLeads} leads`;
+  if (countEl) countEl.textContent = `Showing ${leads.length} of ${totalLeads} clinics`;
 
   if (crmMode === "table") {
     const tbody = document.getElementById("crmTableBody");
     if (!leads.length) {
-      tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-purple-200/60">No leads match this filter.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-purple-200/60">No clinic leads yet. Click "+ Punch Lead" or "Bulk Upload" to start your 50–60 clinic batch!</td></tr>';
       return;
     }
     tbody.innerHTML = leads
@@ -396,6 +475,11 @@ function renderCrmView() {
               .map((n) => `<a href="tel:${esc(n)}" title="Call alternate number" class="rounded-md border border-purple-200/20 bg-white/5 px-1.5 py-0.5 text-[10px] text-purple-200/80 hover:border-[#bae6fd]">${esc(n)}</a>`)
               .join("")}</div>`
           : "";
+        const icpInfo = crmData?.clinic_types?.[l.clinic_type || "growth_specialty"];
+        const icpBadge = icpInfo?.skip
+          ? `<span class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold text-rose-200">SKIP: ${esc(icpInfo.label)}</span>`
+          : `<span class="rounded bg-[#bae6fd]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#bae6fd]">${l.chairs_count || 3} chairs • ${esc(icpInfo?.action || "Target")}</span>`;
+
         return `
       <tr class="hover:bg-white/5">
         <td class="px-4 py-3">
@@ -403,7 +487,10 @@ function renderCrmView() {
             <span class="rounded-md bg-[#a7f3d0]/15 px-2 py-0.5 text-[11px] font-bold text-[#a7f3d0]">${l.score}/10</span>
             <button onclick="openLead360('${l.lead_id}')" class="font-bold text-white hover:text-[#bae6fd] text-left">${esc(l.name)}</button>
           </div>
-          <div class="mt-0.5 text-[11px] text-purple-200/70">${esc(l.category.toUpperCase())} • ${esc(l.city || "India")} ${l.contact_person ? "• " + esc(l.contact_person) : ""}</div>
+          <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-purple-200/75">
+            ${l.contact_person ? `<span>${esc(l.contact_person)}</span><span>•</span>` : ""}
+            ${icpBadge}
+          </div>
         </td>
         <td class="px-4 py-3 text-xs">
           <div class="flex items-center gap-1.5 font-medium text-white">
@@ -411,20 +498,25 @@ function renderCrmView() {
             ${phones.secondary.length ? `<span class="rounded-full bg-[#c4b5fd]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#c4b5fd]">+${phones.secondary.length}</span>` : ""}
           </div>
           ${secHtml}
-          <div class="mt-0.5 text-purple-200/60">${esc(l.email || l.source)}</div>
+          <div class="mt-1 text-[11px] text-purple-200/70">${esc(l.city || "India")} • ${esc(l.source || "Google Maps")}${l.review_count ? ` • ⭐ ${l.google_rating || "4.5"} (${l.review_count})` : ""}</div>
+        </td>
+        <td class="px-4 py-3 text-xs">
+          ${mysteryBadgeHtml(l.mystery_tier || "UNSET", l.test_delay_label)}
+          <button onclick="openMysteryShopModal('${l.lead_id}')" class="mt-1.5 block text-[10px] font-bold text-[#bae6fd] hover:underline">🔬 Log / Edit Delay</button>
         </td>
         <td class="px-4 py-3 text-xs">
           <select onchange="updateLeadStage('${l.lead_id}', this.value)" class="rounded-xl border border-[#c4b5fd]/40 bg-[#120307] px-2.5 py-1 text-[11px] font-bold text-[#c4b5fd]">
             ${renderStageOptions(l.status)}
           </select>
-          ${l.last_disposition ? `<div class="mt-1 text-[11px] text-[#bae6fd]">${esc(l.last_disposition)}</div>` : ""}
+          <div class="mt-1 text-[11px] text-purple-100/80">Next: ${l.next_followup_at ? esc(l.next_followup_at.replace("T", " ").slice(0, 16)) : (l.revisit_at ? `Revisit ${esc(l.revisit_at)}` : "—")}</div>
+          ${l.last_disposition ? `<div class="text-[10px] text-[#bae6fd]">${esc(l.last_disposition)}</div>` : ""}
         </td>
-        <td class="px-4 py-3 text-xs text-purple-100/80">${l.next_followup_at ? esc(l.next_followup_at.replace("T", " ").slice(0, 16)) : "—"}</td>
         <td class="px-4 py-3">
           <div class="flex flex-wrap gap-1.5">
+            <button onclick="openMysteryShopModal('${l.lead_id}')" class="rounded-lg border border-[#bae6fd]/40 bg-[#bae6fd]/10 px-2 py-1 text-[11px] font-bold text-[#bae6fd]">🔬 Test</button>
             <button onclick="startCallFlow('${l.lead_id}')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 text-[11px] font-extrabold text-[#160409] hover:opacity-90">📞 Call</button>
-            <a href="https://wa.me/${esc(primaryWa)}?text=${encodeURIComponent(l.icebreaker_whatsapp || "")}" target="_blank" class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-200">💬 WA</a>
-            <button onclick="openProposalBuilder('${l.lead_id}')" class="rounded-lg bg-[#c4b5fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">📄 Quote</button>
+            <a href="https://wa.me/${esc(primaryWa)}?text=${encodeURIComponent(buildLeadScriptsLocal(l).scriptA)}" target="_blank" class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-200">💬 Script A</a>
+            <button onclick="openProposalBuilder('${l.lead_id}')" class="rounded-lg bg-[#c4b5fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">📄 Pilot</button>
             ${l.status === "CLOSED_WON" ? `<button onclick="onboardLead('${l.lead_id}')" class="rounded-lg bg-[#bae6fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">Onboard</button>` : ""}
             <button onclick="deleteLeadWithConfirm('${l.lead_id}', '${esc(l.name).replace(/'/g, "\\'")}')" title="Delete Lead" class="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">🗑️</button>
           </div>
@@ -445,22 +537,24 @@ function renderCrmView() {
               <button onclick="openLead360('${l.lead_id}')" class="text-left text-xs font-bold text-white hover:text-[#bae6fd]">${esc(l.name)}</button>
               <span class="rounded bg-[#a7f3d0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">${l.score}/10</span>
             </div>
-            <div class="text-[11px] text-purple-200/70">${esc(l.category)} • ${esc(phones.primary)}${phones.secondary.length ? ` (+${phones.secondary.length})` : ""}</div>
+            <div class="text-[11px] text-purple-200/70">${esc(l.city || "Area")} • ${esc(phones.primary)}</div>
+            ${l.test_delay_label ? `<div class="text-[10px] text-rose-200">Delay: ${esc(l.test_delay_label)}</div>` : ""}
             <select onchange="updateLeadStage('${l.lead_id}', this.value)" class="w-full rounded-lg border border-purple-200/20 bg-[#120307] px-2 py-1 text-[10px] font-bold text-[#c4b5fd]">
               ${renderStageOptions(l.status)}
             </select>
             <div class="flex flex-wrap gap-1">
-              <button onclick="startCallFlow('${l.lead_id}')" class="rounded bg-[#a7f3d0] px-2 py-0.5 text-[10px] font-extrabold text-[#160409]">📞 Call</button>
-              <button onclick="openProposalBuilder('${l.lead_id}')" class="rounded bg-[#c4b5fd] px-2 py-0.5 text-[10px] font-extrabold text-[#160409]">📄 Quote</button>
+              <button onclick="openMysteryShopModal('${l.lead_id}')" class="rounded bg-[#bae6fd]/20 px-2 py-0.5 text-[10px] font-bold text-[#bae6fd]">🔬</button>
+              <button onclick="startCallFlow('${l.lead_id}')" class="rounded bg-[#a7f3d0] px-2 py-0.5 text-[10px] font-extrabold text-[#160409]">📞</button>
+              <button onclick="openProposalBuilder('${l.lead_id}')" class="rounded bg-[#c4b5fd] px-2 py-0.5 text-[10px] font-extrabold text-[#160409]">📄</button>
               <button onclick="deleteLeadWithConfirm('${l.lead_id}', '${esc(l.name).replace(/'/g, "\\'")}')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">🗑️</button>
             </div>
           </div>`;
           })
           .join("");
         return `
-        <div class="min-w-[215px] glass rounded-2xl p-3 space-y-2">
+        <div class="min-w-[220px] glass rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between border-b border-purple-200/15 pb-2">
-            <span class="text-[11px] font-extrabold text-white">${st}</span>
+            <span class="text-[11px] font-extrabold text-white">${esc(stageLabel(st))}</span>
             <span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold">${items.length}</span>
           </div>
           <div class="space-y-2">${cards || '<p class="py-3 text-center text-[11px] text-purple-200/40">Empty</p>'}</div>
@@ -482,11 +576,16 @@ async function submitPunchLead(e) {
     body: JSON.stringify({
       name: document.getElementById("pName").value,
       contact_person: document.getElementById("pContact").value,
-      category: document.getElementById("pCat").value,
+      category: document.getElementById("pCat").value || "clinic",
+      clinic_type: document.getElementById("pClinicType").value,
+      chairs_count: Number(document.getElementById("pChairs").value || 3),
       phone: document.getElementById("pPhone").value,
       city: document.getElementById("pCity").value,
       email: document.getElementById("pEmail").value,
-      source: document.getElementById("pSource").value || "Manual",
+      source: document.getElementById("pSource").value || "Google Maps",
+      review_count: Number(document.getElementById("pReviews").value || 0),
+      google_rating: Number(document.getElementById("pRating").value || 4.5),
+      test_delay_label: document.getElementById("pDelay").value,
       notes: document.getElementById("pNotes").value,
     }),
   });
@@ -494,7 +593,46 @@ async function submitPunchLead(e) {
   if (!res.ok) return showToast(data.detail || "Could not add lead", true);
   closeModal("punchLeadModal");
   e.target.reset();
-  showToast(`Lead punched: ${data.lead.name} (Score ${data.lead.score}/10).`);
+  showToast(`Clinic punched: ${data.lead.name} (ICP Score ${data.lead.score}/10).`);
+  loadOverview();
+}
+
+// --- Mystery Shop Modal (Section 3) ---
+function openMysteryShopModal(leadId) {
+  const lead = (crmData?.leads || []).find((l) => l.lead_id === leadId);
+  if (!lead) return;
+  activeMysteryLead = lead;
+  const phones = extractLeadPhones(lead.phone);
+  const waNum = phones.primary.replace(/\D/g, "");
+  document.getElementById("msClinicName").textContent = lead.name;
+  document.getElementById("msMeta").textContent = `${lead.contact_person || "Clinic Team"} • ${phones.primary} • ${lead.city || "India"}`;
+  const testText = document.getElementById("msTestPrompt").value;
+  document.getElementById("msLaunchWa").href = `https://wa.me/${waNum}?text=${encodeURIComponent(testText)}`;
+  document.getElementById("msDelayInput").value = lead.test_delay_label || "";
+  document.getElementById("msTierSelect").value = lead.mystery_tier && lead.mystery_tier !== "UNSET" ? lead.mystery_tier : "TIER_1_HOT";
+  openModal("mysteryShopModal");
+}
+
+function setMysteryPreset(tier, label) {
+  document.getElementById("msTierSelect").value = tier;
+  document.getElementById("msDelayInput").value = label;
+}
+
+async function submitMysteryShop(e) {
+  e.preventDefault();
+  if (!activeMysteryLead) return;
+  const res = await fetch(`/api/crm/leads/${activeMysteryLead.lead_id}/mystery-shop`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      test_delay_label: document.getElementById("msDelayInput").value,
+      preset_tier: document.getElementById("msTierSelect").value,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) return showToast(data.detail || "Could not save delay.", true);
+  closeModal("mysteryShopModal");
+  showToast(`Mystery Shop logged (${data.lead.mystery_tier}) & Script A generated for ${data.lead.name}!`);
   loadOverview();
 }
 
@@ -543,19 +681,59 @@ function startCallFlow(leadId) {
     (phones.secondary.length
       ? ` <span class="ml-1 inline-flex flex-wrap gap-1">${phones.secondary.map((p) => `<a href="tel:${esc(p)}" class="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-[#a7f3d0] underline">${esc(p)}</a>`).join("")}</span>`
       : "");
-  document.getElementById("cdStage").value = lead.status === "NEW" ? "CONNECTED" : lead.status;
+  document.getElementById("cdStage").value = lead.status === "NEW_LEAD" || lead.status === "TESTED" ? "CONTACTED" : lead.status;
   document.getElementById("cdDisposition").value = crmData.dispositions[0];
   document.getElementById("cdNotes").value = "";
   document.getElementById("cdAddMeeting").checked = false;
   document.getElementById("cdMeetingBox").classList.add("hidden");
-  document.getElementById("cdMtgTitle").value = `PavitraAI AI Automation Demo — ${lead.name}`;
-  setFollowupOffset(1);
+  document.getElementById("cdMtgTitle").value = `15-Min Live Dental WhatsApp Demo — ${lead.name}`;
+  document.getElementById("cdMtgAgenda").value = "Two live screens: Patient WhatsApp (left) + Google Sheet/Calendar (right) + 1-Line Recall ROI + Tier 2 50/50 Pilot.";
+  setFollowupOffset(2);
+  showCallPlaybookTab("scriptB");
   openModal("callDispositionModal");
+}
+
+function showCallPlaybookTab(tab) {
+  ["scriptB", "scriptC", "discovery", "objections", "demo"].forEach((k) => {
+    const btn = document.getElementById(`cpTab-${k}`);
+    if (btn) {
+      btn.className = k === tab
+        ? "rounded-lg bg-[#c4b5fd] px-2.5 py-1 text-[11px] font-bold text-[#160409]"
+        : "rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-purple-100";
+    }
+  });
+  const box = document.getElementById("cpBody");
+  if (!box) return;
+  const scripts = buildLeadScriptsLocal(activeCallLead || {});
+  const pb = crmData?.playbook || {};
+  if (tab === "scriptB") {
+    box.textContent = scripts.scriptB;
+  } else if (tab === "scriptC") {
+    box.textContent = scripts.scriptC;
+  } else if (tab === "discovery") {
+    box.innerHTML = (pb.discoveryQuestions || [])
+      .map((d, i) => `<div class="mb-2 border-b border-purple-200/10 pb-1.5"><strong>Q${i + 1}:</strong> ${esc(d.q)} <span class="text-[#a7f3d0]">[${esc(d.pointsTo)}]</span></div>`)
+      .join("");
+  } else if (tab === "objections") {
+    box.innerHTML = (pb.objections || [])
+      .map((o) => `<div class="mb-2 border-b border-purple-200/10 pb-1.5"><div class="font-bold text-rose-200">${esc(o.obj)}</div><div class="text-[#a7f3d0]">${esc(o.reply)}</div></div>`)
+      .join("");
+  } else {
+    box.innerHTML = (pb.demoFlow15Min || [])
+      .map((s) => `<div class="mb-1.5"><strong class="text-[#bae6fd]">${esc(s.slot)}:</strong> ${esc(s.doWhat)}</div>`)
+      .join("") + `<div class="mt-2 rounded-lg bg-[#a7f3d0]/10 p-2 text-[#a7f3d0]"><strong>Closing Line:</strong> ${esc(pb.closingLine || "")}</div>`;
+  }
+}
+
+function setLostRevisit60() {
+  document.getElementById("cdStage").value = "LOST";
+  document.getElementById("cdDisposition").value = "Lost - Revisit in 60 Days";
+  setFollowupOffset(60);
 }
 
 function setFollowupOffset(days) {
   const dt = new Date(Date.now() + days * 86400000 + 330 * 60000);
-  const localStr = dt.toISOString().slice(0, 11) + "11:00";
+  const localStr = dt.toISOString().slice(0, 11) + "13:30";
   document.getElementById("cdFollowup").value = localStr;
   document.getElementById("cdMtgTime").value = localStr;
 }
@@ -563,7 +741,7 @@ function setFollowupOffset(days) {
 function toggleMeetingFields() {
   const checked = document.getElementById("cdAddMeeting").checked;
   document.getElementById("cdMeetingBox").classList.toggle("hidden", !checked);
-  if (checked) document.getElementById("cdStage").value = "DEMO_SCHEDULED";
+  if (checked) document.getElementById("cdStage").value = "DEMO_BOOKED";
 }
 
 async function saveCallPayload() {
@@ -600,7 +778,7 @@ async function submitCallDisposition(e) {
 }
 
 async function saveCallAndOpenProposal() {
-  document.getElementById("cdStage").value = "PROPOSAL_SENT";
+  document.getElementById("cdStage").value = "PILOT_SENT";
   await saveCallPayload();
   const leadId = activeCallLead?.lead_id;
   closeModal("callDispositionModal");
@@ -654,8 +832,9 @@ async function openProposalBuilder(leadId = "") {
   activeProposalLeadId = leadId;
   const lead = (crmData?.leads || []).find((l) => l.lead_id === leadId);
   document.getElementById("qBiz").value = lead?.name || "";
-  document.getElementById("qContact").value = lead?.contact_person || "Founder";
+  document.getElementById("qContact").value = lead?.contact_person || "Dr. Owner";
   document.getElementById("qCat").value = lead?.category || "clinic";
+  document.getElementById("qTier").value = "tier_2";
   document.getElementById("qPhone").value = extractLeadPhones(lead?.phone || "").primary;
   document.getElementById("qEmail").value = lead?.email || "";
   document.getElementById("qDiscount").value = 0;
@@ -665,8 +844,9 @@ async function openProposalBuilder(leadId = "") {
 }
 
 async function loadProposalBlueprint() {
-  const cat = document.getElementById("qCat").value;
-  const res = await fetch(`/api/crm/proposal-blueprint?category=${encodeURIComponent(cat)}`);
+  const cat = document.getElementById("qCat").value || "clinic";
+  const tier = document.getElementById("qTier")?.value || "tier_2";
+  const res = await fetch(`/api/crm/proposal-blueprint?category=${encodeURIComponent(cat)}&tier=${encodeURIComponent(tier)}`);
   const bp = await res.json();
   document.getElementById("qProblem").value = bp.problemStatement || "";
   document.getElementById("qRoi").value = bp.expectedRoi || "";
@@ -712,7 +892,8 @@ async function submitProposal(e) {
       lead_id: activeProposalLeadId,
       business_name: document.getElementById("qBiz").value,
       contact_person: document.getElementById("qContact").value,
-      category: document.getElementById("qCat").value,
+      category: document.getElementById("qCat").value || "clinic",
+      tier: document.getElementById("qTier")?.value || "tier_2",
       phone: document.getElementById("qPhone").value,
       email: document.getElementById("qEmail").value,
       timeline: document.getElementById("qTimeline").value,
@@ -942,14 +1123,20 @@ async function openLead360(leadId) {
   if (!res.ok) return showToast("Could not load lead history.", true);
   const data = await res.json();
   const l = data.lead;
+  window._lead360Scripts = data.scripts || buildLeadScriptsLocal(l);
   document.getElementById("l360Name").textContent = l.name;
-  document.getElementById("l360Meta").textContent = `${l.category.toUpperCase()} • ${l.phone} • ${l.city} • Stage: ${l.status}`;
-  document.getElementById("l360Wa").value = l.icebreaker_whatsapp || "";
+  document.getElementById("l360Meta").textContent = `${l.contact_person || "Clinic Team"} • ${l.phone} • ${l.city || "India"} • Delay: ${l.test_delay_label || "Pending"} • Stage: ${stageLabel(l.status)}`;
+  document.getElementById("l360Wa").value = window._lead360Scripts.scriptA || l.icebreaker_whatsapp || "";
   document.getElementById("l360CallHistory").innerHTML = (data.call_logs || []).length
-    ? data.call_logs.map((c) => `<div class="rounded-xl bg-black/35 p-2.5"><strong class="text-[#a7f3d0]">${esc(c.disposition)}</strong> &rarr; ${esc(c.stage_after)} <span class="text-purple-200/50">(${esc(c.logged_at)})</span><div>${esc(c.notes)}</div></div>`).join("")
+    ? data.call_logs.map((c) => `<div class="rounded-xl bg-black/35 p-2.5"><strong class="text-[#a7f3d0]">${esc(c.disposition)}</strong> &rarr; ${esc(stageLabel(c.stage_after))} <span class="text-purple-200/50">(${esc(c.logged_at)})</span><div>${esc(c.notes)}</div></div>`).join("")
     : '<p class="text-purple-200/50">No calls logged yet.</p>';
   document.getElementById("l360DeleteBtn").onclick = () => deleteLead(leadId);
   openModal("lead360Modal");
+}
+
+function switch360Script(key) {
+  const val = (window._lead360Scripts && window._lead360Scripts[key]) || "";
+  document.getElementById("l360Wa").value = val;
 }
 
 async function deleteLead(leadId) {
@@ -993,30 +1180,206 @@ async function onboardLead(leadId) {
   switchView("clients");
 }
 
+async function toggleClientCheck(slug, group, key, checked) {
+  const c = (crmData?.clients || []).find((x) => x.client_slug === slug);
+  if (!c) return;
+  const payload = {};
+  if (group === "assets") {
+    const cur = (() => { try { return JSON.parse(c.onboarding_assets_json || "{}"); } catch { return {}; } })();
+    cur[key] = checked;
+    payload.onboarding_assets = cur;
+  } else if (group === "tests") {
+    const cur = (() => { try { return JSON.parse(c.handover_tests_json || "{}"); } catch { return {}; } })();
+    cur[key] = checked;
+    payload.handover_tests = cur;
+  } else if (group === "week1") {
+    payload.week1_recall_done = checked;
+  } else if (group === "sunday_kpi") {
+    payload.sunday_kpi_enabled = checked;
+  }
+  const res = await fetch(`/api/crm/clients/${slug}/checklist`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) {
+    showToast("Week-1 checklist saved.");
+    loadOverview();
+  }
+}
+
 function renderClients() {
   const clients = crmData?.clients || [];
   const mets = crmData?.client_metrics || [];
   document.getElementById("clientsGrid").innerHTML = clients.length
     ? clients.map((c) => {
         const m = mets.find((x) => x.client_slug === c.client_slug) || {};
+        const assets = (() => { try { return JSON.parse(c.onboarding_assets_json || "{}"); } catch { return {}; } })();
+        const tests = (() => { try { return JSON.parse(c.handover_tests_json || "{}"); } catch { return {}; } })();
+        const assetItems = [
+          ["faq_sheet", "1. Approved FAQ Sheet (hours, pin, fees, doctors)"],
+          ["dedicated_wa_number", "2. Dedicated Phone Number for Official WA API"],
+          ["calendar_access", "3. Calendar / Synced Chair Access"],
+          ["past_patient_csv", "4. Past Patient CSV (last 6–24 months)"],
+        ];
+        const testItems = [
+          ["clean_booking", "Test 1: Clean appointment booking"],
+          ["messy_hinglish", "Test 2: Messy Hinglish ('Kal shaam RCT slot?')"],
+          ["pain_escalation", "Test 3: Severe pain escalation (bot_paused=TRUE)"],
+          ["waitlist_trigger", "Test 4: Cancellation waitlist trigger"],
+          ["manual_staff_pause", "Test 5: Manual staff reply pauses bot"],
+        ];
         return `
-        <div class="glass rounded-3xl p-5 space-y-3">
-          <div class="flex items-start justify-between">
+        <div class="glass rounded-3xl p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
             <div>
               <h3 class="text-base font-bold text-white">${esc(c.client_name)}</h3>
-              <p class="text-xs text-purple-200/70">${esc(c.category.toUpperCase())} • ${esc(c.city)} • ${inr(c.monthly_retainer_inr)}/mo</p>
+              <p class="text-xs text-purple-200/70">${esc(c.package_tier || "tier_2").toUpperCase()} • ${esc(c.city)} • ${inr(c.monthly_retainer_inr)}/mo</p>
             </div>
-            <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">ACTIVE</span>
+            <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">${esc(c.pilot_split_status || "50/50 PILOT")}</span>
           </div>
           <div class="grid grid-cols-3 gap-2 rounded-2xl bg-black/35 p-3 text-center text-xs">
-            <div><div class="font-bold text-white">${m.leads_automated || 0}</div><div class="text-[10px] text-purple-200/60">Automated</div></div>
-            <div><div class="font-bold text-[#bae6fd]">${m.hours_saved || 0}h</div><div class="text-[10px] text-purple-200/60">Hours Saved</div></div>
-            <div><div class="font-bold text-[#a7f3d0]">${inr(m.revenue_impact_inr || 0)}</div><div class="text-[10px] text-purple-200/60">Impact</div></div>
+            <div><div class="font-bold text-white">${m.leads_automated || 0}</div><div class="text-[10px] text-purple-200/60">Recalled</div></div>
+            <div><div class="font-bold text-[#bae6fd]">${m.bookings_recovered || 0}</div><div class="text-[10px] text-purple-200/60">Booked Chairs</div></div>
+            <div><div class="font-bold text-[#a7f3d0]">${inr(m.revenue_impact_inr || 0)}</div><div class="text-[10px] text-purple-200/60">ROI</div></div>
           </div>
-          <a href="/api/crm/clients/${esc(c.client_slug)}/workflow" class="inline-block rounded-xl bg-[#bae6fd] px-3.5 py-1.5 text-xs font-extrabold text-[#160409]">Download n8n Workflow JSON</a>
+
+          <div class="grid gap-3 sm:grid-cols-2 text-[11px]">
+            <div class="rounded-2xl border border-purple-200/15 bg-black/25 p-3 space-y-1.5">
+              <div class="font-bold text-[#bae6fd]">4 Onboarding Assets (Same Day)</div>
+              ${assetItems.map(([k, lbl]) => `<label class="flex items-start gap-2 text-slate-200"><input type="checkbox" ${assets[k] ? "checked" : ""} onchange="toggleClientCheck('${c.client_slug}', 'assets', '${k}', this.checked)" class="mt-0.5 accent-[#bae6fd]" /><span>${lbl}</span></label>`).join("")}
+            </div>
+            <div class="rounded-2xl border border-purple-200/15 bg-black/25 p-3 space-y-1.5">
+              <div class="font-bold text-[#a7f3d0]">5-Test Staff Handover (Days 5–11)</div>
+              ${testItems.map(([k, lbl]) => `<label class="flex items-start gap-2 text-slate-200"><input type="checkbox" ${tests[k] ? "checked" : ""} onchange="toggleClientCheck('${c.client_slug}', 'tests', '${k}', this.checked)" class="mt-0.5 accent-[#a7f3d0]" /><span>${lbl}</span></label>`).join("")}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-purple-200/15 pt-3 text-[11px]">
+            <div class="flex flex-wrap gap-3">
+              <label class="flex items-center gap-1.5 text-[#c4b5fd]"><input type="checkbox" ${c.week1_recall_done ? "checked" : ""} onchange="toggleClientCheck('${c.client_slug}', 'week1', '', this.checked)" class="accent-[#c4b5fd]" /><span>Week-1 Recall (150–200 pts)</span></label>
+              <label class="flex items-center gap-1.5 text-[#a7f3d0]"><input type="checkbox" ${c.sunday_kpi_enabled !== 0 ? "checked" : ""} onchange="toggleClientCheck('${c.client_slug}', 'sunday_kpi', '', this.checked)" class="accent-[#a7f3d0]" /><span>Sunday 8 PM KPI Digest</span></label>
+            </div>
+            <a href="/api/crm/clients/${esc(c.client_slug)}/workflow" class="inline-block rounded-xl bg-[#bae6fd] px-3 py-1.5 text-xs font-extrabold text-[#160409]">Download n8n JSON</a>
+          </div>
         </div>`;
       }).join("")
-    : '<div class="col-span-2 glass rounded-3xl p-8 text-center text-sm text-purple-200/60">No active clients yet. Move a deal to CLOSED_WON and click Onboard.</div>';
+    : '<div class="col-span-2 glass rounded-3xl p-8 text-center text-sm text-purple-200/60">No active pilot clients yet. Move a clinic to <strong>7. Closed Won</strong> and click Onboard to unlock the 4 Assets &amp; 5-Test Handover checklist.</div>';
+}
+
+function renderPlaybookHub() {
+  const container = document.getElementById("playbookHubContent");
+  const pb = crmData?.playbook;
+  const tiers = crmData?.tiers || {};
+  const clinicTypes = crmData?.clinic_types || {};
+  if (!container || !pb) return;
+  const sampleScripts = buildLeadScriptsLocal({ name: "[Clinic Name]", contact_person: "[Doctor Name]", city: "[Area]", test_delay_label: "[X hours later / next morning]" });
+
+  container.innerHTML = `
+    <div class="glass rounded-3xl p-5 border border-[#a7f3d0]/30 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="rounded-full bg-[#a7f3d0]/15 px-3 py-1 text-[10px] font-extrabold text-[#a7f3d0]">KEY 2026 OPENING HOOK • PREPARED FOR ${esc(pb.ownerName.toUpperCase())}</span>
+        <span class="text-xs font-bold text-[#bae6fd]">~4–5 Hours/Week Operating Model</span>
+      </div>
+      <p class="text-sm font-bold text-white">${esc(pb.coreRule)}</p>
+      <p class="text-xs text-purple-100/80">${esc(pb.ndcHook)}</p>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      <div class="glass rounded-3xl p-5 space-y-3">
+        <h3 class="text-sm font-extrabold text-[#a7f3d0]">1. Who to Target vs. Skip (ICP Rules)</h3>
+        <div class="space-y-2 text-xs">
+          ${Object.values(clinicTypes).map((ct) => `
+            <div class="rounded-2xl border ${ct.skip ? "border-rose-400/25 bg-rose-500/5" : "border-[#a7f3d0]/25 bg-[#a7f3d0]/5"} p-3 flex items-start justify-between gap-3">
+              <div>
+                <div class="font-bold text-white">${esc(ct.label)}</div>
+                <div class="text-[11px] text-purple-200/75">${esc(ct.note)}</div>
+              </div>
+              <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${ct.skip ? "bg-rose-500/20 text-rose-200" : "bg-[#a7f3d0]/20 text-[#a7f3d0]"}">${esc(ct.action)}</span>
+            </div>`).join("")}
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-5 space-y-3">
+        <h3 class="text-sm font-extrabold text-[#bae6fd]">2. Where to Pull 50–60 Clinic Batch &amp; Target Zones</h3>
+        <div class="flex flex-wrap gap-1.5 text-[10px]">
+          ${(pb.targetZones || []).map((z) => `<span class="rounded-full bg-[#bae6fd]/10 border border-[#bae6fd]/25 px-2.5 py-0.5 font-semibold text-[#bae6fd]">${esc(z)}</span>`).join("")}
+        </div>
+        <div class="space-y-2 text-xs">
+          ${(pb.leadSources || []).map((s) => `
+            <div class="rounded-2xl border border-purple-200/15 bg-black/25 p-2.5">
+              <div class="font-bold text-white">${esc(s.name)}</div>
+              <div class="text-[11px] text-purple-100/80">${esc(s.filter)}</div>
+              <div class="text-[10px] text-[#a7f3d0]">Signal: ${esc(s.signal)}</div>
+            </div>`).join("")}
+        </div>
+      </div>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      <div class="glass rounded-3xl p-5 space-y-3">
+        <h3 class="text-sm font-extrabold text-[#c4b5fd]">3. Exact Copy-Paste Scripts (Mystery Shop + Openers)</h3>
+        <div class="space-y-3 text-xs">
+          ${[
+            ["Mystery Shop (~3:00 PM & ~8:30 PM)", sampleScripts.mysteryTestMsg],
+            ["Script A: WhatsApp Opener (After Delay + NDC Hook)", sampleScripts.scriptA],
+            ["Script B: Cold Call — Receptionist Gatekeeper", sampleScripts.scriptB],
+            ["Script C: Cold Call — Direct to Doctor", sampleScripts.scriptC],
+            ["Script D: Local Walk-In (1:30–2:30 PM)", sampleScripts.scriptD],
+          ].map(([title, body], idx) => `
+            <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#a7f3d0]">${esc(title)}</span>
+                <button type="button" onclick="navigator.clipboard?.writeText(document.getElementById('pbScript-${idx}').textContent); showToast('Copied script!')" class="rounded bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white">Copy</button>
+              </div>
+              <p id="pbScript-${idx}" class="whitespace-pre-wrap text-[11px] text-slate-200">${esc(body)}</p>
+            </div>`).join("")}
+        </div>
+      </div>
+
+      <div class="space-y-5">
+        <div class="glass rounded-3xl p-5 space-y-3">
+          <h3 class="text-sm font-extrabold text-[#a7f3d0]">4. Best IST Windows &amp; 14-Day Cadence</h3>
+          <div class="space-y-1.5 text-xs">
+            ${(pb.timingWindows || []).map((w) => `<div class="rounded-xl bg-black/30 px-3 py-2"><strong class="text-[#bae6fd]">${esc(w.channel)} (${esc(w.ist)}):</strong> <span class="text-slate-200">${esc(w.goal)}</span></div>`).join("")}
+          </div>
+          <div class="border-t border-purple-200/15 pt-2 space-y-1 text-[11px]">
+            ${(pb.cadence14Day || []).map((c) => `<div><strong class="text-[#c4b5fd]">Day ${c.day} (${esc(c.channel)}):</strong> ${esc(c.purpose)}</div>`).join("")}
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 space-y-3">
+          <h3 class="text-sm font-extrabold text-[#bae6fd]">5. Packages &amp; 1-Line ROI Math</h3>
+          <div class="space-y-2 text-xs">
+            ${Object.values(tiers).map((t) => `
+              <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3">
+                <div class="flex justify-between font-bold text-white"><span>${esc(t.name)}</span><span class="text-[#a7f3d0]">${esc(t.setupRange)} + ${esc(t.retainerRange)}</span></div>
+                <div class="text-[11px] text-purple-200/75">${esc(t.bestFor)}</div>
+              </div>`).join("")}
+          </div>
+          <div class="rounded-xl border border-[#a7f3d0]/25 bg-[#a7f3d0]/10 p-3 text-[11px] text-[#a7f3d0]">
+            <strong>1-Line ROI Math:</strong> ~1,500 past patients &times; 3% recall (90 days) = ~45 returning visits &rarr; 3–4 RCT/crown/implant cases (₹20k–₹40k each) = <strong>₹60,000–₹1,60,000 recovered</strong> vs ₹20k–₹30k setup!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      <div class="glass rounded-3xl p-5 space-y-3">
+        <h3 class="text-sm font-extrabold text-[#a7f3d0]">6. Non-Negotiable Safety &amp; NDC Compliance Guardrails</h3>
+        <div class="space-y-2 text-xs">
+          ${(pb.guardrails || []).map((g) => `<div class="rounded-xl border border-purple-200/15 bg-black/30 p-2.5"><strong class="text-white">${esc(g.title)}:</strong> <span class="text-purple-100/80">${esc(g.rule)}</span></div>`).join("")}
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-5 space-y-3">
+        <h3 class="text-sm font-extrabold text-[#c4b5fd]">7. Weekly Routine (~4–5 Hours/Week)</h3>
+        <div class="space-y-1.5 text-xs">
+          ${(pb.weeklyRoutine || []).map((r) => `<div class="flex items-start gap-3 rounded-xl bg-black/30 px-3 py-2"><span class="w-16 shrink-0 font-bold text-[#bae6fd]">${esc(r.day)} (${esc(r.time)})</span><span class="text-slate-200">${esc(r.task)}</span></div>`).join("")}
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 function renderIntegrationCards(s) {
