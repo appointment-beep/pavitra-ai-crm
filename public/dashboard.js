@@ -946,7 +946,7 @@ function renderProposals() {
           ${p.expected_roi ? `<div class="rounded-xl border border-[#a7f3d0]/20 bg-[#a7f3d0]/5 px-3 py-2 text-[11px] text-[#a7f3d0]">📈 ${esc(p.expected_roi)}</div>` : ""}
           <p class="text-xs text-slate-300">${esc(p.scope_summary)}</p>
           <div class="flex flex-wrap gap-2">
-            <button onclick='downloadProposalPdf(${JSON.stringify(p)})' class="rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold text-[#160409]">Download Full PDF</button>
+            <button onclick="downloadProposalById('${esc(p.proposal_id)}')" class="rounded-lg bg-white px-3 py-1.5 text-xs font-extrabold text-[#160409]">Download Full PDF</button>
             <a href="/proposal/${esc(p.proposal_id)}" target="_blank" class="rounded-lg bg-[#bae6fd] px-3 py-1.5 text-xs font-extrabold text-[#160409]">Open Client View</a>
             <a href="https://wa.me/${esc(primaryPhone.replace(/\D/g, ""))}?text=${encodeURIComponent(waMsg)}" target="_blank" class="rounded-lg border border-emerald-400/35 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-200">Send WhatsApp</a>
             <button onclick="deleteProposal('${esc(p.proposal_id)}', '${esc(p.business_name).replace(/'/g, "\\'")}')" class="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/25">🗑️ Delete Quote</button>
@@ -998,6 +998,12 @@ async function deleteLeadWithConfirm(leadId, name) {
   await fetch(`/api/crm/leads/${leadId}`, { method: "DELETE" });
   showToast(`Deleted lead: ${name}.`);
   loadOverview();
+}
+
+function downloadProposalById(proposalId) {
+  const p = (crmData?.proposals || []).find((x) => x.proposal_id === proposalId);
+  if (!p) return showToast("Proposal not found.", true);
+  downloadProposalPdf(p);
 }
 
 async function downloadProposalPdf(p) {
@@ -1124,7 +1130,7 @@ async function downloadProposalPdf(p) {
     document.body.appendChild(host);
     try {
       const canvas = await window.html2canvas(host, { scale: 2, backgroundColor: "#18040a", useCORS: true });
-      const imgData = canvas.toDataURL("image/png");
+      const imgData = canvas.toDataURL("image/jpeg", 0.92);
       const doc = new jsPDF({ unit: "mm", format: "a4" });
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
@@ -1134,7 +1140,7 @@ async function downloadProposalPdf(p) {
       let yOffset = 0;
       doc.setFillColor(24, 4, 10);
       doc.rect(0, 0, pageW, pageH, "F");
-      doc.addImage(imgData, "PNG", 0, yOffset, pageW, imgH);
+      doc.addImage(imgData, "JPEG", 0, yOffset, pageW, imgH);
       heightLeft -= pageH;
 
       while (heightLeft > 4) {
@@ -1142,7 +1148,7 @@ async function downloadProposalPdf(p) {
         doc.addPage();
         doc.setFillColor(24, 4, 10);
         doc.rect(0, 0, pageW, pageH, "F");
-        doc.addImage(imgData, "PNG", 0, yOffset, pageW, imgH);
+        doc.addImage(imgData, "JPEG", 0, yOffset, pageW, imgH);
         heightLeft -= pageH;
       }
       doc.save(`${p.proposal_id}.pdf`);
