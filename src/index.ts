@@ -353,7 +353,7 @@ async function runOutreachDrip(env: Env, dryRun: boolean, originUrl: string) {
       category: lead.category,
     });
     const msgByDay: Record<number, string> = {
-      1: lead.icebreaker_whatsapp || scripts.scriptA,
+      1: scripts.scriptA,
       3: scripts.day3,
       7: scripts.day7,
       14: scripts.day14,

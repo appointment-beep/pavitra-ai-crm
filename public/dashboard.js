@@ -25,14 +25,19 @@ function stageLabel(st) {
   return (crmData?.stage_labels && crmData.stage_labels[st]) || st;
 }
 
-function formatPocGreetingLocal(contactPerson, category, fallbackName) {
+function formatPocGreetingLocal(contactPerson, category, fallbackName, bizName) {
   const raw = String(contactPerson || "").trim();
-  if (!raw) return fallbackName;
-  const cleaned = raw.replace(/^(dr\.?\s*)/i, "").trim();
-  const isDoctor = category === "clinic" && (/^dr\.?\s/i.test(raw) || cleaned.length > 0);
-  if (isDoctor && category === "clinic") {
-    return /^dr\.?/i.test(raw) ? raw : `Dr. ${cleaned}`;
+  if (!raw) {
+    const drInBiz = String(bizName || "").match(/\bdr\.?\s+([a-z]{2,20})/i);
+    if (drInBiz && drInBiz[1]) {
+      const cap = drInBiz[1].charAt(0).toUpperCase() + drInBiz[1].slice(1);
+      return `Dr. ${cap}`;
+    }
+    return fallbackName;
   }
+  const cleaned = raw.replace(/^(dr\.?\s*)/i, "").split(/\s+/)[0].trim();
+  if (!cleaned) return fallbackName;
+  if (category === "clinic") return `Dr. ${cleaned}`;
   return `${cleaned} ji`;
 }
 
@@ -40,11 +45,11 @@ function buildLeadScriptsLocal(l) {
   const cat = String(l?.category || "clinic").toLowerCase();
   const biz = l?.name || (cat === "gym" ? "[Gym Name]" : "[Clinic Name]");
   const area = String(l?.city || "").trim() || "[Area]";
-  const poc = formatPocGreetingLocal(l?.contact_person, cat, `${biz} team`);
+  const poc = formatPocGreetingLocal(l?.contact_person, cat, `${biz} team`, biz);
 
   if (cat === "gym") {
     return {
-      scriptA: l?.icebreaker_whatsapp || `Hi ${poc}, Dhanvant here.\n\nQuick question — at ${biz}, how are you currently following up with people who enquire about membership fees or whose plan is expiring this week?`,
+      scriptA: `Hi ${poc}, Dhanvant here.\n\nQuick question — at ${biz}, how are you currently following up with people who enquire about membership fees or whose plan is expiring this week?`,
       scriptB: `Hi there, Dhanvant here — I work with gyms in ${area}.\n\nQuick question: when people message on Instagram/WhatsApp late evening asking for membership fees, or when renewals are due, do you message everyone manually?\n\nWe help studios reply in seconds and send gentle renewal reminders automatically so trainers stay focused on coaching. When is ${poc} free for 2 mins — around 1 PM or 4 PM?`,
       scriptC: `Hi ${poc}, Dhanvant here — got 20 seconds?\n\nMost busy gyms tell us trainers are busy on the floor while half of trial enquiries and monthly renewals slip through manual WhatsApp follow-ups.\n\nWe set up a simple WhatsApp assistant that handles trial enquiries and polite renewal reminders automatically. Open to a quick 10-min live look this week?`,
       scriptD: `Hi, I'm Dhanvant from nearby. Saw ${biz}'s reviews in ${area}. We help gyms automate fee enquiries and membership renewal reminders on WhatsApp so trainers don't chase people manually. Is ${poc} free for 2 mins?`,
@@ -55,7 +60,7 @@ function buildLeadScriptsLocal(l) {
   }
 
   return {
-    scriptA: l?.icebreaker_whatsapp || `Hi ${poc}, Dhanvant here.\n\nQuick question — at ${biz}, how are you currently handling patient enquiries that come on WhatsApp after 8 PM or while you're busy with a patient?`,
+    scriptA: `Hi ${poc}, Dhanvant here.\n\nQuick question — at ${biz}, how are you currently handling patient enquiries that come on WhatsApp after 8 PM or while you're busy with a patient?`,
     scriptB: `Hi Ma'am, Dhanvant here — I work with clinics in ${area}.\n\nQuick question: when patients message on WhatsApp after closing or while you're assisting Doctor, do you reply the next morning?\n\nWe set up a polite WhatsApp assistant that answers basic timings/booking questions in seconds and steps aside the moment you reply. What's a good 2-min slot for ${poc} — 1:30 PM lunch or 4:15 PM?`,
     scriptC: `Hi ${poc}, Dhanvant here — got 20 seconds?\n\nMost busy clinics lose evening WhatsApp enquiries and pending treatment follow-ups simply because staff is busy with patients.\n\nWe set up instant WhatsApp replies and gentle patient check-up reminders without touching Practo or your current software. Open to a 10-min live demo this week?`,
     scriptD: `Hi, I'm Dhanvant from nearby. Saw ${biz}'s great Google reviews in ${area}. I help clinics reply to evening WhatsApp enquiries automatically so no patient books elsewhere. Is ${poc} free for 2 mins?`,

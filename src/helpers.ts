@@ -268,9 +268,16 @@ export function scoreLead(input: {
   return { score, painPoint: painByIndustry[ind] };
 }
 
-function formatPocGreeting(contactPerson: string | undefined, category: string, fallbackTeam: string): string {
+function formatPocGreeting(contactPerson: string | undefined, category: string, fallbackTeam: string, bizName?: string): string {
   const raw = String(contactPerson || "").trim();
-  if (!raw) return fallbackTeam;
+  if (!raw) {
+    const drInBiz = String(bizName || "").match(/\bdr\.?\s+([a-z]{2,20})/i);
+    if (drInBiz && drInBiz[1]) {
+      const cap = drInBiz[1].charAt(0).toUpperCase() + drInBiz[1].slice(1);
+      return `Dr. ${cap}`;
+    }
+    return fallbackTeam;
+  }
   if (category === "clinic") {
     const clean = raw.replace(/^dr\.?\s*/i, "").split(/\s+/)[0];
     return clean ? `Dr. ${clean}` : fallbackTeam;
@@ -289,7 +296,7 @@ export function buildPlaybookScripts(input: {
   const cat = normalizeIndustry(input.category || "clinic");
   const biz = input.name || (cat === "gym" ? "your gym" : "your clinic");
   const area = (input.city || "").trim() || "your area";
-  const poc = formatPocGreeting(input.contactPerson, cat, `${biz} team`);
+  const poc = formatPocGreeting(input.contactPerson, cat, `${biz} team`, biz);
 
   if (cat === "gym") {
     return {
