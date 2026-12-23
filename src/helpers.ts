@@ -268,6 +268,89 @@ export function scoreLead(input: {
   return { score, painPoint: painByIndustry[ind] };
 }
 
+export function buildLeadInsights(input: {
+  name?: string;
+  category?: string;
+  clinicType?: string;
+  chairsCount?: number;
+  googleRating?: number | null;
+  reviewCount?: number;
+  website?: string;
+  score?: number;
+  city?: string;
+}): {
+  automation_gaps: string;
+  recommended_ai_offer: string;
+  qualification_reason: string;
+} {
+  const ind = normalizeIndustry(input.category || "clinic");
+  const cType = input.clinicType || "growth_specialty";
+  const reviews = Number(input.reviewCount || 0);
+  const rating = input.googleRating !== undefined && input.googleRating !== null && !Number.isNaN(Number(input.googleRating))
+    ? Number(input.googleRating)
+    : null;
+  const chairs = Number(input.chairsCount || 3);
+  const score = Number(input.score || 6);
+  const site = String(input.website || "").trim().toLowerCase();
+  const hasRealSite = Boolean(site && !["instagram.com", "facebook.com", "practo.com", "linktr.ee"].some((h) => site.includes(h)));
+  const area = String(input.city || "").trim() || "local area";
+
+  let automation_gaps = "";
+  if (ind === "clinic") {
+    const busyNote = reviews >= 80
+      ? `High enquiry volume (${reviews} Google reviews) means front desk staff can miss incoming WhatsApps while chairside.`
+      : "Evening WhatsApp enquiries after 8 PM sit unanswered until the next morning.";
+    const siteGap = hasRealSite
+      ? "Static website without an instant 24/7 WhatsApp slot-booking flow."
+      : "No dedicated website booking engine — relies heavily on manual phone/WhatsApp replies.";
+    automation_gaps = `${busyNote} ${siteGap} Missing automated 6-month patient check-up reminders.`;
+  } else if (ind === "gym") {
+    const busyNote = reviews >= 80
+      ? `Strong local demand (${reviews} reviews) with walk-in/Instagram membership enquiries hitting trainers during peak floor hours.`
+      : "After-hours fee and free-trial enquiries wait hours for a manual reply.";
+    const siteGap = hasRealSite
+      ? "Website lacks instant WhatsApp trial booking and Day 3/Day 7 follow-ups."
+      : "No automated trial-to-member nurturing or monthly/quarterly renewal reminder sequence.";
+    automation_gaps = `${busyNote} ${siteGap}`;
+  } else if (ind === "restaurant") {
+    automation_gaps = "Peak weekend table booking queries go unanswered on busy evenings; no automated VIP diner offer or review follow-up.";
+  } else if (ind === "ca") {
+    automation_gaps = "Manual WhatsApp document chasing before GST/ITR deadlines; recurring client reminders handled one-by-one.";
+  } else if (ind === "lawyer") {
+    automation_gaps = "Unqualified client enquiries mixed with serious consultations; slow after-hours WhatsApp response and scheduling.";
+  } else {
+    automation_gaps = "Slow replies to after-hours WhatsApp enquiries, manual follow-ups, and no automated repeat-customer check-ins.";
+  }
+
+  let recommended_ai_offer = "";
+  if (cType === "multi_branch" || cType === "dental_tourism" || chairs >= 6 || reviews >= 220) {
+    recommended_ai_offer = ind === "gym"
+      ? "Tier 3: Multi-Branch AI Concierge (₹45,000 setup + ₹20,000/mo) — 24/7 Hinglish/English WhatsApp booking, trial converter & automated membership renewals."
+      : "Tier 3: Full AI Front Desk (₹45,000 setup + ₹20,000/mo) — 24/7 Hinglish/English WhatsApp booking, smart urgency routing & recall automation.";
+  } else if (reviews >= 60 || score >= 7) {
+    recommended_ai_offer = ind === "gym"
+      ? "Tier 2: Trial Converter & Renewal Pilot (₹25,000 setup [50/50 split] + ₹15,000/mo) — Instant fee replies, 7-day trial follow-ups & expiry reminders."
+      : "Tier 2: Follow-Up & Chair-Filler Pilot (₹25,000 setup [50/50 split] + ₹15,000/mo) — Instant evening replies, Day 3 follow-ups & 6-month recall automation.";
+  } else {
+    recommended_ai_offer = "Tier 1: Starter Instant Reply Assistant (₹15,000 setup + ₹7,500/mo) — 24/7 WhatsApp greeting, fee/timing FAQ replies & lead capture.";
+  }
+
+  let qualification_reason = "";
+  if (cType === "budget_solo" || cType === "corporate_chain") {
+    qualification_reason = cType === "budget_solo"
+      ? `Low Priority (${score}/10): Smaller solo setup likely sensitive to monthly retainers — deprioritize until busy clinics/gyms are covered.`
+      : `Low Priority (${score}/10): Large corporate chain with centralized tech teams and slow approvals — focus on independent owners first.`;
+  } else {
+    const ratingPart = rating ? `${rating}★ rating` : "active Google Maps listing";
+    const reviewPart = reviews > 0 ? `across ${reviews} reviews in ${area}` : `operating in ${area}`;
+    const sitePart = hasRealSite ? "Already invests online, making ROI easy to prove." : "No website booking flow yet, so WhatsApp AI delivers an immediate visible win.";
+    const fitLabel = score >= 8 ? "High-Fit Lead" : score >= 5 ? "Qualified Fit" : "Starter Fit";
+    qualification_reason = `${fitLabel} (${score}/10): Established ${ind === "gym" ? "fitness studio" : ind === "clinic" ? "clinic" : "business"} (${ratingPart} ${reviewPart}). ${sitePart}`;
+  }
+
+  return { automation_gaps, recommended_ai_offer, qualification_reason };
+}
+
 function formatPocGreeting(contactPerson: string | undefined, category: string, fallbackTeam: string, bizName?: string): string {
   const raw = String(contactPerson || "").trim();
   if (!raw) {

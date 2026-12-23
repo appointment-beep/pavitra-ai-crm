@@ -13,6 +13,7 @@ import { isValidRealIndianPhone, scrapeLeadsForLocation } from "./scraper";
 import {
   buildClientN8nWorkflow,
   buildGoogleCalendarUrl,
+  buildLeadInsights,
   buildPlaybookScripts,
   CALL_DISPOSITIONS,
   classifyMysteryDelay,
@@ -82,6 +83,9 @@ interface LeadRow {
   website: string;
   score: number;
   pain_point: string;
+  automation_gaps?: string;
+  recommended_ai_offer?: string;
+  qualification_reason?: string;
   test_delay_label: string;
   mystery_tier: string;
   mystery_shop_at: string;
@@ -197,6 +201,27 @@ async function dispatchWebhook(
   }
 }
 
+function withLeadInsights(lead: LeadRow): LeadRow {
+  if (lead.automation_gaps && lead.recommended_ai_offer && lead.qualification_reason) return lead;
+  const gen = buildLeadInsights({
+    name: lead.name,
+    category: lead.category,
+    clinicType: lead.clinic_type,
+    chairsCount: lead.chairs_count,
+    googleRating: lead.google_rating,
+    reviewCount: lead.review_count,
+    website: lead.website,
+    score: lead.score,
+    city: lead.city,
+  });
+  return {
+    ...lead,
+    automation_gaps: lead.automation_gaps || gen.automation_gaps,
+    recommended_ai_offer: lead.recommended_ai_offer || gen.recommended_ai_offer,
+    qualification_reason: lead.qualification_reason || gen.qualification_reason,
+  };
+}
+
 async function upsertLead(
   db: D1Database,
   input: {
@@ -214,6 +239,9 @@ async function upsertLead(
     website?: string;
     score?: number;
     painPoint?: string;
+    automationGaps?: string;
+    recommendedAiOffer?: string;
+    qualificationReason?: string;
     testDelayLabel?: string;
     mysteryTier?: string;
     mysteryShopAt?: string;
@@ -232,6 +260,20 @@ async function upsertLead(
     .bind(storedPhone, primaryPhone, `%${primaryPhone}%`)
     .first<LeadRow>();
   const ts = nowIstIso();
+  const computedInsights = buildLeadInsights({
+    name: input.name,
+    category: input.category,
+    clinicType: input.clinicType,
+    chairsCount: input.chairsCount,
+    googleRating: input.googleRating,
+    reviewCount: input.reviewCount,
+    website: input.website,
+    score: input.score,
+    city: input.city,
+  });
+  const automationGaps = input.automationGaps || computedInsights.automation_gaps;
+  const recommendedAiOffer = input.recommendedAiOffer || computedInsights.recommended_ai_offer;
+  const qualificationReason = input.qualificationReason || computedInsights.qualification_reason;
 
   if (existing) {
     await db
@@ -249,6 +291,9 @@ async function upsertLead(
           website = COALESCE(NULLIF(?, ''), website),
           score = COALESCE(?, score),
           pain_point = COALESCE(NULLIF(?, ''), pain_point),
+          automation_gaps = COALESCE(NULLIF(?, ''), automation_gaps),
+          recommended_ai_offer = COALESCE(NULLIF(?, ''), recommended_ai_offer),
+          qualification_reason = COALESCE(NULLIF(?, ''), qualification_reason),
           icebreaker_whatsapp = COALESCE(NULLIF(?, ''), icebreaker_whatsapp),
           icebreaker_email = COALESCE(NULLIF(?, ''), icebreaker_email),
           notes = COALESCE(NULLIF(?, ''), notes),
@@ -269,6 +314,9 @@ async function upsertLead(
         input.website || "",
         input.score ?? null,
         input.painPoint || "",
+        automationGaps,
+        recommendedAiOffer,
+        qualificationReason,
         input.icebreakerWhatsapp || "",
         input.icebreakerEmail || "",
         input.notes || "",
@@ -277,7 +325,7 @@ async function upsertLead(
       )
       .run();
     const updated = await db.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(existing.lead_id).first<LeadRow>();
-    return { lead: updated!, created: false };
+    return { lead: withLeadInsights(updated!), created: false };
   }
 
   const leadId = `lead_${crypto.randomUUID().slice(0, 8)}`;
@@ -286,9 +334,9 @@ async function upsertLead(
     .prepare(
       `INSERT INTO leads (
         lead_id, name, contact_person, category, clinic_type, chairs_count, phone, email, city, source, google_rating, review_count, website,
-        score, pain_point, test_delay_label, mystery_tier, mystery_shop_at, icebreaker_whatsapp, icebreaker_email, status, last_disposition, next_followup_at,
+        score, pain_point, automation_gaps, recommended_ai_offer, qualification_reason, test_delay_label, mystery_tier, mystery_shop_at, icebreaker_whatsapp, icebreaker_email, status, last_disposition, next_followup_at,
         followup_stage, notes, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 0, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 0, ?, ?, ?)`
     )
     .bind(
       leadId,
@@ -306,6 +354,9 @@ async function upsertLead(
       (input.website || "").trim(),
       input.score ?? 6,
       input.painPoint || "",
+      automationGaps,
+      recommendedAiOffer,
+      qualificationReason,
       input.testDelayLabel || "",
       input.mysteryTier || "UNSET",
       input.mysteryShopAt || "",
@@ -319,7 +370,7 @@ async function upsertLead(
     )
     .run();
   const createdRow = await db.prepare("SELECT * FROM leads WHERE lead_id = ?").bind(leadId).first<LeadRow>();
-  return { lead: createdRow!, created: true };
+  return { lead: withLeadInsights(createdRow!), created: true };
 }
 
 async function runOutreachDrip(env: Env, dryRun: boolean, originUrl: string) {
@@ -804,7 +855,7 @@ export default {
 
           return json({
             brand_name: settings.brand_name,
-            leads,
+            leads: leads.map(withLeadInsights),
             meetings,
             proposals,
             clients,
@@ -969,6 +1020,9 @@ export default {
               website,
               score,
               painPoint,
+              automationGaps: pick("automation_gaps", "automation gaps"),
+              recommendedAiOffer: pick("recommended_ai_offer", "recommended ai offer"),
+              qualificationReason: pick("qualification_reason", "qualification reason"),
               testDelayLabel: testDelay,
               mysteryTier,
               icebreakerWhatsapp: ice.whatsapp,
@@ -996,7 +1050,7 @@ export default {
             city: lead.city,
             category: lead.category,
           });
-          return json({ lead, call_logs: callLogs, meetings, proposals, scripts });
+          return json({ lead: withLeadInsights(lead), call_logs: callLogs, meetings, proposals, scripts });
         }
 
         if (leadDetailMatch && method === "PATCH") {

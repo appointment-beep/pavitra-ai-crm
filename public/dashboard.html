@@ -976,7 +976,7 @@
 
   <!-- MODAL: Lead 360 Inspector -->
   <div id="lead360Modal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
-    <div class="glass w-full max-w-2xl rounded-3xl p-6 shadow-2xl space-y-4">
+    <div class="glass my-4 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6 shadow-2xl space-y-4">
       <div class="flex items-start justify-between">
         <div>
           <h3 id="l360Name" class="text-lg font-extrabold text-white">Lead</h3>
@@ -984,6 +984,23 @@
         </div>
         <button onclick="closeModal('lead360Modal')" class="text-xl text-purple-200">&times;</button>
       </div>
+
+      <!-- 3 Key Lead Intelligence Cards -->
+      <div class="grid gap-3 md:grid-cols-3 text-xs">
+        <div class="rounded-2xl border border-rose-300/25 bg-rose-500/10 p-3.5 space-y-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-200">Automation Gaps</div>
+          <p id="l360Gaps" class="leading-relaxed text-slate-100"></p>
+        </div>
+        <div class="rounded-2xl border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 p-3.5 space-y-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#a7f3d0]">Recommended AI Offer</div>
+          <p id="l360Offer" class="leading-relaxed text-slate-100"></p>
+        </div>
+        <div class="rounded-2xl border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 p-3.5 space-y-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#c4b5fd]">Qualification Reason</div>
+          <p id="l360Qual" class="leading-relaxed text-slate-100"></p>
+        </div>
+      </div>
+
       <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap gap-1">

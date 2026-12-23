@@ -1176,8 +1176,15 @@ async function openLead360(leadId) {
   const l = data.lead;
   window._lead360Scripts = data.scripts || buildLeadScriptsLocal(l);
   document.getElementById("l360Name").textContent = l.name;
-  document.getElementById("l360Meta").textContent = `${l.contact_person || "Clinic Team"} • ${l.phone} • ${l.city || "India"} • Delay: ${l.test_delay_label || "Pending"} • Stage: ${stageLabel(l.status)}`;
-  document.getElementById("l360Wa").value = window._lead360Scripts.scriptA || l.icebreaker_whatsapp || "";
+  const ratingNote = l.google_rating ? ` • ⭐ ${l.google_rating} (${l.review_count || 0} reviews)` : "";
+  document.getElementById("l360Meta").textContent = `${l.contact_person || "Owner / Team"} • ${l.phone} • ${l.city || "India"} • Stage: ${stageLabel(l.status)}${ratingNote}`;
+  const gapsEl = document.getElementById("l360Gaps");
+  const offerEl = document.getElementById("l360Offer");
+  const qualEl = document.getElementById("l360Qual");
+  if (gapsEl) gapsEl.textContent = l.automation_gaps || l.pain_point || "Slow evening WhatsApp replies and manual follow-ups.";
+  if (offerEl) offerEl.textContent = l.recommended_ai_offer || "Tier 2: Follow-Up Pilot (₹25,000 setup [50/50 split] + ₹15,000/mo).";
+  if (qualEl) qualEl.textContent = l.qualification_reason || `Score ${l.score || 6}/10 active local business in ${l.city || "your target zone"}.`;
+  document.getElementById("l360Wa").value = window._lead360Scripts.scriptA || "";
   document.getElementById("l360CallHistory").innerHTML = (data.call_logs || []).length
     ? data.call_logs.map((c) => `<div class="rounded-xl bg-black/35 p-2.5"><strong class="text-[#a7f3d0]">${esc(c.disposition)}</strong> &rarr; ${esc(stageLabel(c.stage_after))} <span class="text-purple-200/50">(${esc(c.logged_at)})</span><div>${esc(c.notes)}</div></div>`).join("")
     : '<p class="text-purple-200/50">No calls logged yet.</p>';
