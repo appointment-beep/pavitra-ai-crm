@@ -326,15 +326,15 @@ function renderIndustries() {
   const sampleMsg = (pb.sampleMessages && pb.sampleMessages[safeWfIdx]) || "";
 
   document.getElementById("playbookDetail").innerHTML = `
-    <div class="playbook-animate grid gap-10 lg:grid-cols-12 items-center">
-      <div class="lg:col-span-5 tilt-scene">
+    <div class="playbook-animate grid gap-7 lg:grid-cols-12 lg:gap-10 items-center">
+      <div class="lg:col-span-5 tilt-scene pb-5 sm:pb-0">
         <div class="tilt-card relative" data-tilt-3d>
           <div class="cutout-pill aspect-[4/3] w-full bg-[#240914]">
             <img src="${pb.photo}" alt="${pb.photoAlt}" class="h-full w-full object-cover" />
           </div>
-          <div class="glass float-layer-2 absolute -bottom-4 right-4 rounded-2xl px-4 py-2.5">
+          <div class="glass float-layer-2 absolute -bottom-3 right-3 rounded-2xl px-3.5 py-2 sm:-bottom-4 sm:right-4 sm:px-4 sm:py-2.5">
             <span class="text-[10px] font-bold uppercase tracking-wider text-[#bae6fd]">${pb.badge}</span>
-            <p class="text-sm font-extrabold text-[#a7f3d0]">${pb.floatingTag}</p>
+            <p class="text-xs sm:text-sm font-extrabold text-[#a7f3d0]">${pb.floatingTag}</p>
           </div>
         </div>
       </div>

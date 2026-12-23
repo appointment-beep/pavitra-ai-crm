@@ -14,6 +14,10 @@
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
+    html, body {
+      overflow-x: clip;
+      max-width: 100%;
+    }
     body {
       background-color: #160409;
       background-image:
@@ -111,6 +115,29 @@
     html[data-theme="light"] tr:hover {
       background-color: rgba(205, 180, 255, 0.14) !important;
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (max-width: 767px) {
+      .mobile-card-table { display: block; width: 100%; }
+      .mobile-card-table thead { display: none; }
+      .mobile-card-table tbody { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; }
+      .mobile-card-table tr {
+        display: block;
+        border-radius: 1.15rem;
+        border: 1px solid rgba(196, 181, 253, 0.2);
+        background: rgba(18, 4, 9, 0.62);
+        padding: 0.85rem;
+      }
+      html[data-theme="light"] .mobile-card-table tr {
+        background: rgba(255, 255, 255, 0.92);
+        border-color: rgba(136, 19, 55, 0.16);
+      }
+      .mobile-card-table td {
+        display: block;
+        padding: 0.3rem 0 !important;
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen text-slate-100 antialiased selection:bg-[#c4b5fd] selection:text-[#160409]">
@@ -148,6 +175,7 @@
   <!-- Main CRM App Shell -->
   <div id="crmShell" class="hidden min-h-screen">
     <div class="flex min-h-screen">
+      <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 z-30 hidden bg-black/65 backdrop-blur-sm lg:hidden"></div>
       <!-- Sidebar (Resizable & Collapsible) -->
       <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 -translate-x-full flex-col border-r border-purple-200/15 bg-[#19050b]/95 backdrop-blur-xl transition-transform lg:relative lg:translate-x-0">
         <div id="sidebarResizer" class="hidden lg:block" title="Drag to resize sidebar"></div>
@@ -195,34 +223,34 @@
 
       <!-- Main Area -->
       <div class="flex flex-1 flex-col min-w-0">
-        <header class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-purple-200/15 bg-[#18040a]/85 px-4 py-3 backdrop-blur-xl sm:px-6">
-          <div class="flex items-center gap-3">
-            <button onclick="toggleSidebar()" class="rounded-lg border border-purple-200/20 bg-black/30 px-2.5 py-1.5 text-sm lg:hidden">☰</button>
-            <div>
-              <h1 id="pageTitle" class="text-base font-extrabold text-white sm:text-lg">Sales Command Center</h1>
-              <p class="text-[11px] text-purple-200/70">Clinics &amp; Gyms CRM &bull; Lead Generator &bull; 14-Day WhatsApp Follow-Up &bull; 50/50 Risk-Free Pilot</p>
+        <header class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-purple-200/15 bg-[#18040a]/85 px-3.5 py-2.5 backdrop-blur-xl sm:gap-3 sm:px-6 sm:py-3">
+          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <button onclick="toggleSidebar()" aria-label="Open menu" class="shrink-0 rounded-lg border border-purple-200/20 bg-black/30 px-2.5 py-1.5 text-sm lg:hidden">☰</button>
+            <div class="min-w-0">
+              <h1 id="pageTitle" class="truncate text-sm font-extrabold text-white sm:text-lg">Sales Command Center</h1>
+              <p class="hidden text-[11px] text-purple-200/70 sm:block">Clinics &amp; Gyms CRM &bull; Lead Generator &bull; 14-Day WhatsApp Follow-Up &bull; 50/50 Risk-Free Pilot</p>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="toggleTheme()" title="Toggle Light / Dark Mode" class="theme-toggle-btn rounded-xl border border-purple-200/20 bg-black/30 px-3 py-2 text-xs font-bold text-white hover:border-[#c4b5fd]/60">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button onclick="toggleTheme()" title="Toggle Light / Dark Mode" class="theme-toggle-btn rounded-xl border border-purple-200/20 bg-black/30 px-2.5 py-1.5 text-[11px] font-bold text-white hover:border-[#c4b5fd]/60 sm:px-3 sm:py-2 sm:text-xs">
               ☀️ Light
             </button>
-            <button onclick="openPunchLeadModal()" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] px-3.5 py-2 text-xs font-extrabold text-[#160409] shadow-lg">
+            <button onclick="openPunchLeadModal()" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] px-3 py-1.5 text-[11px] font-extrabold text-[#160409] shadow-lg sm:px-3.5 sm:py-2 sm:text-xs">
               + Punch Lead
             </button>
-            <button onclick="openBulkModal()" class="rounded-xl border border-[#c4b5fd]/35 bg-[#c4b5fd]/10 px-3 py-2 text-xs font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/20">
-              Bulk Upload
+            <button onclick="openBulkModal()" class="rounded-xl border border-[#c4b5fd]/35 bg-[#c4b5fd]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/20 sm:px-3 sm:py-2 sm:text-xs">
+              Bulk
             </button>
             <button onclick="openProposalBuilder()" class="hidden rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-2 text-xs font-bold text-[#bae6fd] hover:bg-[#bae6fd]/20 sm:inline-flex">
               + Quick Quote
             </button>
-            <button onclick="loadOverview()" class="rounded-xl border border-purple-200/20 bg-black/30 px-3 py-2 text-xs font-semibold text-white hover:border-[#bae6fd]/50">
-              Refresh
+            <button onclick="loadOverview()" title="Refresh CRM" class="rounded-xl border border-purple-200/20 bg-black/30 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:border-[#bae6fd]/50 sm:px-3 sm:py-2 sm:text-xs">
+              ↻
             </button>
           </div>
         </header>
 
-        <main class="flex-1 p-4 sm:p-6 space-y-6">
+        <main class="flex-1 p-3 sm:p-6 space-y-5 sm:space-y-6">
           <div id="toast" class="hidden rounded-2xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 px-4 py-3 text-xs sm:text-sm text-[#a7f3d0]"></div>
 
           <!-- VIEW: OVERVIEW -->
@@ -321,30 +349,30 @@
 
           <!-- VIEW: LEADS & PIPELINE -->
           <section id="view-crm" class="hidden space-y-4">
-            <div class="glass space-y-3 rounded-2xl p-4">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2">
-                  <input id="crmSearch" oninput="renderCrmView()" placeholder="Search business, POC, area, phone..." class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-3 py-1.5 text-xs text-white sm:w-52" />
-                  <select id="crmIndustryFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
+            <div class="glass space-y-3 rounded-2xl p-3.5 sm:p-4">
+              <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div class="grid grid-cols-2 gap-2 w-full sm:flex sm:flex-wrap sm:items-center">
+                  <input id="crmSearch" oninput="renderCrmView()" placeholder="Search business, POC, area, phone..." class="col-span-2 rounded-xl border border-purple-200/20 bg-[#120307]/80 px-3 py-2 text-xs text-white sm:w-52 sm:py-1.5" />
+                  <select id="crmIndustryFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-2 text-xs text-white sm:py-1.5">
                     <option value="all">All Businesses</option>
                     <option value="clinic">🦷 Dental &amp; Clinics</option>
                     <option value="gym">🏋️ Gyms &amp; Fitness</option>
                     <option value="restaurant">🍽️ Restaurants &amp; Cafés</option>
                     <option value="other">🏢 Other Businesses</option>
                   </select>
-                  <select id="crmStageFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
+                  <select id="crmStageFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-2 text-xs text-white sm:py-1.5">
                     <option value="all">All Stages</option>
                   </select>
-                  <select id="crmScoreFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
+                  <select id="crmScoreFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-2 text-xs text-white sm:py-1.5">
                     <option value="all">All Priorities</option>
                     <option value="high">🔥 High Priority (8–10)</option>
                     <option value="medium">⚡ Medium (5–7)</option>
                     <option value="low">Low (1–4)</option>
                   </select>
-                  <select id="crmSourceFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
+                  <select id="crmSourceFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-2 text-xs text-white sm:py-1.5">
                     <option value="all">All Sources</option>
                   </select>
-                  <select id="crmSort" onchange="renderCrmView()" class="rounded-xl border border-[#bae6fd]/35 bg-[#120307]/80 px-2.5 py-1.5 text-xs font-semibold text-[#bae6fd]">
+                  <select id="crmSort" onchange="renderCrmView()" class="col-span-2 rounded-xl border border-[#bae6fd]/35 bg-[#120307]/80 px-2.5 py-2 text-xs font-semibold text-[#bae6fd] sm:col-span-1 sm:py-1.5">
                     <option value="updated_desc">Sort: Recently Updated</option>
                     <option value="score_desc">Sort: Score High &rarr; Low</option>
                     <option value="score_asc">Sort: Score Low &rarr; High</option>
@@ -352,36 +380,38 @@
                     <option value="reviews_desc">Sort: Reviews High &rarr; Low</option>
                   </select>
                 </div>
-                <div class="flex items-center gap-2">
-                  <button onclick="cleanupMultiPhones()" title="Normalize multi-number rows cleanly" class="rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/20">✨ Clean Numbers</button>
-                  <button onclick="clearAllLeadsWithConfirm()" title="Delete all CRM leads" class="rounded-xl border border-rose-400/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">🗑️ Clear All</button>
+                <div class="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="cleanupMultiPhones()" title="Normalize multi-number rows cleanly" class="rounded-xl border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/20">✨ Clean</button>
+                    <button onclick="clearAllLeadsWithConfirm()" title="Delete all CRM leads" class="rounded-xl border border-rose-400/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">🗑️ Clear</button>
+                  </div>
                   <div class="inline-flex rounded-xl border border-purple-200/20 bg-black/30 p-0.5 text-xs">
-                    <button id="btnTableMode" onclick="setCrmMode('table')" class="rounded-lg bg-[#c4b5fd] px-3 py-1 font-bold text-[#160409]">Table</button>
+                    <button id="btnTableMode" onclick="setCrmMode('table')" class="rounded-lg bg-[#c4b5fd] px-3 py-1 font-bold text-[#160409]">List</button>
                     <button id="btnKanbanMode" onclick="setCrmMode('kanban')" class="rounded-lg px-3 py-1 font-semibold text-purple-100">Kanban</button>
                   </div>
                 </div>
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div class="flex flex-wrap gap-1.5">
-                  <button onclick="applyQuickFilter('all')" class="rounded-full border border-purple-200/20 bg-white/5 px-3 py-1 text-white hover:border-[#a7f3d0]">All Leads</button>
-                  <button onclick="applyQuickFilter('clinic')" class="rounded-full border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-3 py-1 font-bold text-[#a7f3d0]">🦷 Clinics</button>
-                  <button onclick="applyQuickFilter('gym')" class="rounded-full border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1 font-bold text-[#bae6fd]">🏋️ Gyms</button>
-                  <button onclick="applyQuickFilter('high')" class="rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 font-bold text-rose-200">🔥 High Score (8+)</button>
-                  <button onclick="applyQuickFilter('due')" class="rounded-full border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 px-3 py-1 text-[#a7f3d0]">📅 Due Next Action</button>
-                  <button onclick="applyQuickFilter('multi')" class="rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1 text-[#c4b5fd]">Multi-Number</button>
-                  <button onclick="applyQuickFilter('PILOT_SENT')" class="rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1 text-[#c4b5fd]">6. Proposal Sent</button>
-                  <button onclick="applyQuickFilter('revisit60')" class="rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-amber-200">🔄 Revisit 60d</button>
+                <div class="no-scrollbar flex w-full gap-1.5 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:pb-0">
+                  <button onclick="applyQuickFilter('all')" class="shrink-0 rounded-full border border-purple-200/20 bg-white/5 px-3 py-1 text-white hover:border-[#a7f3d0]">All Leads</button>
+                  <button onclick="applyQuickFilter('clinic')" class="shrink-0 rounded-full border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-3 py-1 font-bold text-[#a7f3d0]">🦷 Clinics</button>
+                  <button onclick="applyQuickFilter('gym')" class="shrink-0 rounded-full border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1 font-bold text-[#bae6fd]">🏋️ Gyms</button>
+                  <button onclick="applyQuickFilter('high')" class="shrink-0 rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 font-bold text-rose-200">🔥 High Score (8+)</button>
+                  <button onclick="applyQuickFilter('due')" class="shrink-0 rounded-full border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 px-3 py-1 text-[#a7f3d0]">📅 Due Next</button>
+                  <button onclick="applyQuickFilter('multi')" class="shrink-0 rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1 text-[#c4b5fd]">Multi-Number</button>
+                  <button onclick="applyQuickFilter('PILOT_SENT')" class="shrink-0 rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1 text-[#c4b5fd]">6. Proposal</button>
+                  <button onclick="applyQuickFilter('revisit60')" class="shrink-0 rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-amber-200">🔄 Revisit 60d</button>
                 </div>
                 <div class="flex items-center gap-2">
                   <span id="crmResultCount" class="font-semibold text-purple-200/75">Showing 0 leads</span>
-                  <button onclick="resetCrmFilters()" class="rounded-lg border border-purple-200/20 px-2 py-0.5 text-[10px] font-semibold text-purple-200 hover:bg-white/10">Reset Filters</button>
+                  <button onclick="resetCrmFilters()" class="rounded-lg border border-purple-200/20 px-2 py-0.5 text-[10px] font-semibold text-purple-200 hover:bg-white/10">Reset</button>
                 </div>
               </div>
             </div>
 
             <div id="crmTableWrap" class="glass overflow-hidden rounded-3xl">
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs sm:text-sm">
+              <div class="md:overflow-x-auto">
+                <table class="mobile-card-table w-full text-left text-xs sm:text-sm">
                   <thead class="bg-black/35 text-[11px] uppercase text-purple-200/70">
                     <tr>
                       <th class="px-4 py-3">Business &amp; Contact Person</th>
@@ -565,8 +595,8 @@
                 </div>
               </div>
 
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+              <div class="md:overflow-x-auto">
+                <table class="mobile-card-table w-full text-left text-xs">
                   <thead class="bg-black/35 text-[11px] uppercase text-purple-200/70">
                     <tr>
                       <th class="px-3 py-2.5 w-8"><input id="scSelectAll" type="checkbox" onchange="toggleAllCandidates(this.checked)" class="h-4 w-4 accent-[#a7f3d0]" /></th>
@@ -747,8 +777,8 @@
   </div>
 
   <!-- MODAL: Manual Punch Lead -->
-  <div id="punchLeadModal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-md">
-    <div class="glass w-full max-w-lg rounded-3xl p-6 shadow-2xl">
+  <div id="punchLeadModal" class="fixed inset-0 z-50 hidden items-end justify-center overflow-y-auto bg-black/75 p-2 backdrop-blur-md sm:items-center sm:p-4">
+    <div class="glass max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-5 shadow-2xl sm:rounded-3xl sm:p-6">
       <div class="flex items-center justify-between">
         <div>
           <span class="text-[10px] font-bold uppercase tracking-wider text-[#a7f3d0]">Add Business Lead</span>
@@ -757,11 +787,11 @@
         <button onclick="closeModal('punchLeadModal')" class="text-xl text-purple-200">&times;</button>
       </div>
       <form onsubmit="submitPunchLead(event)" class="mt-4 space-y-3 text-xs">
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <input id="pName" required placeholder="Business Name *" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
           <input id="pContact" placeholder="Contact / Doctor / Owner Name" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
         </div>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <select id="pCat" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-2.5 py-2 text-white">
             <option value="clinic">🦷 Clinic / Dental</option>
             <option value="gym">🏋️ Gym / Fitness</option>
@@ -776,7 +806,7 @@
           </select>
           <input id="pChairs" type="number" min="1" max="50" value="3" placeholder="Chairs / Size" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <input id="pPhone" required placeholder="Phone / WhatsApp * (+91...)" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
           <input id="pCity" placeholder="Area / City (e.g. Noida Sec 50)" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
         </div>
@@ -789,7 +819,7 @@
             <option value="Referral">Warm Referral</option>
             <option value="Manual">Manual</option>
           </select>
-          <input id="pReviews" type="number" min="0" value="95" placeholder="Google Reviews" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <input id="pReviews" type="number" min="0" value="95" placeholder="Reviews" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
           <input id="pRating" type="number" step="0.1" min="1" max="5" value="4.6" placeholder="Rating" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
         </div>
         <input id="pEmail" type="email" placeholder="Email ID (optional)" class="w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
@@ -800,8 +830,8 @@
   </div>
 
   <!-- MODAL: Bulk Upload -->
-  <div id="bulkModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-md">
-    <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4">
+  <div id="bulkModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/75 p-2 backdrop-blur-md sm:items-center sm:p-4">
+    <div class="glass max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl p-5 shadow-2xl space-y-4 sm:rounded-3xl sm:p-6">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-extrabold text-white">Bulk Upload Leads (CSV / JSON)</h3>
         <button onclick="closeModal('bulkModal')" class="text-xl text-purple-200">&times;</button>
@@ -816,8 +846,8 @@
   </div>
 
   <!-- MODAL: Post-Call Disposition, Stage Update, Live Scripts & Meeting Card -->
-  <div id="callDispositionModal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
-    <div class="glass my-4 w-full max-w-2xl rounded-3xl p-6 shadow-2xl space-y-4">
+  <div id="callDispositionModal" class="fixed inset-0 z-50 hidden items-end justify-center overflow-y-auto bg-black/80 p-2 backdrop-blur-md sm:items-center sm:p-4">
+    <div class="glass max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl p-4 shadow-2xl space-y-4 sm:my-4 sm:rounded-3xl sm:p-6">
       <div class="flex items-start justify-between gap-2">
         <div>
           <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">BEST TIME TO CALL: 1:30–2:30 PM OR 4:15–4:45 PM IST</span>
@@ -843,7 +873,7 @@
       </div>
 
       <form onsubmit="submitCallDisposition(event)" class="space-y-3 text-xs">
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <div>
             <label class="text-purple-200/80">Call Disposition</label>
             <select id="cdDisposition" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white"></select>
@@ -896,8 +926,8 @@
   </div>
 
   <!-- MODAL: Executive Proposal & Quotation Builder -->
-  <div id="proposalModal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
-    <div class="glass my-4 w-full max-w-2xl rounded-3xl p-6 shadow-2xl space-y-4">
+  <div id="proposalModal" class="fixed inset-0 z-50 hidden items-end justify-center overflow-y-auto bg-black/80 p-2 backdrop-blur-md sm:items-center sm:p-4">
+    <div class="glass max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl p-4 shadow-2xl space-y-4 sm:my-4 sm:rounded-3xl sm:p-6">
       <div class="flex items-center justify-between">
         <div>
           <span class="rounded-full bg-[#c4b5fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#c4b5fd]">EXECUTIVE PROPOSAL &amp; QUOTATION</span>
@@ -949,7 +979,7 @@
           <div id="qItemsWrap" class="space-y-2"></div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5 items-center">
+        <div class="grid grid-cols-1 gap-2.5 items-center sm:grid-cols-3">
           <div>
             <label class="text-purple-200/75">Discount (₹)</label>
             <input id="qDiscount" type="number" value="0" oninput="recalcQuotePreview()" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-1.5 text-white" />
@@ -961,7 +991,7 @@
               <option value="18">18% GST</option>
             </select>
           </div>
-          <div class="text-right">
+          <div class="sm:text-right">
             <div class="text-[11px] text-purple-200/70">Total Quoted</div>
             <div id="qTotalPreview" class="text-lg font-black text-[#a7f3d0]">₹0</div>
           </div>
@@ -975,8 +1005,8 @@
   </div>
 
   <!-- MODAL: Lead 360 Inspector -->
-  <div id="lead360Modal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
-    <div class="glass my-4 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-6 shadow-2xl space-y-4">
+  <div id="lead360Modal" class="fixed inset-0 z-50 hidden items-end justify-center overflow-y-auto bg-black/80 p-2 backdrop-blur-md sm:items-center sm:p-4">
+    <div class="glass max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl p-4 shadow-2xl space-y-4 sm:my-4 sm:rounded-3xl sm:p-6">
       <div class="flex items-start justify-between">
         <div>
           <h3 id="l360Name" class="text-lg font-extrabold text-white">Lead</h3>

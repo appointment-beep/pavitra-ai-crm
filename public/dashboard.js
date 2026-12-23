@@ -134,8 +134,12 @@ function extractLeadPhones(raw) {
   return { primary: unique[0] || text, secondary: unique.slice(1), all: unique };
 }
 
-function toggleSidebar() {
-  document.getElementById("sidebar").classList.toggle("-translate-x-full");
+function toggleSidebar(forceClose = false) {
+  const aside = document.getElementById("sidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  if (!aside) return;
+  const closed = forceClose ? (aside.classList.add("-translate-x-full"), true) : aside.classList.toggle("-translate-x-full");
+  if (backdrop) backdrop.classList.toggle("hidden", closed);
 }
 
 function toggleSidebarCollapse() {
@@ -205,6 +209,7 @@ function switchView(v) {
     }
   });
   document.getElementById("pageTitle").textContent = TITLES[v] || "PavitraAI CRM";
+  if (window.innerWidth < 1024) toggleSidebar(true);
   if (v === "scraper") loadScraperCandidates();
   if (v === "integrations") loadSettings();
   if (v === "proposals") renderProposalLeadsBox();
@@ -556,11 +561,11 @@ function renderCrmView() {
         </td>
         <td class="px-4 py-3">
           <div class="flex flex-wrap gap-1.5">
-            <button onclick="startCallFlow('${l.lead_id}')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 text-[11px] font-extrabold text-[#160409] hover:opacity-90">📞 Call</button>
-            <a href="https://wa.me/${esc(primaryWa)}?text=${encodeURIComponent(buildLeadScriptsLocal(l).scriptA)}" target="_blank" title="Open personalized WhatsApp message for ${esc(l.contact_person || l.name)}" class="rounded-lg border border-emerald-400/35 bg-emerald-400/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-400/25">💬 WhatsApp</a>
-            <button onclick="openProposalBuilder('${l.lead_id}')" class="rounded-lg bg-[#c4b5fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">📄 Proposal</button>
-            ${l.status === "CLOSED_WON" ? `<button onclick="onboardLead('${l.lead_id}')" class="rounded-lg bg-[#bae6fd] px-2.5 py-1 text-[11px] font-extrabold text-[#160409]">Onboard</button>` : ""}
-            <button onclick="deleteLeadWithConfirm('${l.lead_id}', '${esc(l.name).replace(/'/g, "\\'")}')" title="Delete Lead" class="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">🗑️</button>
+            <button onclick="startCallFlow('${l.lead_id}')" class="flex-1 sm:flex-initial rounded-lg bg-[#a7f3d0] px-2.5 py-2 sm:py-1 text-center text-[11px] font-extrabold text-[#160409] hover:opacity-90">📞 Call</button>
+            <a href="https://wa.me/${esc(primaryWa)}?text=${encodeURIComponent(buildLeadScriptsLocal(l).scriptA)}" target="_blank" title="Open personalized WhatsApp message for ${esc(l.contact_person || l.name)}" class="flex-1 sm:flex-initial rounded-lg border border-emerald-400/35 bg-emerald-400/15 px-2.5 py-2 sm:py-1 text-center text-[11px] font-bold text-emerald-200 hover:bg-emerald-400/25">💬 WhatsApp</a>
+            <button onclick="openProposalBuilder('${l.lead_id}')" class="flex-1 sm:flex-initial rounded-lg bg-[#c4b5fd] px-2.5 py-2 sm:py-1 text-center text-[11px] font-extrabold text-[#160409]">📄 Proposal</button>
+            ${l.status === "CLOSED_WON" ? `<button onclick="onboardLead('${l.lead_id}')" class="flex-1 sm:flex-initial rounded-lg bg-[#bae6fd] px-2.5 py-2 sm:py-1 text-center text-[11px] font-extrabold text-[#160409]">Onboard</button>` : ""}
+            <button onclick="deleteLeadWithConfirm('${l.lead_id}', '${esc(l.name).replace(/'/g, "\\'")}')" title="Delete Lead" class="rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-2 sm:px-2 sm:py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">🗑️</button>
           </div>
         </td>
       </tr>`;
@@ -861,11 +866,13 @@ async function loadProposalBlueprint() {
 function renderQuoteItems() {
   document.getElementById("qItemsWrap").innerHTML = quoteItems
     .map((it, idx) => `
-    <div class="grid grid-cols-12 gap-2 items-center">
-      <input value="${esc(it.title)}" onchange="quoteItems[${idx}].title=this.value" class="col-span-5 rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-1.5 text-white" />
-      <input type="number" value="${it.qty}" onchange="quoteItems[${idx}].qty=Number(this.value||1);recalcQuotePreview()" class="col-span-2 rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-1.5 text-white" />
-      <input type="number" value="${it.unit_price_inr}" onchange="quoteItems[${idx}].unit_price_inr=Number(this.value||0);recalcQuotePreview()" class="col-span-4 rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-1.5 text-white" />
-      <button type="button" onclick="quoteItems.splice(${idx},1);renderQuoteItems()" class="col-span-1 text-rose-300 font-bold">&times;</button>
+    <div class="grid grid-cols-1 gap-2 rounded-xl border border-purple-200/10 bg-black/20 p-2 sm:grid-cols-12 sm:border-0 sm:bg-transparent sm:p-0 items-center">
+      <input value="${esc(it.title)}" onchange="quoteItems[${idx}].title=this.value" class="sm:col-span-5 rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-1.5 text-white" />
+      <div class="grid grid-cols-7 gap-2 sm:contents">
+        <input type="number" value="${it.qty}" onchange="quoteItems[${idx}].qty=Number(this.value||1);recalcQuotePreview()" class="col-span-2 sm:col-span-2 rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-1.5 text-white" />
+        <input type="number" value="${it.unit_price_inr}" onchange="quoteItems[${idx}].unit_price_inr=Number(this.value||0);recalcQuotePreview()" class="col-span-4 sm:col-span-4 rounded-lg border border-purple-200/15 bg-[#120307] px-2 py-1.5 text-white" />
+        <button type="button" onclick="quoteItems.splice(${idx},1);renderQuoteItems()" class="col-span-1 sm:col-span-1 text-rose-300 font-bold text-center">&times;</button>
+      </div>
     </div>`)
     .join("");
   recalcQuotePreview();
