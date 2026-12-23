@@ -170,8 +170,9 @@
           <button onclick="switchView('meetings')" id="nav-meetings" title="Meetings & Follow-Ups" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">📅</span><span class="side-hide truncate">Meetings &amp; Follow-Ups</span></button>
           <button onclick="switchView('proposals')" id="nav-proposals" title="Proposals & Quotes" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">📄</span><span class="side-hide truncate">Proposals &amp; Quotes</span></button>
           <button onclick="switchView('outreach')" id="nav-outreach" title="Outreach Sequencer" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">⚡</span><span class="side-hide truncate">Outreach Sequencer</span></button>
-          <button onclick="switchView('clients')" id="nav-clients" title="Clients & Delivery" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">🏢</span><span class="side-hide truncate">Week-1 Onboarding</span></button>
-          <button onclick="switchView('playbook')" id="nav-playbook" title="Sales Playbook & Scripts" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">📖</span><span class="side-hide truncate">Sales Playbook</span></button>
+          <button onclick="switchView('clients')" id="nav-clients" title="Clients & Delivery" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">🏢</span><span class="side-hide truncate">Onboarding &amp; Delivery</span></button>
+          <button onclick="switchView('playbook-clinic')" id="nav-playbook-clinic" title="Clinic Playbook & Scripts" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">🦷</span><span class="side-hide truncate">Clinic Playbook</span></button>
+          <button onclick="switchView('playbook-gym')" id="nav-playbook-gym" title="Gym Playbook & Scripts" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">🏋️</span><span class="side-hide truncate">Gym Playbook</span></button>
           <button onclick="switchView('integrations')" id="nav-integrations" title="Integrations & Digest" class="nav-btn flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-medium text-purple-100/80 hover:bg-white/5"><span class="shrink-0">🔌</span><span class="side-hide truncate">Integrations &amp; Digest</span></button>
         </nav>
 
@@ -198,8 +199,8 @@
           <div class="flex items-center gap-3">
             <button onclick="toggleSidebar()" class="rounded-lg border border-purple-200/20 bg-black/30 px-2.5 py-1.5 text-sm lg:hidden">☰</button>
             <div>
-              <h1 id="pageTitle" class="text-base font-extrabold text-white sm:text-lg">Dental Sales Command Center</h1>
-              <p class="text-[11px] text-purple-200/70">ICP Filter &bull; 3 PM / 8:30 PM Mystery Shop &bull; 14-Day Cadence &bull; 50/50 Split Pilot</p>
+              <h1 id="pageTitle" class="text-base font-extrabold text-white sm:text-lg">Sales Command Center</h1>
+              <p class="text-[11px] text-purple-200/70">Clinics &amp; Gyms CRM &bull; Lead Generator &bull; 14-Day WhatsApp Follow-Up &bull; 50/50 Risk-Free Pilot</p>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -226,19 +227,20 @@
 
           <!-- VIEW: OVERVIEW -->
           <section id="view-overview" class="space-y-6">
-            <!-- Today's Side-Hustle Focus + Best IST Timing Guardrail -->
+            <!-- Today's Focus + Best IST Timing -->
             <div id="todaySprintBanner" class="glass rounded-3xl p-4 sm:p-5 border border-[#a7f3d0]/25 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div class="space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#a7f3d0]">TODAY'S SIDE-HUSTLE SPRINT</span>
+                  <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#a7f3d0]">TODAY'S FOCUS</span>
                   <span id="todayRoutineDay" class="text-xs font-bold text-[#bae6fd]">Loading IST day...</span>
                 </div>
-                <p id="todayRoutineTask" class="text-xs sm:text-sm font-semibold text-white">Focus: Booked chairs, faster replies, and recovered patient revenue (NDC Oct 2026 Safe).</p>
+                <p id="todayRoutineTask" class="text-xs sm:text-sm font-semibold text-white">Focus: Faster WhatsApp replies, booked slots, and happier repeat clients.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-[11px]">
                 <span class="rounded-xl border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 px-3 py-1.5 text-[#a7f3d0]"><strong>WhatsApp:</strong> 1:30–2:30 PM • 9:00–9:30 PM</span>
                 <span class="rounded-xl border border-[#bae6fd]/30 bg-[#bae6fd]/10 px-3 py-1.5 text-[#bae6fd]"><strong>Calls:</strong> 1:30–2:30 PM • 4:15–4:45 PM</span>
-                <button onclick="switchView('playbook')" class="rounded-xl bg-[#c4b5fd] px-3 py-1.5 font-extrabold text-[#160409]">📖 Open Scripts</button>
+                <button onclick="switchView('playbook-clinic')" class="rounded-xl bg-[#a7f3d0] px-3 py-1.5 font-extrabold text-[#160409]">🦷 Clinic Scripts</button>
+                <button onclick="switchView('playbook-gym')" class="rounded-xl bg-[#bae6fd] px-3 py-1.5 font-extrabold text-[#160409]">🏋️ Gym Scripts</button>
               </div>
             </div>
 
@@ -269,18 +271,18 @@
               </div>
             </div>
 
-            <!-- 7-Stage Playbook Pipeline + Mystery Shop Priority Mix -->
+            <!-- 7-Stage Pipeline + Business Mix -->
             <div class="grid gap-4 lg:grid-cols-12">
               <div class="glass rounded-3xl p-5 lg:col-span-8">
                 <div class="flex items-center justify-between">
-                  <h2 class="text-sm font-bold text-white">7-Stage Dental Sales Pipeline (Click Stage to Filter)</h2>
+                  <h2 class="text-sm font-bold text-white">7-Stage Sales Pipeline (Click Stage to Filter)</h2>
                   <button onclick="switchView('crm')" class="text-xs font-bold text-[#bae6fd] hover:underline">Open Full CRM &rarr;</button>
                 </div>
                 <div id="stageGrid" class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
               </div>
 
               <div class="glass rounded-3xl p-5 lg:col-span-4 space-y-3">
-                <h2 class="text-sm font-bold text-white">Mystery Shop Priority &amp; 30-Day Funnel</h2>
+                <h2 class="text-sm font-bold text-white">Business Mix &amp; Monthly Goals</h2>
                 <div id="industryMix" class="space-y-2 text-xs"></div>
                 <div id="funnel30DayBox" class="border-t border-purple-200/15 pt-3 space-y-1.5 text-[11px]"></div>
               </div>
@@ -322,24 +324,22 @@
             <div class="glass space-y-3 rounded-2xl p-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2">
-                  <input id="crmSearch" oninput="renderCrmView()" placeholder="Search clinic, Dr., area, phone, delay..." class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-3 py-1.5 text-xs text-white sm:w-52" />
+                  <input id="crmSearch" oninput="renderCrmView()" placeholder="Search business, POC, area, phone..." class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-3 py-1.5 text-xs text-white sm:w-52" />
                   <select id="crmIndustryFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
-                    <option value="all">All ICP Types</option>
-                    <option value="growth_specialty">Growth / Specialty (2–5 chairs)</option>
-                    <option value="multi_branch">Multi-Branch Boutique</option>
-                    <option value="dental_tourism">Dental Tourism</option>
-                    <option value="budget_solo">Budget Solo (Skip)</option>
-                    <option value="corporate_chain">Corporate Chain (Skip)</option>
+                    <option value="all">All Businesses</option>
+                    <option value="clinic">🦷 Dental &amp; Clinics</option>
+                    <option value="gym">🏋️ Gyms &amp; Fitness</option>
+                    <option value="restaurant">🍽️ Restaurants &amp; Cafés</option>
+                    <option value="other">🏢 Other Businesses</option>
                   </select>
                   <select id="crmStageFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
                     <option value="all">All Stages</option>
                   </select>
                   <select id="crmScoreFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
-                    <option value="all">All Mystery Tiers</option>
-                    <option value="TIER_1_HOT">🔥 Tier 1 (Hot: 2h+ / No Reply)</option>
-                    <option value="TIER_2_WARM">⚡ Tier 2 (Warm: 15m–2h)</option>
-                    <option value="TIER_3_LOW">🟢 Tier 3 (Low: &lt;15m)</option>
-                    <option value="UNSET">🔬 Pending Mystery Shop</option>
+                    <option value="all">All Priorities</option>
+                    <option value="high">🔥 High Priority (8–10)</option>
+                    <option value="medium">⚡ Medium (5–7)</option>
+                    <option value="low">Low (1–4)</option>
                   </select>
                   <select id="crmSourceFilter" onchange="renderCrmView()" class="rounded-xl border border-purple-200/20 bg-[#120307]/80 px-2.5 py-1.5 text-xs text-white">
                     <option value="all">All Sources</option>
@@ -348,7 +348,7 @@
                     <option value="updated_desc">Sort: Recently Updated</option>
                     <option value="score_desc">Sort: Score High &rarr; Low</option>
                     <option value="score_asc">Sort: Score Low &rarr; High</option>
-                    <option value="name_asc">Sort: Clinic A &rarr; Z</option>
+                    <option value="name_asc">Sort: Name A &rarr; Z</option>
                     <option value="reviews_desc">Sort: Reviews High &rarr; Low</option>
                   </select>
                 </div>
@@ -363,16 +363,17 @@
               </div>
               <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div class="flex flex-wrap gap-1.5">
-                  <button onclick="applyQuickFilter('all')" class="rounded-full border border-purple-200/20 bg-white/5 px-3 py-1 text-white hover:border-[#a7f3d0]">All Clinics</button>
-                  <button onclick="applyQuickFilter('tier1')" class="rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 font-bold text-rose-200">🔥 Tier 1 Hot (2h+)</button>
-                  <button onclick="applyQuickFilter('untested')" class="rounded-full border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1 text-[#bae6fd]">🔬 Need Mystery Shop</button>
+                  <button onclick="applyQuickFilter('all')" class="rounded-full border border-purple-200/20 bg-white/5 px-3 py-1 text-white hover:border-[#a7f3d0]">All Leads</button>
+                  <button onclick="applyQuickFilter('clinic')" class="rounded-full border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-3 py-1 font-bold text-[#a7f3d0]">🦷 Clinics</button>
+                  <button onclick="applyQuickFilter('gym')" class="rounded-full border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1 font-bold text-[#bae6fd]">🏋️ Gyms</button>
+                  <button onclick="applyQuickFilter('high')" class="rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 font-bold text-rose-200">🔥 High Score (8+)</button>
                   <button onclick="applyQuickFilter('due')" class="rounded-full border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 px-3 py-1 text-[#a7f3d0]">📅 Due Next Action</button>
                   <button onclick="applyQuickFilter('multi')" class="rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1 text-[#c4b5fd]">Multi-Number</button>
-                  <button onclick="applyQuickFilter('PILOT_SENT')" class="rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1 text-[#c4b5fd]">6. Pilot Sent</button>
+                  <button onclick="applyQuickFilter('PILOT_SENT')" class="rounded-full border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1 text-[#c4b5fd]">6. Proposal Sent</button>
                   <button onclick="applyQuickFilter('revisit60')" class="rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-amber-200">🔄 Revisit 60d</button>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span id="crmResultCount" class="font-semibold text-purple-200/75">Showing 0 clinics</span>
+                  <span id="crmResultCount" class="font-semibold text-purple-200/75">Showing 0 leads</span>
                   <button onclick="resetCrmFilters()" class="rounded-lg border border-purple-200/20 px-2 py-0.5 text-[10px] font-semibold text-purple-200 hover:bg-white/10">Reset Filters</button>
                 </div>
               </div>
@@ -383,11 +384,10 @@
                 <table class="w-full text-left text-xs sm:text-sm">
                   <thead class="bg-black/35 text-[11px] uppercase text-purple-200/70">
                     <tr>
-                      <th class="px-4 py-3">Clinic, Doctor &amp; ICP</th>
-                      <th class="px-4 py-3">Phone, Email, Area &amp; Reviews</th>
-                      <th class="px-4 py-3">WhatsApp Reply Check</th>
-                      <th class="px-4 py-3">Playbook Stage &amp; Next Action</th>
-                      <th class="px-4 py-3">Test / Call / Pitch / Pilot</th>
+                      <th class="px-4 py-3">Business &amp; Contact Person</th>
+                      <th class="px-4 py-3">Phone, Email &amp; Area</th>
+                      <th class="px-4 py-3">Stage &amp; Next Follow-Up</th>
+                      <th class="px-4 py-3">Actions (Call &bull; WhatsApp &bull; Quote)</th>
                     </tr>
                   </thead>
                   <tbody id="crmTableBody" class="divide-y divide-purple-200/10"></tbody>
@@ -441,8 +441,8 @@
           <!-- VIEW: OUTREACH SEQUENCER -->
           <section id="view-outreach" class="hidden space-y-5">
             <div class="glass rounded-3xl p-6 space-y-4">
-              <h2 class="text-base font-bold text-white">Simple 14-Day Follow-Up Cadence (Day 1 &rarr; Day 3 &rarr; Day 5 &rarr; Day 7 &rarr; Day 14)</h2>
-              <p class="text-xs text-purple-200/75">Runs Script A (Mystery Shop + Oct 2026 NDC Hook) on Day 1, followed by Day 3/5/7 value &amp; ROI nudges and Day 14 polite breakup. Automatically halts once a clinic moves to <strong>4. Replied / Qualified</strong>, <strong>5. Demo Booked</strong>, <strong>6. Pilot Sent</strong>, <strong>7. Closed Won</strong>, or <strong>Closed Lost</strong>.</p>
+              <h2 class="text-base font-bold text-white">Simple 14-Day Follow-Up Cadence (Day 1 &rarr; Day 3 &rarr; Day 7 &rarr; Day 14)</h2>
+              <p class="text-xs text-purple-200/75">Sends a short, conversational 2-way WhatsApp opener on Day 1, followed by friendly Day 3 &amp; Day 7 check-ins and a polite Day 14 closing note. Automatically stops as soon as a lead moves to <strong>4. Replied / Qualified</strong>, <strong>5. Demo Booked</strong>, <strong>6. Proposal Sent</strong>, <strong>7. Closed Won</strong>, or <strong>Closed Lost</strong>.</p>
               <label class="flex items-center gap-2 text-xs text-purple-100">
                 <input id="dryRunCheck" type="checkbox" checked class="h-4 w-4 accent-[#a7f3d0]" />
                 Test Mode (Dry Run — safe simulation)
@@ -464,9 +464,9 @@
             <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <span class="rounded-full bg-[#bae6fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#bae6fd]">STEP 0 · PROSPECT SCRAPER &amp; ICP APPROVAL</span>
-                  <h2 class="mt-1 text-base font-extrabold text-white sm:text-lg">Scrape Clinics by City or Pincode — Review &amp; Approve Before Saving</h2>
-                  <p class="text-xs text-purple-200/75">Scraped results land in this staging queue first. Only clinics you <strong>Approve</strong> are added into <strong>Leads &amp; Pipeline</strong>.</p>
+                  <span class="rounded-full bg-[#bae6fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#bae6fd]">LEAD GENERATOR &amp; VERIFICATION</span>
+                  <h2 class="mt-1 text-base font-extrabold text-white sm:text-lg">Scrape Clinics or Gyms by City or Pincode &mdash; Review &amp; Approve First</h2>
+                  <p class="text-xs text-purple-200/75">Only verified businesses with valid phone numbers appear here. Pick which leads to <strong>Approve</strong> into your CRM.</p>
                 </div>
                 <button onclick="switchView('integrations')" class="rounded-xl border border-[#c4b5fd]/30 bg-[#c4b5fd]/10 px-3 py-1.5 text-[11px] font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/20">
                   ⚙️ Optional Google Maps Key
@@ -506,39 +506,60 @@
                 </div>
               </form>
 
-              <!-- Quick Playbook Zone Chips + External Lookup Shortcuts -->
+              <!-- Quick Zone Chips & Business Vertical Switcher -->
               <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-purple-200/60 font-semibold">Playbook Zones:</span>
+                  <span class="text-purple-200/60 font-semibold">Category:</span>
+                  <button type="button" onclick="setScraperKeyword('dental')" class="rounded-full border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 px-2.5 py-0.5 font-bold text-[#a7f3d0]">🦷 Clinics</button>
+                  <button type="button" onclick="setScraperKeyword('gym')" class="rounded-full border border-[#bae6fd]/40 bg-[#bae6fd]/10 px-2.5 py-0.5 font-bold text-[#bae6fd]">🏋️ Gyms</button>
+                  <span class="ml-1 text-purple-200/60 font-semibold">Zones:</span>
                   <button type="button" onclick="setScraperZone('201301 Noida')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">201301 Noida</button>
                   <button type="button" onclick="setScraperZone('Noida Sector 50')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">Noida Sec 50</button>
                   <button type="button" onclick="setScraperZone('Indirapuram Ghaziabad')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">Indirapuram</button>
                   <button type="button" onclick="setScraperZone('Gurugram DLF Phase 4')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">Gurugram</button>
                   <button type="button" onclick="setScraperZone('South Delhi Greater Kailash')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">South Delhi</button>
-                  <button type="button" onclick="setScraperZone('Indiranagar Bengaluru')" class="rounded-full border border-purple-200/20 bg-white/5 px-2.5 py-0.5 text-white hover:border-[#a7f3d0]">Bengaluru</button>
                 </div>
                 <div class="flex flex-wrap gap-2 items-center">
                   <label class="flex items-center gap-1.5 rounded-lg border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-2.5 py-1 text-[10px] font-bold text-[#a7f3d0] cursor-pointer">
                     <input id="scVerifiedOnly" type="checkbox" checked class="h-3.5 w-3.5 accent-[#a7f3d0]" />
                     <span>Strict Verified Only (Business + Phone)</span>
                   </label>
-                  <a id="scOpenMapsLink" href="https://www.google.com/maps/search/dental+implant+clinic+Noida" target="_blank" class="rounded-lg border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-2.5 py-1 text-[10px] font-bold text-[#a7f3d0]">↗ Open in Google Maps</a>
-                  <a href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&q=dental%20implant&search_type=keyword_unordered" target="_blank" class="rounded-lg border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-2.5 py-1 text-[10px] font-bold text-[#bae6fd]">↗ Meta Ad Library</a>
+                  <a id="scOpenMapsLink" href="https://www.google.com/maps/search/dental+clinic+Noida" target="_blank" class="rounded-lg border border-[#a7f3d0]/35 bg-[#a7f3d0]/10 px-2.5 py-1 text-[10px] font-bold text-[#a7f3d0]">↗ Open in Google Maps</a>
                 </div>
               </div>
 
               <div id="scStatusBanner" class="hidden rounded-2xl border border-[#bae6fd]/25 bg-black/30 px-4 py-2.5 text-xs text-[#bae6fd]"></div>
             </div>
 
+            <!-- Scraper Totals Summary Strip -->
+            <div id="scStatsStrip" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div class="glass rounded-2xl p-3.5 border border-[#a7f3d0]/25">
+                <p class="text-[11px] text-purple-200/70">Total Leads Scraped</p>
+                <p id="scTotalScraped" class="mt-0.5 text-2xl font-black text-[#a7f3d0]">0</p>
+              </div>
+              <div class="glass rounded-2xl p-3.5 border border-[#bae6fd]/25">
+                <p class="text-[11px] text-purple-200/70">Verified Phone Numbers</p>
+                <p id="scVerifiedPhoneCount" class="mt-0.5 text-2xl font-black text-[#bae6fd]">0</p>
+              </div>
+              <div class="glass rounded-2xl p-3.5 border border-[#c4b5fd]/25">
+                <p class="text-[11px] text-purple-200/70">With Email / Website</p>
+                <p id="scContactExtraCount" class="mt-0.5 text-2xl font-black text-[#c4b5fd]">0</p>
+              </div>
+              <div class="glass rounded-2xl p-3.5 border border-purple-200/20">
+                <p class="text-[11px] text-purple-200/70">Awaiting Approval</p>
+                <p id="scPendingCount" class="mt-0.5 text-2xl font-black text-white">0</p>
+              </div>
+            </div>
+
             <!-- Staging Review Table -->
             <div class="glass rounded-3xl p-4 sm:p-5 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 class="text-sm font-bold text-white">Pending Scraped Leads (<span id="scPendingCount">0</span> awaiting approval)</h3>
-                  <p class="text-[11px] text-purple-200/70">Verify or add WhatsApp number, Doctor Name, or Reviews inline before clicking <strong>Approve</strong>. Corporate chains (Clove/Apollo/Sabka) are auto-flagged.</p>
+                  <h3 class="text-sm font-bold text-white">Scraped Businesses Ready for Approval</h3>
+                  <p class="text-[11px] text-purple-200/70">Edit phone, contact / doctor name, or email inline before clicking <strong>Approve</strong>.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                  <button type="button" onclick="selectValidCandidates()" class="rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1.5 font-bold text-[#bae6fd]">☑️ Select ICP Valid</button>
+                  <button type="button" onclick="selectValidCandidates()" class="rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1.5 font-bold text-[#bae6fd]">☑️ Select Best Fits</button>
                   <button type="button" onclick="approveSelectedCandidates()" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-3.5 py-1.5 font-extrabold text-[#160409]">✅ Approve Selected to CRM</button>
                   <button type="button" onclick="clearScraperStaging()" class="rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-1.5 font-bold text-rose-200">🗑️ Clear Queue</button>
                 </div>
@@ -549,23 +570,28 @@
                   <thead class="bg-black/35 text-[11px] uppercase text-purple-200/70">
                     <tr>
                       <th class="px-3 py-2.5 w-8"><input id="scSelectAll" type="checkbox" onchange="toggleAllCandidates(this.checked)" class="h-4 w-4 accent-[#a7f3d0]" /></th>
-                      <th class="px-3 py-2.5">Scraped Clinic &amp; ICP Fit</th>
-                      <th class="px-3 py-2.5">Phone *, Email ID &amp; Doctor Name</th>
+                      <th class="px-3 py-2.5">Business Name &amp; Fit</th>
+                      <th class="px-3 py-2.5">Phone *, Email &amp; Contact / Doctor Name</th>
                       <th class="px-3 py-2.5">Area / Pincode &amp; Reviews</th>
                       <th class="px-3 py-2.5">Approve / Reject</th>
                     </tr>
                   </thead>
                   <tbody id="scCandidatesBody" class="divide-y divide-purple-200/10">
-                    <tr><td colspan="5" class="px-4 py-8 text-center text-purple-200/60">Enter a city or pincode above and click <strong>🔍 Scrape Leads</strong> to pull clinics here for review.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-purple-200/60">Enter a city or pincode above and click <strong>🔍 Scrape Leads</strong> to pull verified clinics or gyms here.</td></tr>
                   </tbody>
                 </table>
               </div>
             </div>
           </section>
 
-          <!-- VIEW: DENTAL CLINIC SALES PLAYBOOK HUB -->
-          <section id="view-playbook" class="hidden space-y-6">
-            <div id="playbookHubContent" class="space-y-6"></div>
+          <!-- VIEW: CLINIC SALES PLAYBOOK HUB -->
+          <section id="view-playbook-clinic" class="hidden space-y-6">
+            <div id="playbookClinicContent" class="space-y-6"></div>
+          </section>
+
+          <!-- VIEW: GYM SALES PLAYBOOK HUB -->
+          <section id="view-playbook-gym" class="hidden space-y-6">
+            <div id="playbookGymContent" class="space-y-6"></div>
           </section>
 
           <!-- VIEW: INTEGRATIONS & DIGEST COMMAND CENTER -->
@@ -720,32 +746,36 @@
     </div>
   </div>
 
-  <!-- MODAL: Manual Punch Lead (Dental Clinic Playbook Fields) -->
+  <!-- MODAL: Manual Punch Lead -->
   <div id="punchLeadModal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-md">
     <div class="glass w-full max-w-lg rounded-3xl p-6 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#a7f3d0]">Section 4 Playbook Columns</span>
-          <h3 class="text-base font-extrabold text-white">Add Specialty Clinic Lead</h3>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-[#a7f3d0]">Add Business Lead</span>
+          <h3 class="text-base font-extrabold text-white">Add Clinic / Gym Lead</h3>
         </div>
         <button onclick="closeModal('punchLeadModal')" class="text-xl text-purple-200">&times;</button>
       </div>
       <form onsubmit="submitPunchLead(event)" class="mt-4 space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-2">
-          <input id="pName" required placeholder="Clinic Name *" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
-          <input id="pContact" placeholder="Doctor / Owner Name (e.g. Dr. Mehta)" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <input id="pName" required placeholder="Business Name *" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <input id="pContact" placeholder="Contact / Doctor / Owner Name" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
         </div>
         <div class="grid grid-cols-3 gap-2">
-          <select id="pClinicType" class="col-span-2 rounded-xl border border-purple-200/20 bg-[#120307]/90 px-2.5 py-2 text-white">
-            <option value="growth_specialty">Growth / Specialty (2–5 chairs) — Target First</option>
-            <option value="multi_branch">Multi-Branch Boutique (2–6) — High-Ticket</option>
-            <option value="dental_tourism">Dental Tourism Clinic — High-Ticket</option>
-            <option value="budget_solo">Budget Solo (1 chair, ₹200–300) — Skip</option>
-            <option value="corporate_chain">Corporate Chain (Clove/Apollo 50+) — Skip</option>
+          <select id="pCat" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-2.5 py-2 text-white">
+            <option value="clinic">🦷 Clinic / Dental</option>
+            <option value="gym">🏋️ Gym / Fitness</option>
+            <option value="restaurant">🍽️ Restaurant / Café</option>
+            <option value="other">🏢 Other Business</option>
           </select>
-          <input id="pChairs" type="number" min="1" max="50" value="3" placeholder="Chairs" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+          <select id="pClinicType" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-2.5 py-2 text-white">
+            <option value="growth_specialty">Growing / Active (Target)</option>
+            <option value="multi_branch">Multi-Branch</option>
+            <option value="budget_solo">Small / Solo</option>
+            <option value="corporate_chain">Large Chain (Skip)</option>
+          </select>
+          <input id="pChairs" type="number" min="1" max="50" value="3" placeholder="Chairs / Size" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
         </div>
-        <input type="hidden" id="pCat" value="clinic" />
         <div class="grid grid-cols-2 gap-2">
           <input id="pPhone" required placeholder="Phone / WhatsApp * (+91...)" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
           <input id="pCity" placeholder="Area / City (e.g. Noida Sec 50)" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
@@ -753,21 +783,18 @@
         <div class="grid grid-cols-3 gap-2">
           <select id="pSource" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-2.5 py-2 text-white">
             <option value="Google Maps">Google Maps</option>
-            <option value="Meta Ad Library">Meta Ad Library</option>
-            <option value="Practo">Practo</option>
             <option value="Instagram">Instagram</option>
-            <option value="Warm Referral / Dental Lab">Warm Referral</option>
+            <option value="Meta Ads">Meta Ads</option>
+            <option value="Practo">Practo</option>
+            <option value="Referral">Warm Referral</option>
             <option value="Manual">Manual</option>
           </select>
           <input id="pReviews" type="number" min="0" value="95" placeholder="Google Reviews" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
           <input id="pRating" type="number" step="0.1" min="1" max="5" value="4.6" placeholder="Rating" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <input id="pEmail" type="email" placeholder="Email (optional)" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
-          <input id="pDelay" placeholder="Observed Test Delay (optional)" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
-        </div>
-        <textarea id="pNotes" rows="2" placeholder="High-ticket treatments offered (implants, RCT, aligners), notes..." class="w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white"></textarea>
-        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-2.5 text-sm font-extrabold text-[#160409]">Save Clinic Lead &amp; Score ICP</button>
+        <input id="pEmail" type="email" placeholder="Email ID (optional)" class="w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
+        <textarea id="pNotes" rows="2" placeholder="Key notes (main services, evening enquiry volume, renewals)..." class="w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white"></textarea>
+        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] py-2.5 text-sm font-extrabold text-[#160409]">Save Lead to CRM</button>
       </form>
     </div>
   </div>
@@ -776,91 +803,41 @@
   <div id="bulkModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-md">
     <div class="glass w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-white">Bulk Upload Clinic Batch (CSV / JSON)</h3>
+        <h3 class="text-base font-extrabold text-white">Bulk Upload Leads (CSV / JSON)</h3>
         <button onclick="closeModal('bulkModal')" class="text-xl text-purple-200">&times;</button>
       </div>
-      <p class="text-xs text-purple-200/75">Playbook CSV Columns: Clinic Name, Doctor Name, Area, Source, Phone, Review Count, Google Rating, Test Delay, Notes.</p>
+      <p class="text-xs text-purple-200/75">Columns: Business Name, Contact Name, Category (Clinic/Gym), Area, Phone, Email, Review Count, Rating, Notes.</p>
       <input id="bulkFileInput" type="file" accept=".csv,.json" class="block w-full text-xs text-purple-100 file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white" />
       <div class="flex flex-col gap-2">
         <button onclick="submitBulkUpload()" class="w-full rounded-xl bg-white py-2.5 text-xs font-extrabold text-[#160409]">Upload &amp; Score Batch</button>
-        <button onclick="loadSampleLeads(); closeModal('bulkModal');" class="w-full rounded-xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 py-2.5 text-xs font-bold text-[#a7f3d0]">Load 4 Sample Specialty Dental Clinics (Optional)</button>
+        <button onclick="loadSampleLeads(); closeModal('bulkModal');" class="w-full rounded-xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 py-2.5 text-xs font-bold text-[#a7f3d0]">Load Sample Clinic &amp; Gym Leads (Optional)</button>
       </div>
-    </div>
-  </div>
-
-  <!-- MODAL: Mystery Shop Test Logger (Section 3) -->
-  <div id="mysteryShopModal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
-    <div class="glass w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-4">
-      <div class="flex items-start justify-between">
-        <div>
-          <span class="rounded-full bg-[#bae6fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#bae6fd]">STEP 1: MYSTERY SHOP PREP</span>
-          <h3 id="msClinicName" class="mt-1 text-lg font-extrabold text-white">Clinic Name</h3>
-          <p id="msMeta" class="text-xs text-purple-200/75"></p>
-        </div>
-        <button onclick="closeModal('mysteryShopModal')" class="text-xl text-purple-200">&times;</button>
-      </div>
-
-      <div class="rounded-2xl border border-[#a7f3d0]/25 bg-black/35 p-3.5 space-y-2 text-xs">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-[#a7f3d0]">Send Test Message (~3:00 PM &amp; ~8:30 PM IST)</span>
-          <div class="flex gap-1.5">
-            <button type="button" onclick="copyElText('msTestPrompt')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-white">Copy</button>
-            <a id="msLaunchWa" href="#" target="_blank" class="rounded bg-emerald-400/20 border border-emerald-400/40 px-2.5 py-1 text-[10px] font-bold text-emerald-200">💬 Send Test on WA</a>
-          </div>
-        </div>
-        <textarea id="msTestPrompt" rows="2" readonly class="w-full rounded-lg bg-transparent text-xs text-slate-200 focus:outline-none">Hi, do you offer single-sitting RCT and dental implants? Looking for an evening appointment slot this week.</textarea>
-      </div>
-
-      <form onsubmit="submitMysteryShop(event)" class="space-y-3 text-xs">
-        <div>
-          <label class="text-purple-200/80 font-semibold">Observed Reply Time Preset (Never fabricate delays)</label>
-          <div class="mt-1.5 grid grid-cols-3 gap-2">
-            <button type="button" onclick="setMysteryPreset('TIER_1_HOT', 'Next day / 2+ hours (No after-hours reply)')" class="rounded-xl border border-rose-400/40 bg-rose-500/15 p-2 text-left text-[11px] font-bold text-rose-200 hover:bg-rose-500/25">🔥 Tier 1 Hot<span class="block text-[9px] font-normal">2+ hrs / Next day</span></button>
-            <button type="button" onclick="setMysteryPreset('TIER_2_WARM', '45 mins (Delayed reply)')" class="rounded-xl border border-amber-300/40 bg-amber-400/15 p-2 text-left text-[11px] font-bold text-amber-200 hover:bg-amber-400/25">⚡ Tier 2 Warm<span class="block text-[9px] font-normal">15 min – 2 hrs</span></button>
-            <button type="button" onclick="setMysteryPreset('TIER_3_LOW', 'Under 15 mins (Fast manual/bot)')" class="rounded-xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/15 p-2 text-left text-[11px] font-bold text-[#a7f3d0] hover:bg-[#a7f3d0]/25">🟢 Tier 3 Low<span class="block text-[9px] font-normal">&lt; 15 min (Recalls)</span></button>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-purple-200/80">Exact Observed Delay Timestamp</label>
-            <input id="msDelayInput" required placeholder="e.g. 14 hrs (8:30 PM -> 10:30 AM)" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white" />
-          </div>
-          <div>
-            <label class="text-purple-200/80">Priority Tier</label>
-            <select id="msTierSelect" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-white">
-              <option value="TIER_1_HOT">Tier 1 (Hot) — Pitch Delay Proof</option>
-              <option value="TIER_2_WARM">Tier 2 (Warm) — Triage + Recalls</option>
-              <option value="TIER_3_LOW">Tier 3 (Low) — Quote &amp; Recall Recovery</option>
-            </select>
-          </div>
-        </div>
-        <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] py-2.5 text-sm font-extrabold text-[#160409]">
-          Save Delay &rarr; Move to 2. Tested &amp; Generate Script A
-        </button>
-      </form>
     </div>
   </div>
 
   <!-- MODAL: Post-Call Disposition, Stage Update, Live Scripts & Meeting Card -->
   <div id="callDispositionModal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
     <div class="glass my-4 w-full max-w-2xl rounded-3xl p-6 shadow-2xl space-y-4">
-      <div class="flex items-start justify-between">
+      <div class="flex items-start justify-between gap-2">
         <div>
-          <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">CALL WINDOW: 1:30–2:30 PM OR 4:15–4:45 PM IST</span>
-          <h3 id="cdBizName" class="mt-1 text-lg font-extrabold text-white">Clinic Name</h3>
+          <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">BEST TIME TO CALL: 1:30–2:30 PM OR 4:15–4:45 PM IST</span>
+          <h3 id="cdBizName" class="mt-1 text-lg font-extrabold text-white">Business Name</h3>
           <p id="cdPhone" class="text-xs text-[#bae6fd]"></p>
         </div>
-        <button onclick="closeModal('callDispositionModal')" class="text-xl text-purple-200">&times;</button>
+        <div class="flex items-center gap-2">
+          <a id="cdDialBtn" href="#" class="rounded-xl bg-[#a7f3d0] px-3 py-1.5 text-xs font-extrabold text-[#160409] hover:opacity-90">📞 Dial Phone</a>
+          <button onclick="closeModal('callDispositionModal')" class="text-xl text-purple-200">&times;</button>
+        </div>
       </div>
 
       <!-- Interactive Live Call Playbook Companion -->
       <div class="rounded-2xl border border-[#c4b5fd]/25 bg-black/35 p-3 space-y-2 text-xs">
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="showCallPlaybookTab('scriptB')" id="cpTab-scriptB" class="rounded-lg bg-[#c4b5fd] px-2.5 py-1 text-[11px] font-bold text-[#160409]">Script B: Receptionist</button>
-          <button type="button" onclick="showCallPlaybookTab('scriptC')" id="cpTab-scriptC" class="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-purple-100">Script C: Doctor</button>
-          <button type="button" onclick="showCallPlaybookTab('discovery')" id="cpTab-discovery" class="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-purple-100">5 Discovery Qs</button>
-          <button type="button" onclick="showCallPlaybookTab('objections')" id="cpTab-objections" class="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-purple-100">6 Objections</button>
-          <button type="button" onclick="showCallPlaybookTab('demo')" id="cpTab-demo" class="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-purple-100">15-Min Demo &amp; Close</button>
+          <button type="button" onclick="showCallPlaybookTab('scriptB')" id="cpTab-scriptB" class="rounded-lg bg-[#c4b5fd] px-2.5 py-1 text-[11px] font-bold text-[#160409]">Reception / Front Desk</button>
+          <button type="button" onclick="showCallPlaybookTab('scriptC')" id="cpTab-scriptC" class="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-purple-100">Direct Owner / Doctor</button>
+          <button type="button" onclick="showCallPlaybookTab('discovery')" id="cpTab-discovery" class="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-purple-100">3 Quick Questions</button>
+          <button type="button" onclick="showCallPlaybookTab('objections')" id="cpTab-objections" class="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-purple-100">Common Replies</button>
+          <button type="button" onclick="showCallPlaybookTab('demo')" id="cpTab-demo" class="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-purple-100">10-Min Demo Flow</button>
         </div>
         <div id="cpBody" class="max-h-36 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-slate-200 pr-1"></div>
       </div>
@@ -1010,13 +987,13 @@
       <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap gap-1">
-            <button type="button" onclick="switch360Script('scriptA')" class="rounded bg-[#a7f3d0]/20 px-2 py-1 text-[10px] font-bold text-[#a7f3d0]">Script A (WA)</button>
-            <button type="button" onclick="switch360Script('scriptB')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-white">Script B (Recept.)</button>
-            <button type="button" onclick="switch360Script('scriptC')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-white">Script C (Doctor)</button>
-            <button type="button" onclick="switch360Script('scriptD')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-white">Script D (Walk-In)</button>
+            <button type="button" onclick="switch360Script('scriptA')" class="rounded bg-[#a7f3d0]/20 px-2 py-1 text-[10px] font-bold text-[#a7f3d0]">WhatsApp Opener</button>
+            <button type="button" onclick="switch360Script('scriptB')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-white">Receptionist</button>
+            <button type="button" onclick="switch360Script('scriptC')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-white">Direct Owner</button>
+            <button type="button" onclick="switch360Script('scriptD')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-white">Walk-In</button>
             <button type="button" onclick="switch360Script('day3')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-[#bae6fd]">Day 3</button>
-            <button type="button" onclick="switch360Script('day5')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-[#bae6fd]">Day 5</button>
-            <button type="button" onclick="switch360Script('day14')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-[#c4b5fd]">Day 14 Breakup</button>
+            <button type="button" onclick="switch360Script('day7')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-[#bae6fd]">Day 7</button>
+            <button type="button" onclick="switch360Script('day14')" class="rounded bg-white/10 px-2 py-1 text-[10px] font-bold text-[#c4b5fd]">Day 14 Closing</button>
           </div>
           <button onclick="copyElText('l360Wa')" class="rounded bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white">Copy Script</button>
         </div>

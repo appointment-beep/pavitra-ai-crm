@@ -13,13 +13,13 @@ export const CRM_STAGES = [
 
 export const STAGE_LABELS: Record<string, string> = {
   NEW_LEAD: "1. New Lead",
-  TESTED: "2. Tested (Delay Logged)",
+  TESTED: "2. Ready to Pitch",
   CONTACTED: "3. Contacted",
-  REPLIED_QUALIFIED: "4. Replied / Qualified",
+  REPLIED_QUALIFIED: "4. Replied",
   DEMO_BOOKED: "5. Demo Booked",
-  PILOT_SENT: "6. Pilot Sent",
+  PILOT_SENT: "6. Proposal Sent",
   CLOSED_WON: "7. Closed Won",
-  LOST: "7b. Closed Lost (Revisit 60d)",
+  LOST: "7b. Not Now (60d)",
 };
 
 export function normalizeStage(raw: string): string {
@@ -34,71 +34,53 @@ export function normalizeStage(raw: string): string {
 }
 
 export const CALL_DISPOSITIONS = [
-  "Mystery Shopped - Delay Logged",
-  "Replied - Qualified Pain Point",
-  "Booked 15-Min Live Demo",
-  "Sent Pilot Proposal (50/50 Split)",
-  "Receptionist Allied - Booked Doctor Slot",
-  "Call Back Later (Quiet Window)",
-  "No Answer / Chairside Busy",
-  "Lost - Revisit in 60 Days",
-  "Skipped - Not ICP (Solo / Corporate)",
+  "Spoke to Owner / Doctor — Interested",
+  "Booked 10-Min Live Demo",
+  "Requested Proposal & Pricing",
+  "Spoke to Front Desk — Call Back Later",
+  "No Answer / Busy",
+  "Not Now — Revisit in 60 Days",
+  "Not a Fit (Small / Chain)",
 ] as const;
 
 export const CLINIC_TYPES: Record<string, { label: string; action: string; skip: boolean; note: string }> = {
   growth_specialty: {
-    label: "Growth / Specialty (2–5 chairs)",
-    action: "Target First (Sweet Spot)",
+    label: "Growth Clinic / Studio (Target First)",
+    action: "Target First",
     skip: false,
-    note: "4.3★+, 80+ reviews, implants/RCT/aligners/crowns (₹10k–₹1.5L cases)",
+    note: "2–5 chairs / active studio, 4.3★+, 80+ Google reviews",
   },
   multi_branch: {
-    label: "Multi-Branch Boutique (2–6 branches)",
+    label: "Multi-Branch Brand (2–6 Branches)",
     action: "High-Ticket Target",
     skip: false,
-    note: "High enquiry leakage between branches; MDS/dental couple owner",
+    note: "Single owner/couple managing multiple busy locations",
   },
   dental_tourism: {
-    label: "Dental Tourism Clinic",
+    label: "Premium / NRI Clientele",
     action: "High-Ticket Target",
     skip: false,
-    note: "Goa/Kerala/Karnataka/Delhi NCR — NRI & international timezone leads",
+    note: "Enquiries arrive late evening across time zones",
   },
   budget_solo: {
-    label: "Budget Solo (1 chair, ₹200–300)",
-    action: "SKIP (Price-Sensitive)",
+    label: "Small Budget Setup (1 Chair / Low Fee)",
+    action: "Skip (Low Budget)",
     skip: true,
-    note: "Compares you to ₹399–₹999/mo basic apps",
+    note: "Too price-sensitive for automation retainers",
   },
   corporate_chain: {
-    label: "Large Corporate Chain (50+ loc)",
-    action: "SKIP (In-House Tech)",
+    label: "Large Corporate Chain (50+ Locations)",
+    action: "Skip (Slow Approvals)",
     skip: true,
-    note: "Clove, Apollo Dental, Sabka Dentist — slow corporate approvals",
+    note: "Already has an internal software/marketing team",
   },
 };
 
 export const MYSTERY_TIERS: Record<string, { label: string; badge: string; pitch: string }> = {
-  TIER_1_HOT: {
-    label: "Tier 1 (Hot)",
-    badge: "Next day / 2+ hrs / No reply",
-    pitch: "Message right away quoting exact delay as proof they lose after-hours leads.",
-  },
-  TIER_2_WARM: {
-    label: "Tier 2 (Warm)",
-    badge: "15 min – 2 hrs",
-    pitch: "Pitch faster triage + 6-month patient recall & quote follow-ups.",
-  },
-  TIER_3_LOW: {
-    label: "Tier 3 (Low)",
-    badge: "Under 15 min",
-    pitch: "Pitch Tier 2 backend revenue recovery (unfollowed quotes, cancellations, past-patient recalls).",
-  },
-  UNSET: {
-    label: "Not Tested Yet",
-    badge: "Send 3 PM & 8:30 PM test",
-    pitch: "Send Mystery Shop WhatsApp twice (~3:00 PM chairside & ~8:30 PM closing).",
-  },
+  TIER_1_HOT: { label: "Priority A (Hot)", badge: "High Volume / Busy Desk", pitch: "Reach out directly with 2-way WhatsApp opener." },
+  TIER_2_WARM: { label: "Priority B (Warm)", badge: "Steady Flow", pitch: "Follow up during quiet afternoon/evening window." },
+  TIER_3_LOW: { label: "Priority C", badge: "Smaller Fit", pitch: "Keep in secondary follow-up list." },
+  UNSET: { label: "Standard", badge: "Ready", pitch: "Start with short 2-way WhatsApp message or call." },
 };
 
 export function classifyMysteryDelay(rawDelay: string, presetTier?: string): string {
@@ -275,39 +257,60 @@ export function scoreLead(input: {
   score = Math.max(1, Math.min(10, score));
 
   const painByIndustry: Record<IndustrySlug, string> = {
-    clinic: "After-hours WhatsApp enquiry leakage, unfollowed RCT/implant quotes & missed 6-month recalls",
-    gym: "missed membership renewals, walk-in trial drop-offs & inactive members",
-    restaurant: "missed table reservations, slow WhatsApp ordering & repeat diner drop-off",
-    ca: "manual GST/ITR document chasing, deadline reminders & client onboarding chaos",
-    lawyer: "unqualified consultation leads, manual case status pings & scheduling gaps",
-    other: "slow enquiry response time & manual WhatsApp follow-ups",
+    clinic: "Missed evening WhatsApp enquiries, appointment no-shows & forgotten patient check-up reminders",
+    gym: "Missed trial enquiries, forgotten monthly membership renewals & inactive members dropping off",
+    restaurant: "Missed weekend table enquiries & repeat diner follow-ups",
+    ca: "Manual document reminders & monthly filing follow-ups",
+    lawyer: "Unfiltered client enquiries & consultation scheduling delays",
+    other: "Slow WhatsApp replies & manual follow-ups",
   };
 
   return { score, painPoint: painByIndustry[ind] };
+}
+
+function formatPocGreeting(contactPerson: string | undefined, category: string, fallbackTeam: string): string {
+  const raw = String(contactPerson || "").trim();
+  if (!raw) return fallbackTeam;
+  if (category === "clinic") {
+    const clean = raw.replace(/^dr\.?\s*/i, "").split(/\s+/)[0];
+    return clean ? `Dr. ${clean}` : fallbackTeam;
+  }
+  const first = raw.split(/\s+/)[0];
+  return first ? `${first} ji` : fallbackTeam;
 }
 
 export function buildPlaybookScripts(input: {
   name: string;
   contactPerson?: string;
   city?: string;
+  category?: string;
   testDelayLabel?: string;
 }) {
-  const clinic = input.name || "[Clinic Name]";
-  const docRaw = (input.contactPerson || "").trim().replace(/^dr\.?\s*/i, "");
-  const doc = docRaw ? `Dr. ${docRaw}` : "Dr. [Doctor Name]";
-  const area = (input.city || "").trim() || "[Area]";
-  const delay = (input.testDelayLabel || "").trim() || "next morning";
+  const cat = normalizeIndustry(input.category || "clinic");
+  const biz = input.name || (cat === "gym" ? "your gym" : "your clinic");
+  const area = (input.city || "").trim() || "your area";
+  const poc = formatPocGreeting(input.contactPerson, cat, `${biz} team`);
+
+  if (cat === "gym") {
+    return {
+      scriptA: `Hi ${poc}, Dhanvant here.\n\nQuick question — at ${biz}, how are you currently following up with people who enquire about membership fees or whose plan is expiring this week?`,
+      scriptB: `Hi there, Dhanvant here — I work with gyms in ${area}.\n\nQuick question: when people message on Instagram/WhatsApp late evening asking for membership fees, or when renewals are due, do you message everyone manually?\n\nWe help studios reply in seconds and send gentle renewal reminders automatically so trainers stay focused on coaching. When is ${poc} free for 2 mins — around 1 PM or 4 PM?`,
+      scriptC: `Hi ${poc}, Dhanvant here — got 20 seconds?\n\nMost busy gyms tell us trainers are busy on the floor while half of trial enquiries and monthly renewals slip through manual WhatsApp follow-ups.\n\nWe set up a simple WhatsApp assistant that handles trial enquiries and polite renewal reminders automatically. Open to a quick 10-min live look this week?`,
+      scriptD: `Hi, I'm Dhanvant from nearby. Saw ${biz}'s reviews in ${area}. We help gyms automate fee enquiries and membership renewal reminders on WhatsApp so trainers don't chase people manually. Is ${poc} free for 2 mins?`,
+      day3: `Hi ${poc}, just checking if you saw my last message — is following up on trial enquiries & renewals taking up your team's time right now at ${biz}?`,
+      day7: `Hi ${poc}, quick thought — even 10–15 extra member renewals saved every month more than covers everything. Worth a 10-min look?`,
+      day14: `Hi ${poc}, won't trouble you again — timing might not be right. Whenever you want to automate trial follow-ups & renewals at ${biz}, just reply 'DEMO'. Wishing you a great month!`,
+    };
+  }
 
   return {
-    mysteryTestMsg: "Hi, do you offer single-sitting RCT & implants? Looking for an evening slot this week.",
-    scriptA: `Hi ${doc} / ${clinic} team, Dhanvant here.\n\nSent a quick test RCT enquiry on your WhatsApp and the reply came ${delay} — high-ticket implant/RCT leads usually book another clinic in 15 mins.\n\nWith Oct 2026 NDC rules restricting discount/smile ads, instant WhatsApp replies + 6-month recalls are now the safest way to fill chairs (Practo stays untouched).\n\nRecorded a 60-sec demo with ${clinic}'s name. Can I share it here?`,
-    scriptB: `Hi Ma'am, Dhanvant here — I help clinics in ${area} handle after-hours WhatsApp enquiries so you aren't overloaded chairside.\n\nQuick question: when patients message after 8 PM, do you reply the next morning?\n[Note her exact pain point]\n\nOur system replies in 10 sec & pauses the second you step in. Best 2-min slot for ${doc} — 1:30 PM lunch or 4:15 PM pre-OPD?`,
-    scriptC: `Hi ${doc}, Dhanvant here — just 30 sec.\n\nYour WhatsApp took ${delay} to reply to a test RCT slot enquiry. I help 2–5 chair clinics capture evening leads in <15 sec & auto-recall 6-month patients without touching Practo.\n\nOpen to a 15-min live screen-share this week?`,
-    scriptD: `Hi, I'm Dhanvant from nearby. Saw ${doc}'s reviews for ${clinic}. I build instant WhatsApp reply & recall systems for dental clinics so evening leads aren't lost. Free for 2 mins, or can I leave this 1-page summary?`,
-    day3: `Hi ${doc}, quick follow-up in case this slipped between patients.\n\nWant me to drop the 60-sec demo clip built for ${clinic}?`,
-    day5: `Quick ROI thought, ${doc}:\n\n~1,500 past patients x 3% automated 6-month recall = 45 returning visits (zero ad spend, 100% NDC safe).\n\nWorth a 15-min live walkthrough this week?`,
-    day7: `Hi ${doc} / team — checking in once more. Does Thu/Sat at 1:45 PM or 4:30 PM work for a quick 15-min live demo?`,
-    day14: `Hi ${doc}, won't keep pinging — timing may not be right.\n\nWhenever you want instant after-hours WhatsApp replies or past-patient recalls, just reply 'DEMO'. Wishing ${clinic} a great week!`,
+    scriptA: `Hi ${poc}, Dhanvant here.\n\nQuick question — at ${biz}, how are you currently handling patient enquiries that come on WhatsApp after 8 PM or while you're busy with a patient?`,
+    scriptB: `Hi Ma'am, Dhanvant here — I work with clinics in ${area}.\n\nQuick question: when patients message on WhatsApp after closing or while you're assisting Doctor, do you reply the next morning?\n\nWe set up a polite WhatsApp assistant that answers basic timings/booking questions in seconds and steps aside the moment you reply. What's a good 2-min slot for ${poc} — 1:30 PM lunch or 4:15 PM?`,
+    scriptC: `Hi ${poc}, Dhanvant here — got 20 seconds?\n\nMost busy clinics lose evening WhatsApp enquiries and pending treatment follow-ups simply because staff is busy with patients.\n\nWe set up instant WhatsApp replies and gentle patient check-up reminders without touching Practo or your current software. Open to a 10-min live demo this week?`,
+    scriptD: `Hi, I'm Dhanvant from nearby. Saw ${biz}'s great Google reviews in ${area}. I help clinics reply to evening WhatsApp enquiries automatically so no patient books elsewhere. Is ${poc} free for 2 mins?`,
+    day3: `Hi ${poc}, just bubbling this up in case you were busy with patients — is handling after-hours patient WhatsApps something your desk struggles with right now?`,
+    day7: `Hi ${poc}, quick thought — gently reminding past patients who haven't visited in 6 months usually brings back 25–40 bookings without extra ads. Happy to show you how in 10 mins.`,
+    day14: `Hi ${poc}, won't keep following up — timing might not be right. Whenever you want to automate evening patient replies & reminders at ${biz}, just reply 'DEMO'. Wishing ${biz} a great week!`,
   };
 }
 
@@ -318,23 +321,24 @@ export function generateIcebreakers(
 ): { whatsapp: string; email: string } {
   const ind = normalizeIndustry(lead.category);
   const city = lead.city || "your area";
+  const poc = formatPocGreeting(lead.contactPerson, ind, `${lead.name} team`);
   const scripts = buildPlaybookScripts({
     name: lead.name,
     contactPerson: lead.contactPerson,
     city: lead.city,
-    testDelayLabel: lead.testDelayLabel,
+    category: ind,
   });
 
-  if (ind === "clinic") {
+  if (ind === "gym") {
     return {
       whatsapp: scripts.scriptA,
-      email: `Subject: Reducing after-hours enquiry delays & filling chairs at ${lead.name} (${city})\n\nHi ${lead.contactPerson || lead.name + " Team"},\n\nUnder the Oct 2026 NDC advisory restricting discount ads and before/after reels, specialty dental clinics get their safest ROI by replying to existing WhatsApp enquiries within seconds and recalling past patients.\n\nHappy to show a live 15-minute screen-share (Patient WhatsApp + Reception Google Sheet/Calendar) tailored to ${lead.name} without replacing Practo or your billing software.\n\nBest,\nDhanvant Kumar • ${brandName}`,
+      email: `Subject: Following up on membership renewals & trial leads at ${lead.name}\n\nHi ${poc},\n\nQuick note — we help gyms in ${city} reply to fee & trial WhatsApp enquiries in seconds and send polite renewal reminders automatically without manual calling.\n\nHappy to show you a quick 10-minute live demo anytime this week.\n\nBest,\nDhanvant Kumar • ${brandName}`,
     };
   }
 
   return {
-    whatsapp: `Hi ${lead.name} team! ${city} mein aapke ${lead.reviewCount} reviews dekhe. ${brandName} 60-second AI WhatsApp lead reply, follow-up & calendar booking automate karta hai (${landingUrl}).`,
-    email: `Subject: Automating follow-ups & bookings at ${lead.name} (${city})\n\nHi ${lead.name} Team,\n\nWe help ${industryLabel(ind)} teams in ${city} eliminate manual WhatsApp chasing and missed bookings in 72 hours.\n\nBest,\nDhanvant Kumar • ${brandName}`,
+    whatsapp: scripts.scriptA,
+    email: `Subject: Quick question about evening WhatsApp enquiries at ${lead.name}\n\nHi ${poc},\n\nQuick note — we help busy businesses in ${city} reply to evening WhatsApp enquiries automatically and send polite appointment & check-up reminders without replacing your current software.\n\nHappy to show a quick 10-minute live demo whenever you have a break.\n\nBest,\nDhanvant Kumar • ${brandName}`,
   };
 }
 
@@ -343,47 +347,45 @@ export const PLAYBOOK_TIERS: Record<
   { name: string; setupInr: number; setupRange: string; retainerInr: number; retainerRange: string; bestFor: string; deliverables: string[] }
 > = {
   tier_1: {
-    name: "Tier 1: Starter Lead Capture",
+    name: "Tier 1: Instant Reply Starter",
     setupInr: 12500,
     setupRange: "₹10,000 – ₹15,000",
     retainerInr: 7000,
     retainerRange: "₹6,000 – ₹8,000/mo",
-    bestFor: "1–2 chair clinics getting steady WhatsApp enquiries",
+    bestFor: "1–2 chair clinics or small studios wanting 24/7 WhatsApp replies",
     deliverables: [
-      "24/7 Official WhatsApp AI Triage (English + Hinglish)",
-      "Approved Clinic FAQ Replies (timings, fees, Google Maps pin, doctors)",
-      "Instant Google Sheet Lead Logging + Reception Handover Alert",
-      "Zero-Medical-Advice Emergency Escalation + Manual Staff Pause (bot_paused = TRUE)",
-      "NDC Oct 2026 Safe Messaging & DPDP Instant STOP Opt-Out Guardrails",
+      "24/7 Polite WhatsApp Reply Assistant (English + Hinglish)",
+      "Answers timings, location, fees & services automatically",
+      "Logs every enquiry cleanly into your Google Sheet",
+      "Hands over immediately when your staff steps in",
     ],
   },
   tier_2: {
-    name: "Tier 2: Recall & Chair-Filler (Best Seller)",
+    name: "Tier 2: Growth & Recall Suite (Recommended)",
     setupInr: 25000,
-    setupRange: "₹20,000 – ₹30,000 (50/50 Pilot Split)",
+    setupRange: "₹20,000 – ₹30,000 (50/50 Pilot)",
     retainerInr: 15000,
     retainerRange: "₹12,000 – ₹18,000/mo",
-    bestFor: "2–5 chair specialty clinics with 1,000+ past patients",
+    bestFor: "Busy clinics (2–5 chairs) & established gyms (150+ members)",
     deliverables: [
-      "Everything in Tier 1 (24/7 WhatsApp Triage, FAQ Sheet, Staff Pause & Pain Guardrails)",
-      "Live Google Calendar / Chair Availability + Automated 24h & 2h Patient Reminders",
-      "Last-Minute Cancellation Waitlist Filler & Automated Rescheduling",
-      "Day 2 / Day 5 / Day 10 Pending RCT, Implant & Aligner Quote Follow-Ups",
-      "6-Month & 12-Month Past-Patient Recall Engine + Neutral Review Link + Sunday 8 PM Owner KPI Summary",
+      "Everything in Tier 1 (24/7 Instant Replies & Staff Takeover)",
+      "Live Calendar Booking + 24h & 2h Appointment / Trial Reminders",
+      "Automatic Day 3 & Day 7 Follow-Ups for pending enquiries",
+      "6-Month Patient Recall OR Monthly Gym Renewal & Win-Back Flows",
+      "Smart Google Review Booster + Weekly Sunday Owner Summary",
     ],
   },
   tier_3: {
-    name: "Tier 3: Full AI Front Desk",
+    name: "Tier 3: Multi-Branch Complete Suite",
     setupInr: 50000,
     setupRange: "₹40,000 – ₹60,000",
     retainerInr: 25000,
     retainerRange: "₹20,000 – ₹30,000/mo",
-    bestFor: "High-volume implant/cosmetic & multi-branch boutique clinics",
+    bestFor: "Multi-branch clinics & fitness chains",
     deliverables: [
-      "Everything in Tier 2 (Full Recall, Waitlist, Pending Quote Drips & Calendar Sync)",
-      "AI Voice Agent for Missed Phone Calls During Active Chairside Procedures",
-      "Multi-Branch Routing & Full Enquiry-to-Revenue Attribution Dashboard",
-      "Week-1 150–200 Past Patient Recall Campaign + 5-Test Staff Handover Sign-Off",
+      "Everything in Tier 2 across multiple branches",
+      "AI Missed-Call WhatsApp / Voice Back-Up during busy hours",
+      "Branch-wise tracking dashboard & weekly ROI scorecard",
     ],
   },
 };
@@ -408,25 +410,52 @@ export function defaultProposalBlueprint(
   const tier = PLAYBOOK_TIERS[tierKey] || PLAYBOOK_TIERS.tier_2;
   const effectiveSetup = tierKey && PLAYBOOK_TIERS[tierKey] ? tier.setupInr : setupFeeInr;
   const effectiveRetainer = tierKey && PLAYBOOK_TIERS[tierKey] ? tier.retainerInr : retainerInr;
+  const splitHalf = Math.round(effectiveSetup / 2);
 
-  if (ind === "clinic") {
-    const splitHalf = Math.round(effectiveSetup / 2);
+  if (ind === "gym") {
     return {
       tierKey,
       tierName: tier.name,
-      scopeSummary: `${tier.name}: Revenue layer on top of your existing Practo Ray / Dentomate / Calendar setup—capturing after-hours enquiries in seconds, filling cancelled slots, and recalling dormant patients under Oct 2026 NDC rules.`,
-      problemStatement: "High-ticket implant, RCT, and aligner leads message after 8 PM or during busy chairside hours and book elsewhere within 15 minutes, while ~1,500+ past patients never receive 6-month cleaning or pending crown recalls.",
-      expectedRoi: "1,500 past patients x 3% conservative 90-day recall = ~45 visits; just 3–4 RCT/crown/implant cases (₹20k–₹40k each) = ₹60,000–₹1,60,000 recovered vs ₹" + effectiveSetup.toLocaleString("en-IN") + " one-time setup (zero extra ad spend).",
+      scopeSummary: `${tier.name}: Works alongside your existing gym management software to reply to trial enquiries in seconds, follow up automatically, and remind expiring members politely on WhatsApp.`,
+      problemStatement: "Trainers focus on coaching on the floor while Instagram/walk-in fee enquiries go cold overnight and monthly membership renewals slip due to manual calling.",
+      expectedRoi: "10–15 recovered monthly renewals & new trial signups per month (₹25,000–₹60,000+/mo added revenue) with zero extra ad spend.",
+      deliverables: [
+        "Instant Free-Trial & Fee Enquiry Replies on WhatsApp (< 15 sec, English + Hinglish)",
+        "Day 1 / Day 3 / Day 7 Trial Follow-Up (automatically stops once they join)",
+        "7-Day, 2-Day & Expiry Date Membership Renewal Reminders",
+        "14-Day Absent Member Gentle Check-In + Google Review Booster",
+        "Live Google Sheet Tracker + Weekly Owner Summary",
+      ],
+      roadmap: [
+        { phase: "Day 1", title: "Simple Setup Inputs", detail: "Collect membership plans, trainer hours, and past member list." },
+        { phase: "Day 2", title: "Build & Test Together", detail: "Set up WhatsApp trial replies, renewal pings, and test live with your front desk." },
+        { phase: "Day 3", title: "Go Live + Week-1 Win", detail: "Switch live and trigger a polite check-in batch for past/inactive members." },
+      ],
+      termsText: `50/50 Pilot Offer: ₹${splitHalf.toLocaleString("en-IN")} upfront to begin setup, remaining ₹${splitHalf.toLocaleString("en-IN")} only after your team tests and approves everything live. WhatsApp API charges paid directly at actuals.`,
+      items: [
+        { title: `${tier.name} — Setup (50% Start / 50% After Testing)`, description: tier.bestFor, qty: 1, unit_price_inr: effectiveSetup },
+        { title: "Monthly Managed Retainer", description: "Hosting, ongoing updates, support & weekly KPI report", qty: 1, unit_price_inr: effectiveRetainer },
+      ],
+    };
+  }
+
+  if (ind === "clinic") {
+    return {
+      tierKey,
+      tierName: tier.name,
+      scopeSummary: `${tier.name}: Works smoothly alongside Practo / your existing software — replying to after-hours patient WhatsApps in seconds, cutting no-shows, and reminding past patients politely.`,
+      problemStatement: "Patients who enquire after 8 PM or while staff is assisting the doctor book elsewhere within 15 minutes, while hundreds of past patients never receive a gentle 6-month check-up reminder.",
+      expectedRoi: "Just 2–3 recovered treatments or check-up bookings per month pays for the entire setup (₹40,000–₹1,20,000/mo recovered with zero extra ads).",
       deliverables: tier.deliverables,
       roadmap: [
-        { phase: "Day 1–2", title: "Collect 4 Assets & Architecture", detail: "Gather FAQ sheet, dedicated WA API number, Calendar access, and 6–24 mo past patient CSV." },
-        { phase: "Day 3–7", title: "Build + 5-Test Staff Handover", detail: "Verify (1) clean booking, (2) Hinglish triage, (3) pain escalation, (4) waitlist, (5) manual staff pause." },
-        { phase: "Week 1+", title: "150–200 Recall Win & KPI Digest", detail: "Run controlled recall batch + launch automated Sunday 8 PM WhatsApp KPI summary." },
+        { phase: "Day 1", title: "Quick Onboarding", detail: "Collect clinic timings, fee FAQ, Calendar access, and past patient list." },
+        { phase: "Day 2", title: "Build & Team Test", detail: "Configure polite Hinglish/English replies & test live with your receptionist." },
+        { phase: "Day 3", title: "Go Live + Week-1 Recall", detail: "Go live and invite past patients back for routine check-ups." },
       ],
-      termsText: `50/50 Low-Risk Pilot: ₹${splitHalf.toLocaleString("en-IN")} upfront to start setup, remaining ₹${splitHalf.toLocaleString("en-IN")} only after your receptionist signs off all 5 live handover tests (~10 days). Meta WhatsApp API charges billed directly to clinic's own card/Meta account. NDC Oct 2026 & DPDP compliant.`,
+      termsText: `50/50 Pilot Offer: ₹${splitHalf.toLocaleString("en-IN")} upfront to begin setup, remaining ₹${splitHalf.toLocaleString("en-IN")} only after your receptionist tests and approves everything live. WhatsApp API charges paid directly by clinic.`,
       items: [
-        { title: `${tier.name} — One-Time Setup (50% Upfront / 50% After Handover)`, description: tier.bestFor, qty: 1, unit_price_inr: effectiveSetup },
-        { title: "Monthly AI Automation & Recall Retainer", description: "After 30-day pilot sign-off: hosting, KPI summaries & ongoing tuning", qty: 1, unit_price_inr: effectiveRetainer },
+        { title: `${tier.name} — Setup (50% Start / 50% After Testing)`, description: tier.bestFor, qty: 1, unit_price_inr: effectiveSetup },
+        { title: "Monthly Managed Retainer", description: "Hosting, monitoring, support & weekly owner summary", qty: 1, unit_price_inr: effectiveRetainer },
       ],
     };
   }
@@ -434,25 +463,19 @@ export function defaultProposalBlueprint(
   return {
     tierKey,
     tierName: tier.name,
-    scopeSummary: "Custom AI WhatsApp Lead Qualifier, 60-Second Auto-Responder, Google Calendar Sync & Automated Multi-Touch Follow-Up Pipeline.",
-    problemStatement: "Slow response times and inconsistent manual follow-ups cause high-intent leads to go cold while your team is busy serving customers.",
-    expectedRoi: "Under 15-second lead response + 2x higher booking and reactivation rate.",
-    deliverables: [
-      "Custom AI WhatsApp & Web Enquiry Auto-Responder (< 15 sec reply)",
-      "Automated Lead Scoring (1-10) & Pain-Point Tagging",
-      "Day 1 / Day 3 / Day 5 / Day 7 / Day 14 Multi-Touch Drip Sequencer",
-      "Google Calendar Meeting Sync & Automated Reminders",
-      "Real-Time CRM Pipeline + Weekly KPI Scorecard",
-    ],
+    scopeSummary: "Custom WhatsApp Lead Responder, Google Calendar Sync & Polite Automatic Follow-Up Pipeline.",
+    problemStatement: "Slow response times and inconsistent manual follow-ups cause warm leads to go cold while your team is busy.",
+    expectedRoi: "Instant lead responses + 2x higher booking and repeat rate.",
+    deliverables: tier.deliverables,
     roadmap: [
-      { phase: "Day 1", title: "Discovery & Architecture", detail: "Finalize WhatsApp templates, Hinglish/English tone, and connect Calendar/Sheets." },
-      { phase: "Day 2", title: "AI & Workflow Build", detail: "Deploy custom workflows, CRM lead scoring, and reminder sequences." },
-      { phase: "Day 3", title: "QA Testing & Go-Live", detail: "Run live handover checks with your staff and switch live." },
+      { phase: "Day 1", title: "Setup Inputs", detail: "Finalize WhatsApp tone and connect Google Calendar/Sheets." },
+      { phase: "Day 2", title: "Build & Test", detail: "Deploy custom flows and test with your staff." },
+      { phase: "Day 3", title: "Go Live", detail: "Launch live with weekly performance summaries." },
     ],
-    termsText: "50/50 Pilot Split • 100% Client Ownership of Data & Templates • Meta WhatsApp API conversation charges billed at actuals.",
+    termsText: "50/50 Pilot Split • 100% Data Ownership • WhatsApp API charges paid at actuals.",
     items: [
-      { title: "Custom AI Automation Architecture Setup", description: "End-to-end WhatsApp AI agent, CRM sync & follow-up flows", qty: 1, unit_price_inr: effectiveSetup },
-      { title: "Monthly Managed AI Hosting & Optimization", description: "24/7 uptime monitoring, error alerts & KPI report", qty: 1, unit_price_inr: effectiveRetainer },
+      { title: "AI Automation Architecture Setup", description: "WhatsApp replies, CRM sync & follow-up flows", qty: 1, unit_price_inr: effectiveSetup },
+      { title: "Monthly Managed Retainer", description: "24/7 uptime, monitoring & KPI report", qty: 1, unit_price_inr: effectiveRetainer },
     ],
   };
 }
@@ -676,77 +699,102 @@ export function rowsToCsv(rows: Record<string, unknown>[]): string {
 
 export const PLAYBOOK_REFERENCE = {
   ownerName: "Dhanvant Kumar",
-  coreRule: "Do not sell 'AI' or 'software.' Sell booked chairs, faster replies, and recovered patient revenue.",
-  ndcHook: "In Oct 2026, the National Dental Commission (NDC) issued an advisory restricting before/after smile photos, patient testimonials, discount offers, and procedure reels. Fast replies + past-patient recalls are now a clinic's safest return.",
-  targetZones: ["Noida Sec 18/50/62", "Indirapuram", "Gurugram", "South Delhi", "Bengaluru", "Mumbai", "Pune", "Hyderabad", "Chandigarh"],
+  coreRule: "Don't sell 'AI' or technical features — talk about booked chairs, faster WhatsApp replies, and happy returning patients.",
+  targetZones: ["Noida Sec 18/50/62", "Indirapuram", "Gurugram", "South Delhi", "Bengaluru", "Mumbai", "Pune", "Hyderabad"],
+  whoToTarget: [
+    { label: "Busy Specialty Clinics (2–5 chairs)", badge: "Target First", skip: false, note: "4.3★+, 80+ Google reviews — every empty chair hour matters." },
+    { label: "Multi-Branch Clinics (2–6 locations)", badge: "High Value", skip: false, note: "Owner wants clean enquiry tracking across branches." },
+    { label: "Small Budget Clinics (1 chair / low fee)", badge: "Skip", skip: true, note: "Usually compare against ₹499/mo basic apps." },
+    { label: "Big Chains (Clove, Apollo, Sabka)", badge: "Skip", skip: true, note: "In-house teams & slow corporate approvals." },
+  ],
   leadSources: [
-    { name: "Google Maps (Best Free)", filter: "Search 'dental implant clinic [area]', 'orthodontist [area]', 'clear aligners [area]' — 4.3+ stars, 80+ reviews, WA listed.", signal: "Active reviews, multiple doctors listed", save: "Clinic, Doctor, Phone/WA, Area, Rating, Reviews" },
-    { name: "Meta Ad Library", filter: "Search dental clinic, implants, aligners, smile design -> India & Active Ads.", signal: "Already paying for Click-to-WhatsApp ads; delays waste ad spend daily", save: "Ad angle, WA/form link, phone" },
-    { name: "Practo", filter: "City/locality + Dentist / Implantologist / Orthodontist -> ₹500–₹1,000+ fee, multi-doctor profiles.", signal: "Comfort paying for online presence", save: "Clinic, specialization, address, hours" },
-    { name: "Instagram", filter: "Hashtags #noidadentist, #delhidentist, #dentalimplantsindia -> check bio WA links.", signal: "Actively hunting new patients", save: "Handle, bio WA link, engagement" },
-    { name: "Warm Referrals / Labs", filter: "Ask pilot clients after Week 3 for 2 dentist friend intros; partner with dental labs/pharma reps.", signal: "Pre-built trust; fastest conversion", save: "Referring contact, clinic, best time" },
+    { name: "Google Maps", tip: "Search 'dental clinic [area]' — pick clinics with 4.3+ stars & 80+ reviews." },
+    { name: "Meta Ad Library", tip: "Clinics already running ads daily lose money every time a reply is late." },
+    { name: "Practo & Instagram", tip: "Look for clinics actively investing in online bookings." },
   ],
   timingWindows: [
-    { channel: "WhatsApp (Primary)", ist: "1:30–2:30 PM or 9:00–9:30 PM", goal: "Point out reply gap + ask permission for 60-sec demo clip" },
-    { channel: "Cold Call", ist: "1:30–2:30 PM (lunch) or 4:15–4:45 PM (pre-OPD)", goal: "Befriend receptionist + lock 15-min doctor demo (never call during peak rush)" },
-    { channel: "Walk-In (Local Only)", ist: "1:30–2:30 PM (no patients waiting)", goal: "Hand 1-page summary / show 60-sec phone demo; book later call" },
-    { channel: "IG DM / Email Backup", ist: "9:00–10:00 AM", goal: "Backup nudge if WhatsApp unanswered after Day 3" },
+    { channel: "WhatsApp", ist: "1:30–2:30 PM or 9:00–9:30 PM", goal: "Quiet breaks between patients — high open & reply rate." },
+    { channel: "Phone Call", ist: "1:30–2:30 PM or 4:15–4:45 PM", goal: "Lunch gap or just before evening OPD — never call during peak rush." },
   ],
   cadence14Day: [
-    { day: 1, channel: "WhatsApp", purpose: "Send Mystery Shop opener (Script A); ask permission for 60-sec demo clip" },
-    { day: 3, channel: "Call + WhatsApp", purpose: "Brief lunch-hour call; drop 60-sec clip or short reminder" },
-    { day: 5, channel: "WhatsApp", purpose: "Share 1 quick ROI line (~1,500 past patients * 3% recall = 30–45 booked visits)" },
-    { day: 7, channel: "Call", purpose: "Friendly receptionist check-in + offer 2 specific 15-min demo times" },
-    { day: 14, channel: "WhatsApp", purpose: "Polite breakup note leaving the door open ('reply DEMO')" },
+    { day: 1, channel: "WhatsApp", purpose: "Short 2-way question asking how they handle after-8 PM patient messages." },
+    { day: 3, channel: "Call + WA", purpose: "Friendly afternoon call or 1-line WhatsApp check-in." },
+    { day: 7, channel: "WhatsApp", purpose: "Share simple math: reminding past patients brings 25–40 bookings cleanly." },
+    { day: 14, channel: "WhatsApp", purpose: "Polite closing note leaving the door open." },
   ],
   discoveryQuestions: [
-    { q: "Roughly how many WhatsApp/call enquiries come in per week—and how many after 8 PM?", leak: "After-hours / chairside lead leakage", pointsTo: "Tier 1 (WhatsApp Triage)" },
-    { q: "When you give a ₹30k–₹1L implant or aligner quote and the patient says 'I'll think about it,' who follows up on Day 3 and Day 7?", leak: "Lost high-margin pending quotes", pointsTo: "Tier 2 (Quote Follow-Up)" },
-    { q: "How many past patients sit in your records who haven't been called for their 6-month cleaning or pending crown?", leak: "Dormant patient database", pointsTo: "Tier 2 (Recall Engine)" },
-    { q: "How often does a 1-hour RCT or implant slot cancel at the last minute and sit empty?", leak: "No-show & cancellation losses", pointsTo: "Tier 2 (Waitlist Filler)" },
-    { q: "Which software do you use right now—Practo Ray, Google Calendar, or a register?", leak: "Integration path & fear of switching", pointsTo: "Confirm zero disruption" },
+    { q: "Roughly how many WhatsApp enquiries come in after 8 PM or while you're busy with patients?", pointsTo: "Tier 1 (Instant Reply)" },
+    { q: "When a patient says 'I'll check and confirm later', does anyone follow up on Day 3?", pointsTo: "Tier 2 (Auto Follow-Up)" },
+    { q: "How often do you remind past patients for their 6-month routine check-up?", pointsTo: "Tier 2 (Recall Engine)" },
   ],
-  demoFlow15Min: [
-    { slot: "0–2 min", doWhat: "Repeat the doctor's top 2 leaks from discovery verbatim ('evening enquiries + unfollowed aligner quotes').", goal: "Keep attention high" },
-    { slot: "2–7 min", doWhat: "Live Unscripted Test (Patient WhatsApp left + Reception Google Sheet right): Doctor types 'Kal shaam RCT slot mil sakta hai kya?' + pain test 'severe swelling, which tablet?'.", goal: "Prove real-life speed & safety" },
-    { slot: "7–11 min", doWhat: "Show 1-Line ROI Math: ~1,500 past patients x 3% = ~45 visits -> 3–4 RCT/implants = ₹60k–₹1.6L recovered vs ₹25k setup.", goal: "Shift from expense to return" },
-    { slot: "11–15 min", doWhat: "Present Tier 2 as default, explain 50/50 split pilot (₹12,500 now + ₹12,500 after 5 live checks), lock start date.", goal: "Close cleanly without lingering" },
+  demoFlow10Min: [
+    { slot: "0–2 min", doWhat: "Recap their main bottleneck in their own words (evening messages or forgotten follow-ups)." },
+    { slot: "2–6 min", doWhat: "Show Patient WhatsApp & Reception Google Sheet side-by-side — send a sample Hinglish message live." },
+    { slot: "6–10 min", doWhat: "Show simple ROI (even 2–3 recovered visits cover the cost) & offer the 50/50 risk-free pilot." },
   ],
   objections: [
-    { obj: "\"I already pay ₹1,000/mo for Practo Ray / Dentomate.\"", reply: "\"Please keep it—we don't touch your billing or charting. Practo sends basic reminders after a booking; we capture leads before they book and follow up on old patients and pending quotes.\"" },
-    { obj: "\"My receptionist already manages WhatsApp.\"", reply: "\"She does great when free—this covers the gap when she's assisting you chairside or at 9:30 PM. It also pauses the second she replies manually, so she stays in full control.\"" },
-    { obj: "\"Patients want a real human, not a robotic bot.\"", reply: "\"Agreed—rigid menu bots frustrate people. Ours replies naturally in short Hinglish/English, asks just 1–2 booking details, and hands straight over to your desk.\"" },
-    { obj: "\"₹15,000/month feels expensive.\"", reply: "\"Compare it to one implant or two RCT + crown cases—recovering just one or two missed patients a month covers it. If you prefer, start with the Tier 1 pilot for 30 days and decide based on actual bookings.\"" },
-    { obj: "\"Is automated WhatsApp allowed under NDC & privacy rules?\"", reply: "\"Yes, when set up cleanly. The Oct 2026 NDC advisory targets discount ads, superlatives, and testimonials—not normal appointment replies or checkup recalls. We also add explicit patient opt-in, instant STOP opt-out, and zero medical advice rules.\"" },
-    { obj: "\"Just send me the details on WhatsApp.\"", reply: "\"Sure—sending a 1-page summary and 60-sec video right now. Just so I send the right pricing: are evening enquiries or old patient follow-ups the bigger headache right now?\"" },
+    { obj: "\"We already use Practo / billing software.\"", reply: "\"Please keep using it! We don't touch your billing — we simply reply to new WhatsApp enquiries before they book and remind old patients.\"" },
+    { obj: "\"My receptionist handles WhatsApp.\"", reply: "\"This supports her when she's busy with Doctor or after 8 PM — and it pauses immediately the second she replies manually.\"" },
+    { obj: "\"Patients don't like robotic bots.\"", reply: "\"100% agree — ours writes short, natural Hinglish/English replies like a real assistant and passes straight to your desk.\"" },
+    { obj: "\"₹15,000/month feels high.\"", reply: "\"Just 2 recovered treatments a month covers it. Plus you can start with our 50/50 pilot and pay the second half only after testing it live.\"" },
   ],
-  closingLine: "If this recovers even 2 pending cases or cancels out a few empty chair slots next month, it pays for itself. Want to start with the 50/50 split pilot on Tier 2—₹12,500 today to start setup, and the remaining ₹12,500 only after your receptionist tests and approves all 5 live checks in about 10 days?",
-  guardrails: [
-    { title: "Zero Medical Advice", rule: "If patient mentions severe pain, swelling, bleeding, prescriptions, or complaint -> bypass AI, send polite escalation, set bot_paused = TRUE, alert staff." },
-    { title: "Instant Human Takeover", rule: "Whenever staff replies manually in WhatsApp, pause automation on that thread so bot never talks over staff." },
-    { title: "NDC Oct 2026 Safe Messaging", rule: "Never put discount blasts ('50% off'), 'Best dentist' claims, '100% painless' promises, or reposted reviews/before-after photos inside automated templates." },
-    { title: "Consent & Opt-Outs (DPDP Act)", rule: "Log explicit opt-in consent for checkup recalls, collect minimal booking data only, and halt all outbound immediately on STOP / Unsubscribe." },
-  ],
+  closingLine: "If this brings back even 2–3 missed patients a month, it pays for itself. Want to start with the 50/50 pilot — pay half to set up in 3 days, and the rest only after your team tests it live?",
   weeklyRoutine: [
-    { dow: 1, day: "Mon", time: "45 min", task: "Scrape 15–20 specialty clinics (2–5 chairs, 4.3★+, 80+ reviews) from Google Maps / Meta Ad Library." },
-    { dow: 2, day: "Tue", time: "30 min", task: "Run 3:00 PM & 8:30 PM WhatsApp Mystery Shop tests; log exact reply delays & Tier 1/2/3 priority." },
-    { dow: 3, day: "Wed", time: "60 min", task: "Send Script A WhatsApp openers to slow responders + make lunch-gap calls (1:30–2:30 PM)." },
-    { dow: 4, day: "Thu", time: "45 min", task: "Run Day 3 / 5 / 7 / 14 follow-ups and book 15-min live demos." },
-    { dow: 5, day: "Fri", time: "90 min (Fri–Sat)", task: "Deliver 2–3 live 15-min WhatsApp+Sheet demos, send 50/50 split pilot proposals, run onboarding." },
-    { dow: 6, day: "Sat", time: "90 min (Fri–Sat)", task: "Deliver weekend 15-min live demos, run 5-test staff handovers, trigger Week-1 recall batches." },
-    { dow: 0, day: "Sun", time: "20 min", task: "Review CRM stages, check automated Sunday 8 PM client KPI summaries, prep Monday's batch." },
-  ],
-  benchmarks30Day: [
-    { stage: "Clinics Scraped & Mystery-Shopped", target: 60, note: "15–20/wk across affluent zones" },
-    { stage: "Slow Responders Contacted", target: 38, note: "~60–65% qualify (35–40 clinics)" },
-    { stage: "Live 15-Min Demos Booked", target: 9, note: "~20–25% of contacted (8–10 demos)" },
-    { stage: "Paid 50/50 Pilots Closed", target: 3, note: "~25–30% demo-to-pilot (2–3 clinics)" },
+    { dow: 1, day: "Mon", time: "45 min", task: "Pull 15–20 busy clinics or gyms from Lead Generator and approve real numbers." },
+    { dow: 2, day: "Tue", time: "30 min", task: "Send short personalized 2-way WhatsApp openers during quiet hours (1:30–2:30 PM)." },
+    { dow: 3, day: "Wed", time: "60 min", task: "Follow up on replies + call front desk during lunch gap (1:30–2:30 PM)." },
+    { dow: 4, day: "Thu", time: "45 min", task: "Run Day 3 / Day 7 friendly check-ins and confirm demo slots." },
+    { dow: 5, day: "Fri", time: "90 min", task: "Host 2–3 live 10-min demos and send 50/50 pilot proposals." },
+    { dow: 6, day: "Sat", time: "90 min", task: "Weekend demo calls + set up newly closed clinics/gyms." },
+    { dow: 0, day: "Sun", time: "20 min", task: "Review CRM stages and plan next week's neighborhood." },
   ],
 };
 
+export const GYM_PLAYBOOK_REFERENCE = {
+  ownerName: "Dhanvant Kumar",
+  coreRule: "Don't sell 'software.' Talk about turning walk-in/Instagram trials into paid members and stopping monthly renewal drop-offs.",
+  targetZones: ["Noida Sec 18/50/62", "Indirapuram", "Gurugram", "South Delhi", "Bengaluru", "Mumbai", "Pune"],
+  whoToTarget: [
+    { label: "Boutique & Mid-Size Gyms (150–600 members)", badge: "Target First", skip: false, note: "Active Instagram/Maps enquiries + recurring monthly & annual plans." },
+    { label: "CrossFit, Pilates & Yoga Studios", badge: "High Value", skip: false, note: "High ticket memberships (₹3,000–₹8,000/mo); every missed trial hurts." },
+    { label: "Very Low-Budget Gyms (₹500/mo fee)", badge: "Skip", skip: true, note: "Tight margins; manual tracking only." },
+    { label: "National Franchises (Gold's / Cult Corporate)", badge: "Skip", skip: true, note: "Centralized corporate teams decide software." },
+  ],
+  leadSources: [
+    { name: "Google Maps", tip: "Search 'gym / fitness studio [area]' — look for 4.2★+ and 100+ reviews." },
+    { name: "Instagram & Meta Ads", tip: "Gyms running 'Free Trial / Transformation' ads lose half their leads to slow replies." },
+    { name: "Local Walk-Ins & Referrals", tip: "Ask existing gym owners after Month 1 for 2 fellow studio owner intros." },
+  ],
+  timingWindows: [
+    { channel: "WhatsApp", ist: "1:00–3:30 PM or 9:00–9:30 PM", goal: "Between morning & evening gym rush — owners/managers actually read." },
+    { channel: "Phone Call", ist: "1:00–3:30 PM", goal: "Afternoon lull when coaches aren't actively taking morning/evening sessions." },
+  ],
+  cadence14Day: [
+    { day: 1, channel: "WhatsApp", purpose: "Simple 2-way question asking how they handle trial leads & monthly renewals." },
+    { day: 3, channel: "Call + WA", purpose: "Brief afternoon call or 1-line WhatsApp nudge." },
+    { day: 7, channel: "WhatsApp", purpose: "Quick math: saving just 10–15 renewals a month covers the cost 5x over." },
+    { day: 14, channel: "WhatsApp", purpose: "Friendly closing message leaving the door open." },
+  ],
+  discoveryQuestions: [
+    { q: "When someone asks for gym fees on Instagram/WhatsApp at 9 PM, how fast do they get a reply?", pointsTo: "Tier 1 (Instant Trial Reply)" },
+    { q: "After someone comes for a 1-day trial, who follows up with them on Day 3 & Day 7?", pointsTo: "Tier 2 (Trial Follow-Up)" },
+    { q: "How many members don't renew simply because trainers got busy and forgot to ping them?", pointsTo: "Tier 2 (Renewal Engine)" },
+  ],
+  demoFlow10Min: [
+    { slot: "0–2 min", doWhat: "Repeat what they shared (missed fee enquiries, trial drop-offs, or renewal chasing)." },
+    { slot: "2–6 min", doWhat: "Show a live Hinglish WhatsApp chat booking a trial slot + auto-stopping once they join." },
+    { slot: "6–10 min", doWhat: "Show how 10 saved renewals cover the plan easily, and offer the 50/50 3-day pilot." },
+  ],
+  objections: [
+    { obj: "\"We already use gym billing software.\"", reply: "\"Keep it! Billing software tracks who paid — we handle automatic WhatsApp conversations with people who haven't joined or haven't renewed yet.\"" },
+    { obj: "\"Trainers follow up with members manually.\"", reply: "\"Trainers should focus on coaching. This sends polite automated reminders and stops the moment a trainer or owner replies personally.\"" },
+    { obj: "\"Does it feel like spam to members?\"", reply: "\"No — short, friendly Hinglish messages like a personal coach check-in, and they can stop anytime.\"" },
+    { obj: "\"Seems expensive right now.\"", reply: "\"Saving just 4–5 quarterly renewals recovers the entire monthly fee. Start with our 50/50 pilot and pay the balance only after you see it working.\"" },
+  ],
+  closingLine: "If this saves just 10 renewals or converts 5 extra trial walk-ins next month, it pays for itself many times over. Shall we start the 50/50 pilot in 3 days?",
+};
+
 export const SAMPLE_MULTI_LEADS = [
-  { name: "CloveCare Dental Implant Studio", contact_person: "Dr. Ananya Rao", category: "Clinic", clinic_type: "growth_specialty", chairs_count: 4, phone: "9845098765", email: "care@clovecaredental.in", city: "Noida Sec 50", google_rating: 4.6, review_count: 142, website: "", source: "Google Maps" },
-  { name: "Aesthetica Aligners & Ortho", contact_person: "Dr. Vikram & Dr. Neha Mehta", category: "Clinic", clinic_type: "multi_branch", chairs_count: 5, phone: "9811223344", email: "hello@aestheticadental.in", city: "Gurugram DLF Ph-4", google_rating: 4.7, review_count: 215, website: "", source: "Meta Ad Library" },
-  { name: "SouthDelhi Endodontics & RCT", contact_person: "Dr. Siddharth Kapur", category: "Clinic", clinic_type: "growth_specialty", chairs_count: 3, phone: "9876501234", email: "drkapur@sdendo.in", city: "South Delhi GK-1", google_rating: 4.5, review_count: 118, website: "https://practo.com", source: "Practo" },
-  { name: "Goa Coastal Dental Tourism", contact_person: "Dr. Rohan Deshmukh", category: "Clinic", clinic_type: "dental_tourism", chairs_count: 4, phone: "9820112233", email: "care@goacoastaldental.in", city: "Panjim, Goa", google_rating: 4.8, review_count: 186, website: "", source: "Instagram" },
+  { name: "SmileCraft Dental Clinic", contact_person: "Dr. Ananya Rao", category: "Clinic", clinic_type: "growth_specialty", chairs_count: 4, phone: "9845098765", email: "care@smilecraft.in", city: "Noida Sec 50", google_rating: 4.6, review_count: 142, website: "", source: "Google Maps" },
+  { name: "IronCore Fitness Studio", contact_person: "Rohit Sharma", category: "Gym", clinic_type: "growth_specialty", chairs_count: 3, phone: "9820112233", email: "owner@ironcore.in", city: "Indirapuram", google_rating: 4.5, review_count: 196, website: "", source: "Google Maps" },
 ];

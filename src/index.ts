@@ -22,6 +22,7 @@ import {
   defaultProposalBlueprint,
   formatStoredPhones,
   generateIcebreakers,
+  GYM_PLAYBOOK_REFERENCE,
   industryLabel,
   MYSTERY_TIERS,
   normalizeIndianPhone,
@@ -340,8 +341,7 @@ async function runOutreachDrip(env: Env, dryRun: boolean, originUrl: string) {
     else if (lead.followup_stage > 0 && lead.followup_stage < 14) {
       const elapsedHrs = (nowMs - Date.parse(lead.updated_at)) / 3600000;
       if (lead.followup_stage === 1 && elapsedHrs >= 48) stage = 3;
-      else if (lead.followup_stage === 3 && elapsedHrs >= 48) stage = 5;
-      else if (lead.followup_stage === 5 && elapsedHrs >= 48) stage = 7;
+      else if (lead.followup_stage === 3 && elapsedHrs >= 96) stage = 7;
       else if (lead.followup_stage === 7 && elapsedHrs >= 168) stage = 14;
     }
     if (!stage) continue;
@@ -350,12 +350,11 @@ async function runOutreachDrip(env: Env, dryRun: boolean, originUrl: string) {
       name: lead.name,
       contactPerson: lead.contact_person,
       city: lead.city,
-      testDelayLabel: lead.test_delay_label,
+      category: lead.category,
     });
     const msgByDay: Record<number, string> = {
       1: lead.icebreaker_whatsapp || scripts.scriptA,
       3: scripts.day3,
-      5: scripts.day5,
       7: scripts.day7,
       14: scripts.day14,
     };
@@ -818,6 +817,7 @@ export default {
             clinic_types: CLINIC_TYPES,
             mystery_tiers: MYSTERY_TIERS,
             playbook: PLAYBOOK_REFERENCE,
+            gym_playbook: GYM_PLAYBOOK_REFERENCE,
             tiers: PLAYBOOK_TIERS,
             funnel_actuals: {
               scraped_total: leads.length,
@@ -994,7 +994,7 @@ export default {
             name: lead.name,
             contactPerson: lead.contact_person,
             city: lead.city,
-            testDelayLabel: lead.test_delay_label,
+            category: lead.category,
           });
           return json({ lead, call_logs: callLogs, meetings, proposals, scripts });
         }
@@ -1067,7 +1067,7 @@ export default {
             name: lead.name,
             contactPerson: lead.contact_person,
             city: lead.city,
-            testDelayLabel: delayLabel,
+            category: lead.category,
           });
           const ts = nowIstIso();
           const nextStatus = lead.status === "NEW_LEAD" ? "TESTED" : lead.status;
@@ -1578,6 +1578,7 @@ export default {
             verified_only: verifiedOnly,
             unverified_mapped: scraped.unverifiedMappedCount,
             found: scraped.candidates.length,
+            total_scraped: scraped.candidates.length,
             inserted,
             candidates: pending,
           });
