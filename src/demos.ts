@@ -684,6 +684,58 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     });
   }
 
+  if (pathname === "/api/demo/gym/chat" && method === "POST") {
+    const body = (await request.json()) as Record<string, unknown>;
+    const msg = String(body.message || "").trim();
+    const memberId = Number(body.member_id || 0);
+    const m = memberId
+      ? await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(memberId).first<Record<string, unknown>>()
+      : await db.prepare("SELECT * FROM demo_gym_members ORDER BY id DESC LIMIT 1").first<Record<string, unknown>>();
+    const name = m ? String(m.member_name) : "Member";
+    const plan = m ? String(m.goal_or_plan) : "Quarterly Plan (₹4,500)";
+    const expiry = m ? String(m.expiry_date || "") : istDateOffsetYmd(3);
+    const payLink = m ? String(m.payment_link || "https://rzp.io/i/ironcore") : "https://rzp.io/i/ironcore";
+    const low = msg.toLowerCase();
+
+    let botReply = `Hi ${name}! IronCore Fitness desk here. You can ask about your plan expiry (${expiry}), renewal link, gym timings (5:30 AM – 10 PM), or reply STOP to opt out.`;
+    let updatedSheet = false;
+    let actionPayMemberId: number | null = null;
+
+    if (m && (/stop|opt out|unsubscribe|nahi chahiye/.test(low))) {
+      await db.prepare("UPDATE demo_gym_members SET whatsapp_opt_in = 0, last_bot_message = 'Member opted OUT via WhatsApp.' WHERE id = ?").bind(m.id).run();
+      botReply = `Understood ${name}. We've updated your preference to Opted Out in our Sheet — you won't receive renewal reminders.`;
+      updatedSheet = true;
+    } else if (m && (/paid|done|kar diya|payment complete/.test(low))) {
+      const planInfo = resolveGymPlan(plan);
+      const newExpiry = istDateOffsetYmd(planInfo.days);
+      await db
+        .prepare("UPDATE demo_gym_members SET fee_status = 'PAID', status = 'ACTIVE', start_date = ?, expiry_date = ?, days_metric = ?, reminder_sent = 0, last_bot_message = 'Paid via WhatsApp reply!' WHERE id = ?")
+        .bind(istDateOffsetYmd(0), newExpiry, planInfo.days, m.id)
+        .run();
+      botReply = `Thank you ${name}! Payment confirmed for ${planInfo.label}. Your membership in our Sheet is now ACTIVE until ${newExpiry}.`;
+      updatedSheet = true;
+    } else if (/link|pay|renew|bhejo/.test(low)) {
+      botReply = `Hi ${name}, here is your official IronCore renewal link for ${plan} (expires ${expiry}): ${payLink}`;
+      if (m && String(m.fee_status) !== "PAID") actionPayMemberId = Number(m.id);
+    } else if (/expiry|kab|date|status|due/.test(low)) {
+      const st = m && String(m.fee_status) === "PAID" ? "PAID & Active" : "Pending renewal";
+      botReply = `Hi ${name}, your ${plan} runs till ${expiry} (${st}). Reply LINK anytime if you'd like your payment link!`;
+    } else if (/fee|price|plan|kitna/.test(low)) {
+      botReply = "IronCore Plans: Monthly ₹2,000 • Quarterly ₹4,500 • Half-Yearly ₹8,000 • Annual ₹12,000. Which plan would you like to renew with?";
+    } else if (/time|timing|open/.test(low)) {
+      botReply = "We're open Monday–Saturday 5:30 AM to 10:00 PM & Sunday 7:00 AM to 1:00 PM!";
+    }
+
+    return j({
+      status: "ok",
+      bot_reply: botReply,
+      updated_sheet: updatedSheet,
+      action_pay_member_id: actionPayMemberId,
+      member_fee_inr: m ? Number(m.plan_fee_inr || 4500) : 4500,
+      payment_link: payLink,
+    });
+  }
+
   if (pathname === "/api/demo/gym/n8n-blueprint" && method === "GET") {
     const wf = buildClientN8nWorkflow({
       clientName: "IronCore Fitness Club",
