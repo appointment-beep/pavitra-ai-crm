@@ -564,13 +564,28 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       .run();
 
     const row = await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(res.meta.last_row_id).first<Record<string, unknown>>();
+    const upiId = "ironcorefitness@okicici";
+
+    const welcomeMessage = optIn
+      ? `Namaste ${name}! 👋 Welcome to *IronCore Fitness Club* 💪\n\nYour registration is confirmed:\n• Plan: *${planInfo.label}*\n• Start Date: ${startYmd}\n• Valid Till: *${expiryYmd}*\n• Fee Status: *${feeStatus}* (₹${planInfo.fee.toLocaleString("en-IN")})\n\nGym Hours: Mon–Sat 5:30 AM – 10:00 PM.\nPay via UPI QR / link below or ask me anything anytime!`
+      : `Namaste ${name}! Your *${planInfo.label}* registration at IronCore Fitness is saved (Valid: ${startYmd} to ${expiryYmd}). Reminder opt-in is OFF, so you won't receive renewal pings on WhatsApp.`;
+
+    const ownerNotification = `🆕 *New Registration (QR Form)*\nMember: *${name}* (${phone})\nPlan: ${planInfo.label}\nExpiry: ${expiryYmd} (${daysLeft}d left)\nFee: *${feeStatus}* • Reminders: ${optIn ? "Opted In ✓" : "Opted Out ✕"}`;
 
     const trace: TraceStep[] = [
       { stage: 1, node: "1. Google Form (QR)", detail: `${name} (${phone}) picked ${planInfo.label} • Opt-in: ${optIn ? "YES" : "NO"}`, ms: 14 },
       { stage: 2, node: "2. Google Sheets", detail: `Row saved • Expiry: ${expiryYmd} (${daysLeft}d left)`, ms: 18 },
       { stage: 5, node: "5. Owner Dashboard", detail: `Updated totals (${feeStatus}) from Sheet`, ms: 8 },
     ];
-    return j({ status: "ok", member: row, trace });
+    return j({
+      status: "ok",
+      member: { ...row, days_left: daysLeft },
+      welcome_message: welcomeMessage,
+      owner_notification: ownerNotification,
+      upi_id: upiId,
+      show_qr_pay_card: feeStatus !== "PAID",
+      trace,
+    });
   }
 
   // Step 3 -> Step 4: Daily n8n check (expiry <= 3 days AND opted-in) -> WhatsApp Business Cloud API Approved Template
@@ -587,6 +602,7 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       expiry_date: string;
       days_left: number;
       payment_link: string;
+      upi_id: string;
       template_name: string;
       template_text: string;
     }> = [];
@@ -597,8 +613,9 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       if (daysLeft <= 3 && String(m.fee_status || "PENDING") !== "PAID") {
         if (Number(m.whatsapp_opt_in) === 1) {
           const planName = String(m.goal_or_plan || "Gym Plan");
+          const feeInr = Number(m.plan_fee_inr || 4500);
           const payLink = String(m.payment_link || `https://rzp.io/i/ironcore-${m.id}`);
-          const templateText = `Hi ${m.member_name}, your IronCore Fitness ${planName} expires in ${Math.max(0, daysLeft)} days (${m.expiry_date}). Renew in 1 click here: ${payLink}`;
+          const templateText = `Hi ${m.member_name} 👋\n\nFriendly reminder from *IronCore Fitness Club*:\nYour *${planName}* expires in *${Math.max(0, daysLeft)} days* (${m.expiry_date}) and renewal fee of *₹${feeInr.toLocaleString("en-IN")}* is pending.\n\nScan the UPI QR below or tap the quick pay link to keep your streak active:`;
           await db
             .prepare("UPDATE demo_gym_members SET reminder_sent = 1, drip_day = 1, status = 'REMINDER_SENT', last_bot_message = ? WHERE id = ?")
             .bind(templateText, m.id)
@@ -609,10 +626,11 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
             member_name: String(m.member_name),
             phone: String(m.phone),
             plan: planName,
-            fee_inr: Number(m.plan_fee_inr || 4500),
+            fee_inr: feeInr,
             expiry_date: String(m.expiry_date),
             days_left: daysLeft,
             payment_link: payLink,
+            upi_id: "ironcorefitness@okicici",
             template_name: "gym_renewal_3day_reminder_v1",
             template_text: templateText,
           });
@@ -627,9 +645,12 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       }
     }
 
+    const totalDueInr = sentMessages.reduce((s, x) => s + x.fee_inr, 0);
+    const ownerNotification = `⚡ *Daily 9:00 AM Renewal Summary*\nScanned ${rawMembers.length} members in Sheet.\n• Sent reminders + UPI QR/Link: *${sentMessages.length}* (${sentMessages.map((x) => x.member_name).join(", ") || "None"})\n• Pending amount reminded: *₹${totalDueInr.toLocaleString("en-IN")}*\n• Skipped (Opted Out): ${skippedOptOut.length}`;
+
     const trace: TraceStep[] = [
       { stage: 3, node: "3. Daily Automation Check", detail: `Scanned ${rawMembers.length} Sheet rows -> matched ${sentMessages.length} expiring <=3d & opted in (${skippedOptOut.length} opted-out skipped)`, ms: 19 },
-      { stage: 4, node: "4. WhatsApp Template Preview", detail: sentMessages.length ? `Prepared ${sentMessages.length} approved template reminder(s) + payment link` : "No pending opted-in members within 3 days", ms: 24 },
+      { stage: 4, node: "4. WhatsApp Template Preview", detail: sentMessages.length ? `Prepared ${sentMessages.length} approved template reminder(s) + UPI QR/link` : "No pending opted-in members within 3 days", ms: 24 },
       { stage: 5, node: "5. Owner Dashboard", detail: "Updated Reminded / Pending summary from Sheet", ms: 9 },
     ];
 
@@ -640,6 +661,7 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       skipped_count: skippedOptOut.length,
       sent_messages: sentMessages,
       skipped_opt_out: skippedOptOut,
+      owner_notification: ownerNotification,
       trace,
     });
   }
@@ -654,7 +676,9 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     const planInfo = resolveGymPlan(String(m.goal_or_plan || "quarterly"));
     const newStart = istDateOffsetYmd(0);
     const newExpiry = istDateOffsetYmd(planInfo.days);
-    const confirmMsg = `Payment received! ${m.member_name}'s ${planInfo.label} renewed until ${newExpiry}.`;
+    const feeInr = Number(m.plan_fee_inr || planInfo.fee);
+    const confirmMsg = `Payment received! ✅ Thank you *${m.member_name}*.\n\n• Plan: *${planInfo.label}*\n• Amount Paid: *₹${feeInr.toLocaleString("en-IN")}*\n• New Expiry Date: *${newExpiry}*\n\nSee you on the gym floor! 💪`;
+    const ownerNotification = `💰 *Fee Payment Received*\nMember: *${m.member_name}* (${m.phone})\nAmount: *₹${feeInr.toLocaleString("en-IN")}* (${planInfo.label})\nSheet updated -> PAID • Next expiry: ${newExpiry}`;
 
     await db
       .prepare("UPDATE demo_gym_members SET fee_status = 'PAID', status = 'ACTIVE', start_date = ?, expiry_date = ?, days_metric = ?, reminder_sent = 0, last_bot_message = ? WHERE id = ?")
@@ -662,11 +686,11 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       .run();
 
     const trace: TraceStep[] = [
-      { stage: 4, node: "4. Payment Link Completed", detail: `${m.member_name} paid ₹${m.plan_fee_inr} via payment link`, ms: 18 },
+      { stage: 4, node: "4. Payment Completed", detail: `${m.member_name} paid ₹${feeInr} via UPI/link`, ms: 18 },
       { stage: 2, node: "2. Google Sheets", detail: `Updated fee_status = PAID • Next expiry: ${newExpiry}`, ms: 12 },
-      { stage: 5, node: "5. Owner Dashboard", detail: `Moved ₹${m.plan_fee_inr} from Pending -> Payments Received`, ms: 8 },
+      { stage: 5, node: "5. Owner Dashboard", detail: `Moved ₹${feeInr} from Pending -> Payments Received`, ms: 8 },
     ];
-    return j({ status: "ok", bot_reply: confirmMsg, trace });
+    return j({ status: "ok", bot_reply: confirmMsg, owner_notification: ownerNotification, trace });
   }
 
   if (pathname === "/api/demo/gym/toggle-optin" && method === "POST") {
@@ -675,11 +699,12 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     const m = await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(id).first<Record<string, unknown>>();
     if (!m) return j({ error: true, detail: "Member not found" }, 404);
     const nextVal = Number(m.whatsapp_opt_in) === 1 ? 0 : 1;
-    const note = nextVal ? "Member opted IN for WhatsApp renewal alerts." : "Member opted OUT — n8n will skip messages.";
+    const note = nextVal ? "Member opted IN for WhatsApp renewal alerts." : "Member opted OUT — automation will skip messages.";
     await db.prepare("UPDATE demo_gym_members SET whatsapp_opt_in = ?, last_bot_message = ? WHERE id = ?").bind(nextVal, note, id).run();
     return j({
       status: "ok",
       whatsapp_opt_in: nextVal,
+      owner_notification: `⚙️ *Consent Changed in Sheet*\n${m.member_name} -> ${nextVal ? "Opted In (YES)" : "Opted Out (NO)"}`,
       trace: [{ stage: 2, node: "2. Google Sheets", detail: `${m.member_name} consent -> ${nextVal ? "OPTED IN" : "OPTED OUT"}`, ms: 11 }],
     });
   }
@@ -691,48 +716,73 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     const m = memberId
       ? await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(memberId).first<Record<string, unknown>>()
       : await db.prepare("SELECT * FROM demo_gym_members ORDER BY id DESC LIMIT 1").first<Record<string, unknown>>();
-    const name = m ? String(m.member_name) : "Member";
+    const name = m ? String(m.member_name) : "Friend";
+    const phone = m ? String(m.phone) : "";
     const plan = m ? String(m.goal_or_plan) : "Quarterly Plan (₹4,500)";
+    const feeInr = m ? Number(m.plan_fee_inr || 4500) : 4500;
     const expiry = m ? String(m.expiry_date || "") : istDateOffsetYmd(3);
     const payLink = m ? String(m.payment_link || "https://rzp.io/i/ironcore") : "https://rzp.io/i/ironcore";
+    const upiId = "ironcorefitness@okicici";
     const low = msg.toLowerCase();
 
-    let botReply = `Hi ${name}! IronCore Fitness desk here. You can ask about your plan expiry (${expiry}), renewal link, gym timings (5:30 AM – 10 PM), or reply STOP to opt out.`;
+    let botReply = "";
     let updatedSheet = false;
+    let showQrPayCard = false;
     let actionPayMemberId: number | null = null;
+    let ownerNotification = "";
 
-    if (m && (/stop|opt out|unsubscribe|nahi chahiye/.test(low))) {
+    if (m && /(stop|opt[\s-]?out|unsubscribe|nahi chahiye|band kar)/i.test(low)) {
       await db.prepare("UPDATE demo_gym_members SET whatsapp_opt_in = 0, last_bot_message = 'Member opted OUT via WhatsApp.' WHERE id = ?").bind(m.id).run();
-      botReply = `Understood ${name}. We've updated your preference to Opted Out in our Sheet — you won't receive renewal reminders.`;
+      botReply = `Understood ${name} 🙏 We've marked your WhatsApp reminder preference as *Opted Out* in our system. You won't get automatic renewal pings anymore.`;
+      ownerNotification = `🛑 *Member Opted Out on WhatsApp*\n${name} (${phone}) replied "${msg}". Automation stopped cleanly.`;
       updatedSheet = true;
-    } else if (m && (/paid|done|kar diya|payment complete/.test(low))) {
+    } else if (m && /(paid|screenshot|utr|done|bhej diya|payment complete)/i.test(low)) {
       const planInfo = resolveGymPlan(plan);
       const newExpiry = istDateOffsetYmd(planInfo.days);
       await db
         .prepare("UPDATE demo_gym_members SET fee_status = 'PAID', status = 'ACTIVE', start_date = ?, expiry_date = ?, days_metric = ?, reminder_sent = 0, last_bot_message = 'Paid via WhatsApp reply!' WHERE id = ?")
         .bind(istDateOffsetYmd(0), newExpiry, planInfo.days, m.id)
         .run();
-      botReply = `Thank you ${name}! Payment confirmed for ${planInfo.label}. Your membership in our Sheet is now ACTIVE until ${newExpiry}.`;
+      botReply = `Payment verified! ✅ Thank you *${name}* — your *${planInfo.label}* is renewed and active until *${newExpiry}*. Have an awesome workout! 💪`;
+      ownerNotification = `💰 *Payment Verified via WhatsApp*\n${name} confirmed payment of *₹${feeInr.toLocaleString("en-IN")}* (${planInfo.label}). Valid till ${newExpiry}.`;
       updatedSheet = true;
-    } else if (/link|pay|renew|bhejo/.test(low)) {
-      botReply = `Hi ${name}, here is your official IronCore renewal link for ${plan} (expires ${expiry}): ${payLink}`;
+    } else if (/(link|qr|upi|pay|renew|bhejo|scanner)/i.test(low)) {
+      botReply = `Sure ${name}! 😊 Here are your payment details for *${plan}* (*₹${feeInr.toLocaleString("en-IN")}*, expires ${expiry}):\n• UPI ID: *${upiId}*\n• Payment Link / QR below 👇`;
+      showQrPayCard = true;
       if (m && String(m.fee_status) !== "PAID") actionPayMemberId = Number(m.id);
-    } else if (/expiry|kab|date|status|due/.test(low)) {
-      const st = m && String(m.fee_status) === "PAID" ? "PAID & Active" : "Pending renewal";
-      botReply = `Hi ${name}, your ${plan} runs till ${expiry} (${st}). Reply LINK anytime if you'd like your payment link!`;
-    } else if (/fee|price|plan|kitna/.test(low)) {
-      botReply = "IronCore Plans: Monthly ₹2,000 • Quarterly ₹4,500 • Half-Yearly ₹8,000 • Annual ₹12,000. Which plan would you like to renew with?";
-    } else if (/time|timing|open/.test(low)) {
-      botReply = "We're open Monday–Saturday 5:30 AM to 10:00 PM & Sunday 7:00 AM to 1:00 PM!";
+    } else if (/(trial|demo pass|free pass|visit|join karna|new admission|enquiry|inquiry|weight loss|fat loss|muscle)/i.test(low)) {
+      botReply = `Hey ${name}! 💪 We'd love to welcome you to *IronCore Fitness Club*!\n\nWe offer a *Complimentary 1-Day Trial Pass* + fitness assessment with Coach Vikram or Coach Rhea.\n• Morning Slots: 6:30 AM – 10:30 AM\n• Evening Slots: 5:00 PM – 9:00 PM\n\nJust reply with your preferred time or scan the QR at reception to lock your trial!`;
+      ownerNotification = `🔥 *Hot Gym Enquiry (AI Assisted)*\n${name} (${phone}) asked: "${msg.slice(0, 90)}"\nAI Agent shared Free Trial Pass & batch slots.`;
+    } else if (/(pt|personal train|coach|trainer|diet)/i.test(low)) {
+      botReply = `Great question ${name}! 🏋️ Our certified coaches handle strength, fat-loss transformations & PCOS/posture programs:\n• *General Coaching:* Included in all plans\n• *1-on-1 Personal Training:* Starting ₹6,000/mo (custom workout + nutrition chart)\n\nWant me to book a free 15-min goal session with Coach Vikram tomorrow?`;
+      ownerNotification = `🏋️ *PT Coaching Enquiry*\n${name} (${phone}) enquired about Personal Training — AI Agent responded & offered coach intro.`;
+    } else if (/(time|timing|open|sunday|holiday|ladies|morning|evening|address|location|kahan|parking)/i.test(low)) {
+      botReply = `Here are our club details ${name} ⏰\n• *Mon–Sat:* 5:30 AM – 10:00 PM\n• *Sunday:* 7:00 AM – 1:00 PM\n• Dedicated Ladies Toning Hour: 11:00 AM – 12:30 PM\n• Free basement two-wheeler/car parking included!\n\nAnything else you'd like to check?`;
+    } else if (/(freeze|pause|hold|travel|chutti)/i.test(low)) {
+      botReply = `Yes ${name}! Quarterly, Half-Yearly & Annual members can freeze their plan once for up to 14 days if travelling. Just drop your travel dates here on WhatsApp and our desk updates the Sheet!`;
+    } else if (/(expiry|kab|date|status|due|pending)/i.test(low)) {
+      const st = m && String(m.fee_status) === "PAID" ? "PAID & Active ✅" : `Pending Renewal (₹${feeInr.toLocaleString("en-IN")})`;
+      botReply = `Hi ${name}, checking your Sheet record:\n• Plan: *${plan}*\n• Expiry Date: *${expiry}*\n• Fee Status: *${st}*\n\nReply *QR* or *LINK* anytime if you want to renew now!`;
+      if (m && String(m.fee_status) !== "PAID") {
+        showQrPayCard = true;
+        actionPayMemberId = Number(m.id);
+      }
+    } else if (/(fee|fees|price|plan|charges|kitna|cost|discount)/i.test(low)) {
+      botReply = `Here are IronCore's current membership plans ${name} 💪\n• *Monthly:* ₹2,000 (30 days)\n• *Quarterly:* ₹4,500 (Save ₹1,500 — Best Seller!)\n• *Half-Yearly:* ₹8,000 (6 months)\n• *Annual:* ₹12,000 (₹1,000/mo effective)\n\nZero hidden registration fees this week. Want the UPI QR/link for any plan?`;
+    } else {
+      botReply = `Hi ${name}! I'm IronCore's AI Assistant 🤖 I can help you with:\n1️⃣ Membership plans, fees & PT coaching\n2️⃣ Booking a Free 1-Day Trial Pass\n3️⃣ Checking your expiry (${expiry}) or sending your UPI QR / payment link\n\nHow can I assist you today?`;
     }
 
     return j({
       status: "ok",
       bot_reply: botReply,
       updated_sheet: updatedSheet,
+      show_qr_pay_card: showQrPayCard,
       action_pay_member_id: actionPayMemberId,
-      member_fee_inr: m ? Number(m.plan_fee_inr || 4500) : 4500,
+      member_fee_inr: feeInr,
       payment_link: payLink,
+      upi_id: upiId,
+      owner_notification: ownerNotification,
     });
   }
 

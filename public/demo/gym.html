@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PavitraAI — Gym Renewal Flow Demo (Steps 1–5 + Live WhatsApp Chat)</title>
+  <title>PavitraAI — Gym Renewal Flow Demo (Steps 1–5 + Realistic WhatsApp)</title>
   <script>
     (function(){
       var t = localStorage.getItem("pavitra_theme") || "dark";
@@ -87,10 +87,19 @@
       color: #240914 !important;
       border-color: rgba(136, 19, 55, 0.22) !important;
     }
-    /* Keep WhatsApp phone frame crisp in both dark & light themes */
+    /* Realistic WhatsApp Dark Chat Frame (stays crisp in both dark & light themes) */
     .wa-shell .wa-header-title { color: #ffffff !important; }
-    .wa-shell .wa-bot-bubble { background-color: #202c33 !important; color: #f1f5f9 !important; }
+    .wa-shell .wa-bot-bubble { background-color: #202c33 !important; color: #e9edef !important; }
     .wa-shell .wa-user-bubble { background-color: #005c4b !important; color: #ffffff !important; }
+    .wa-shell .wa-owner-bubble { background-color: #1d2733 !important; color: #e9edef !important; }
+    .wa-shell .wa-text-bright { color: #ffffff !important; }
+    .wa-shell .wa-text-pista { color: #53bdeb !important; }
+    .wa-shell .wa-text-mint { color: #25d366 !important; }
+    .wa-wallpaper {
+      background-color: #0b141a;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+      background-size: 18px 18px;
+    }
 
     @media (max-width: 767px) {
       .sheet-table { display: block; width: 100%; }
@@ -123,9 +132,9 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <span class="truncate text-sm font-extrabold text-white sm:text-base">Gym Renewal Flow Demo</span>
-            <span class="hidden rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0] sm:inline-block">STEPS 1–5 + LIVE WHATSAPP CHAT</span>
+            <span class="hidden rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0] sm:inline-block">STEPS 1–5 + LIVE WHATSAPP AI</span>
           </div>
-          <p class="truncate text-[11px] text-purple-200/70">1. Form QR &rarr; 2. Sheet DB &rarr; 3. Daily Check &rarr; 4. WA Template + Pay Link &rarr; 5. Owner Dashboard</p>
+          <p class="truncate text-[11px] text-purple-200/70">1. Form QR &rarr; 2. Sheet DB &rarr; 3. Daily Check &rarr; 4. WA QR/Link Reminder &rarr; 5. Owner Dashboard</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
@@ -135,7 +144,6 @@
       </div>
     </div>
 
-    <!-- Sticky Step 1..5 + Live Chat Jump Bar -->
     <div class="border-t border-purple-200/10 bg-black/25 px-3.5 py-2 sm:px-6">
       <div id="flowStepsBar" class="mx-auto grid max-w-7xl grid-cols-3 gap-1.5 text-center text-[10px] sm:grid-cols-6 sm:text-xs"></div>
     </div>
@@ -146,14 +154,14 @@
 
     <div class="grid gap-6 lg:grid-cols-12 lg:items-start">
       <!-- LEFT / MAIN: EXACT SEQUENTIAL FLOW 1 -> 2 -> 3 -> 4 -> 5 -->
-      <div class="lg:col-span-8 space-y-2">
+      <div class="lg:col-span-7 space-y-2">
         <!-- ==================== STEP 1: GOOGLE FORM (RECEPTION QR SCAN) ==================== -->
         <section id="sec-step1" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
           <div class="flex flex-wrap items-start justify-between gap-3 border-b border-purple-200/15 pb-3.5">
             <div>
               <span class="rounded-full bg-[#c4b5fd]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#c4b5fd]">Step 1 · Google Form</span>
               <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Reception QR Scan &amp; Member Registration</h2>
-              <p class="text-xs text-purple-200/75">Members scan a QR code at reception and fill out name, WhatsApp number, plan, start date, plus consent for reminders.</p>
+              <p class="text-xs text-purple-200/75">Members scan at reception and submit Name, WhatsApp, Plan, Start Date + Opt-in &rarr; triggers customized Customer Welcome &amp; instant Owner Notification.</p>
             </div>
           </div>
 
@@ -178,8 +186,8 @@
                   <rect x="25" y="26" width="8" height="7" fill="#18040a"/>
                 </svg>
               </div>
-              <div class="text-xs font-bold text-white">Reception QR Code</div>
-              <p class="text-[11px] text-purple-200/70">Triggers welcome ping on WhatsApp right after submit.</p>
+              <div class="text-xs font-bold text-white">Reception QR Standee</div>
+              <p class="text-[11px] text-purple-200/70">Member fills form in 20 sec.</p>
             </div>
 
             <form onsubmit="submitGoogleForm(event)" class="md:col-span-8 space-y-3 text-xs">
@@ -213,16 +221,16 @@
               <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <label class="flex items-start gap-2.5 rounded-xl border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 p-2.5 text-[11px] text-slate-100 cursor-pointer">
                   <input id="fOptIn" type="checkbox" checked class="mt-0.5 h-4 w-4 accent-[#a7f3d0]" />
-                  <span><strong>Consent for Reminders:</strong> Yes, send renewal reminders on WhatsApp.</span>
+                  <span><strong>Consent for Reminders:</strong> Send renewal &amp; fee reminders on WhatsApp.</span>
                 </label>
                 <label class="flex items-start gap-2.5 rounded-xl border border-amber-300/30 bg-amber-400/10 p-2.5 text-[11px] text-amber-100 cursor-pointer">
                   <input id="fSim3Days" type="checkbox" checked class="mt-0.5 h-4 w-4 accent-[#a7f3d0]" />
-                  <span><strong>Demo Shortcut:</strong> Expire in <strong>3 days</strong> to test Step 3 immediately.</span>
+                  <span><strong>Demo Shortcut:</strong> Set pending fee expiring in <strong>3 days</strong>.</span>
                 </label>
               </div>
 
               <button type="submit" id="fSubmitBtn" class="w-full rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] py-2.5 text-xs font-extrabold text-[#160409] shadow-lg hover:opacity-95">
-                Submit Google Form &rarr; Save to Step 2 Sheet &amp; Ping WhatsApp
+                Submit Form &rarr; Save Sheet + Send Welcome &amp; Owner Alert
               </button>
             </form>
           </div>
@@ -236,7 +244,7 @@
             <div>
               <span class="rounded-full bg-[#bae6fd]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#bae6fd]">Step 2 · Google Sheets</span>
               <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Main Member Database (<span id="sheetRowCount">0</span> rows)</h2>
-              <p class="text-xs text-purple-200/75">Click any row to chat with that member in Live WhatsApp Chat, or toggle Consent to test Step 3 filtering.</p>
+              <p class="text-xs text-purple-200/75">All responses save here automatically. Tracks expiry dates, opt-in consent &amp; pending fees.</p>
             </div>
             <select id="sheetFilter" onchange="renderSheet()" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-xs text-white">
               <option value="all">Show: All Sheet Rows</option>
@@ -269,44 +277,42 @@
             <div>
               <span class="rounded-full bg-amber-300/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">Step 3 · Daily Automation Check</span>
               <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Checks Sheet Daily for 3-Day Expiries + Opted-In Members</h2>
-              <p class="text-xs text-purple-200/75">Set to run daily. Checks the Sheet for members expiring in 3 days who opted in for WhatsApp messages.</p>
+              <p class="text-xs text-purple-200/75">Scans Sheet for members whose membership expires in 3 days &amp; opted in for WhatsApp messages.</p>
             </div>
             <button onclick="runDailyCheck()" id="btnRunDaily" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-5 py-2.5 text-xs font-extrabold text-[#160409] shadow-lg hover:opacity-95">
-              ▶ Run Daily Check &amp; Send WhatsApp
+              ▶ Run Daily Check &amp; Send Reminders
             </button>
           </div>
 
           <div class="grid gap-3 sm:grid-cols-3 text-xs">
             <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3.5">
               <div class="text-[10px] font-bold uppercase text-[#bae6fd]">Rule 1 · Expiry Check</div>
-              <p class="mt-1 font-semibold text-white">Expiry Date &le; 3 Days &amp; Fee = Pending</p>
+              <p class="mt-1 font-semibold text-white">Expiry &le; 3 Days &amp; Fee = Pending</p>
             </div>
             <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3.5">
               <div class="text-[10px] font-bold uppercase text-[#a7f3d0]">Rule 2 · Consent Check</div>
-              <p class="mt-1 font-semibold text-white">WhatsApp Opt-In = YES (Skips opted-out rows)</p>
+              <p class="mt-1 font-semibold text-white">Opt-In = YES (Skips opted-out rows)</p>
             </div>
             <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3.5">
-              <div class="text-[10px] font-bold uppercase text-[#c4b5fd]">Ready to Message</div>
+              <div class="text-[10px] font-bold uppercase text-[#c4b5fd]">Due Right Now</div>
               <p class="mt-1 text-lg font-black text-[#a7f3d0]"><span id="eligibleCount">0</span> member(s) match</p>
             </div>
           </div>
         </section>
 
-        <div class="step-connector"><span class="step-connector-pill">&darr; Sends Approved Template Only to Opted-In</span></div>
+        <div class="step-connector"><span class="step-connector-pill">&darr; Sends Pending Fee Reminder + UPI QR &amp; Link</span></div>
 
         <!-- ==================== STEP 4: WHATSAPP BUSINESS CLOUD API ==================== -->
         <section id="sec-step4" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-200/15 pb-3.5">
-            <div>
-              <span class="rounded-full bg-[#a7f3d0]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#a7f3d0]">Step 4 · WhatsApp Business Cloud API (Preview)</span>
-              <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Approved Template Reminder + Payment Link</h2>
-              <p class="text-xs text-purple-200/75">Every approved reminder also delivers directly into the <strong>Live WhatsApp Chat</strong> on the right. No spam, no unofficial bots.</p>
-            </div>
+          <div class="border-b border-purple-200/15 pb-3.5">
+            <span class="rounded-full bg-[#a7f3d0]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#a7f3d0]">Step 4 · WhatsApp Business Cloud API</span>
+            <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Approved Template Reminder + UPI QR &amp; Payment Link</h2>
+            <p class="text-xs text-purple-200/75">Sent only to opted-in members (and delivered straight into the Live WhatsApp chat). Zero spam, zero unofficial bots.</p>
           </div>
 
           <div id="waFeed" class="grid gap-3 md:grid-cols-2 text-xs">
             <div class="md:col-span-2 rounded-2xl border border-emerald-400/20 bg-black/35 p-4 text-purple-100/80">
-              Click <strong class="text-[#a7f3d0]">▶ Run Daily Check &amp; Send WhatsApp</strong> in Step 3 above to deliver templates to both Step 4 cards and the Live WhatsApp Chat window.
+              Click <strong class="text-[#a7f3d0]">▶ Run Daily Check &amp; Send Reminders</strong> above to dispatch reminders with UPI QR &amp; Payment Link to opted-in members.
             </div>
           </div>
         </section>
@@ -317,15 +323,15 @@
         <section id="sec-step5" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
           <div class="border-b border-purple-200/15 pb-3.5">
             <span class="rounded-full bg-white/15 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Step 5 · Owner Dashboard</span>
-            <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Live Gym Numbers Built From the Same Google Sheet</h2>
-            <p class="text-xs text-purple-200/75">Updates live in real time whenever Step 1 saves a new member or Step 4 / WhatsApp Chat completes a payment.</p>
+            <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Live Numbers Built From the Same Google Sheet</h2>
+            <p class="text-xs text-purple-200/75">Active members, expiring soon, pending fees &amp; payments received update live as members join or pay.</p>
           </div>
 
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div class="rounded-2xl border border-[#bae6fd]/30 bg-black/35 p-4">
               <div class="text-[11px] text-purple-200/75">Active Members</div>
               <div id="kpiActive" class="mt-1 text-2xl font-black text-[#bae6fd]">0</div>
-              <div class="mt-0.5 text-[10px] text-purple-200/60">Active plans in Sheet</div>
+              <div class="mt-0.5 text-[10px] text-purple-200/60">Total active plans</div>
             </div>
             <div class="rounded-2xl border border-amber-300/35 bg-black/35 p-4">
               <div class="text-[11px] text-amber-200">Expiring Soon (&le; 3d)</div>
@@ -335,54 +341,72 @@
             <div class="rounded-2xl border border-rose-400/35 bg-black/35 p-4">
               <div class="text-[11px] text-rose-200">Pending Fees</div>
               <div id="kpiPending" class="mt-1 text-2xl font-black text-rose-200">₹0</div>
-              <div class="mt-0.5 text-[10px] text-purple-200/60">Unpaid renewals</div>
+              <div class="mt-0.5 text-[10px] text-purple-200/60">Awaiting payment</div>
             </div>
             <div class="rounded-2xl border border-[#a7f3d0]/40 bg-black/35 p-4">
               <div class="text-[11px] text-[#a7f3d0]">Payments Received</div>
               <div id="kpiReceived" class="mt-1 text-2xl font-black text-[#a7f3d0]">₹0</div>
-              <div class="mt-0.5 text-[10px] text-purple-200/60">Collected via WA link</div>
+              <div class="mt-0.5 text-[10px] text-purple-200/60">Collected via QR/Link</div>
             </div>
           </div>
         </section>
       </div>
 
-      <!-- RIGHT: PERSISTENT LIVE INTERACTIVE WHATSAPP CHAT (SYNCS WITH EVERY STEP 1..5) -->
-      <aside id="sec-wachat" class="lg:col-span-4 lg:sticky lg:top-28 scroll-mt-28">
+      <!-- RIGHT: REALISTIC DUAL-PHONE WHATSAPP SIMULATOR (CUSTOMER WA + OWNER ALERTS + AI AGENT) -->
+      <aside id="sec-wachat" class="lg:col-span-5 lg:sticky lg:top-28 scroll-mt-28">
         <div class="wa-shell glass rounded-3xl overflow-hidden flex flex-col border border-emerald-400/30 shadow-2xl">
-          <!-- WhatsApp Business Header -->
-          <div class="flex items-center justify-between gap-2 bg-[#0f2d27] px-4 py-3 border-b border-emerald-400/25">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#a7f3d0] font-black text-[#0f2d27]">I</div>
-              <div class="min-w-0">
-                <div class="wa-header-title truncate text-xs font-extrabold">IronCore Fitness <span class="text-[#a7f3d0]">✓</span></div>
-                <div class="truncate text-[10px] text-emerald-200/80">Live Demo WhatsApp Chat • Syncs Steps 1–5</div>
+          <!-- Authentic WhatsApp Header + Tab Switcher -->
+          <div class="bg-[#075e54] px-4 py-3 border-b border-emerald-400/20 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#25d366] font-black text-[#075e54]">I</div>
+                <div class="min-w-0">
+                  <div class="wa-header-title truncate text-xs font-extrabold">IronCore Fitness Club <span class="text-[#a7f3d0]">✓</span></div>
+                  <div class="truncate text-[10px] text-emerald-100/90">AI Assistant Online • Instant Replies &amp; Alerts</div>
+                </div>
               </div>
+              <select id="waMemberSelect" onchange="onSelectChatMember(this.value)" class="max-w-[140px] rounded-lg border border-white/20 bg-black/30 px-2 py-1 text-[11px] font-bold text-white"></select>
+            </div>
+
+            <!-- Customer WhatsApp vs Owner Alerts Switcher -->
+            <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-black/25 p-1 text-[11px]">
+              <button type="button" id="waTab-customer" onclick="switchWaTab('customer')" class="rounded-lg bg-[#25d366] px-2.5 py-1.5 font-extrabold text-[#075e54]">
+                💬 Customer Chat
+              </button>
+              <button type="button" id="waTab-owner" onclick="switchWaTab('owner')" class="flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold text-white/85 hover:bg-white/10">
+                <span>🔔 Owner Alerts</span>
+                <span id="ownerUnreadBadge" class="hidden rounded-full bg-rose-500 px-1.5 py-0.2 text-[9px] font-black text-white">0</span>
+              </button>
             </div>
           </div>
 
-          <!-- Active Chatting Member Selector -->
-          <div class="flex items-center justify-between gap-2 bg-[#111b21] px-3.5 py-2 border-b border-white/10 text-[11px]">
-            <span class="text-slate-300 shrink-0">Chat as:</span>
-            <select id="waMemberSelect" onchange="onSelectChatMember(this.value)" class="flex-1 rounded-lg border border-white/15 bg-[#202c33] px-2 py-1 text-xs font-bold text-white"></select>
+          <!-- CUSTOMER CHAT THREAD -->
+          <div id="waPanel-customer" class="flex flex-col">
+            <div id="waChatThread" class="wa-wallpaper h-[380px] overflow-y-auto p-3.5 space-y-2.5 text-xs"></div>
+
+            <!-- Live Enquiry & Member Quick Prompts -->
+            <div class="border-t border-white/10 bg-[#111b21] px-3 pt-2 pb-1.5 space-y-1">
+              <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300/80">Try Customer Enquiries or Member Replies:</div>
+              <div class="flex flex-wrap gap-1.5 text-[10px]">
+                <button type="button" onclick="sendQuickChat('What are gym membership plans & fees?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">💬 Fees &amp; Plans</button>
+                <button type="button" onclick="sendQuickChat('Do you offer a Free Trial or PT coaching?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">🏋️ Trial / PT Enquiry</button>
+                <button type="button" onclick="sendQuickChat('Morning & evening gym timings?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">⏰ Timings</button>
+                <button type="button" onclick="sendQuickChat('Send UPI QR & payment link')" class="rounded-full bg-[#202c33] border border-emerald-400/35 px-2.5 py-1 font-semibold text-[#a7f3d0]">📲 Send QR &amp; Link</button>
+                <button type="button" onclick="sendQuickChat('Paid! Here is my payment confirmation')" class="rounded-full bg-[#a7f3d0]/20 border border-[#a7f3d0]/40 px-2.5 py-1 font-bold text-[#a7f3d0]">✓ Paid</button>
+                <button type="button" onclick="sendQuickChat('STOP reminders')" class="rounded-full bg-rose-500/15 border border-rose-400/30 px-2.5 py-1 font-semibold text-rose-200">🛑 Opt Out</button>
+              </div>
+            </div>
+
+            <form onsubmit="sendCustomChat(event)" class="flex gap-2 bg-[#111b21] p-2.5">
+              <input id="waChatInput" placeholder="Ask gym enquiry or type WhatsApp reply..." class="flex-1 rounded-xl border border-white/15 bg-[#202c33] px-3 py-2 text-xs text-white placeholder:text-slate-400" />
+              <button type="submit" class="rounded-xl bg-[#25d366] px-4 py-2 text-xs font-extrabold text-[#075e54] hover:opacity-95">Send</button>
+            </form>
           </div>
 
-          <!-- Live Chat Thread -->
-          <div id="waChatThread" class="h-[370px] overflow-y-auto bg-[#0b141a] p-3.5 space-y-2.5 text-xs"></div>
-
-          <!-- Quick Demo Reply Chips -->
-          <div class="flex flex-wrap gap-1.5 border-t border-white/10 bg-[#111b21] px-3 pt-2.5 pb-1.5 text-[10px]">
-            <button type="button" onclick="sendQuickChat('Send payment link')" class="rounded-full bg-[#202c33] border border-emerald-400/30 px-2.5 py-1 font-semibold text-[#a7f3d0] hover:bg-emerald-400/15">🔗 Pay Link</button>
-            <button type="button" onclick="sendQuickChat('When does my plan expire?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">📅 My Expiry</button>
-            <button type="button" onclick="sendQuickChat('Fees & plans?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">₹ Plans</button>
-            <button type="button" onclick="sendQuickChat('Paid! Payment complete')" class="rounded-full bg-[#a7f3d0]/20 border border-[#a7f3d0]/40 px-2.5 py-1 font-bold text-[#a7f3d0]">✓ Paid</button>
-            <button type="button" onclick="sendQuickChat('STOP reminders')" class="rounded-full bg-rose-500/15 border border-rose-400/30 px-2.5 py-1 font-semibold text-rose-200">🛑 Opt Out</button>
+          <!-- OWNER WHATSAPP ALERTS THREAD -->
+          <div id="waPanel-owner" class="hidden flex-col">
+            <div id="ownerChatThread" class="wa-wallpaper h-[465px] overflow-y-auto p-3.5 space-y-2.5 text-xs"></div>
           </div>
-
-          <!-- Message Input -->
-          <form onsubmit="sendCustomChat(event)" class="flex gap-2 bg-[#111b21] p-2.5">
-            <input id="waChatInput" placeholder="Reply as member on WhatsApp..." class="flex-1 rounded-xl border border-white/15 bg-[#202c33] px-3 py-2 text-xs text-white placeholder:text-slate-400" />
-            <button type="submit" class="rounded-xl bg-[#a7f3d0] px-4 py-2 text-xs font-extrabold text-[#0f2d27] hover:opacity-95">Send</button>
-          </form>
         </div>
       </aside>
     </div>
@@ -391,14 +415,16 @@
   <script>
     let stateData = { members: [], stats: {} };
     let activeMemberId = null;
+    let currentWaTab = "customer";
+    let ownerUnreadCount = 0;
 
     const FLOW_STEPS = [
       { id: 1, sec: "sec-step1", tag: "1. Form QR" },
       { id: 2, sec: "sec-step2", tag: "2. Sheet DB" },
       { id: 3, sec: "sec-step3", tag: "3. Daily Check" },
-      { id: 4, sec: "sec-step4", tag: "4. WA Template" },
+      { id: 4, sec: "sec-step4", tag: "4. WA QR/Link" },
       { id: 5, sec: "sec-step5", tag: "5. Dashboard" },
-      { id: 6, sec: "sec-wachat", tag: "💬 Live Chat" },
+      { id: 6, sec: "sec-wachat", tag: "💬 Live WA" },
     ];
 
     function esc(s) {
@@ -407,6 +433,16 @@
 
     function inr(n) {
       return "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
+    }
+
+    function istClockNow() {
+      return new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+    }
+
+    function formatWaText(raw) {
+      return esc(raw)
+        .replace(/\*([^*]+)\*/g, "<strong>$1</strong>")
+        .replace(/\n/g, "<br/>");
     }
 
     function applyTheme(t) {
@@ -444,32 +480,92 @@
       }).join("");
     }
 
-    function addWaBubble({ sender = "bot", stepLabel = "", text = "", payBtn = null }) {
+    function switchWaTab(tab) {
+      currentWaTab = tab;
+      document.getElementById("waPanel-customer").classList.toggle("hidden", tab !== "customer");
+      document.getElementById("waPanel-owner").classList.toggle("hidden", tab !== "owner");
+      document.getElementById("waTab-customer").className = tab === "customer"
+        ? "rounded-lg bg-[#25d366] px-2.5 py-1.5 font-extrabold text-[#075e54]"
+        : "rounded-lg px-2.5 py-1.5 font-bold text-white/85 hover:bg-white/10";
+      document.getElementById("waTab-owner").className = tab === "owner"
+        ? "flex items-center justify-center gap-1.5 rounded-lg bg-[#25d366] px-2.5 py-1.5 font-extrabold text-[#075e54]"
+        : "flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold text-white/85 hover:bg-white/10";
+      if (tab === "owner") {
+        ownerUnreadCount = 0;
+        document.getElementById("ownerUnreadBadge").classList.add("hidden");
+      }
+    }
+
+    function buildMiniQrSvg() {
+      return `
+        <svg width="52" height="52" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="rounded bg-white p-0.5 shrink-0">
+          <rect width="36" height="36" rx="3" fill="#ffffff"/>
+          <rect x="3" y="3" width="9" height="9" stroke="#111" stroke-width="2.2"/>
+          <rect x="6" y="6" width="3" height="3" fill="#111"/>
+          <rect x="24" y="3" width="9" height="9" stroke="#111" stroke-width="2.2"/>
+          <rect x="27" y="6" width="3" height="3" fill="#111"/>
+          <rect x="3" y="24" width="9" height="9" stroke="#111" stroke-width="2.2"/>
+          <rect x="6" y="27" width="3" height="3" fill="#111"/>
+          <rect x="16" y="4" width="4" height="4" fill="#047857"/>
+          <rect x="15" y="15" width="6" height="6" fill="#111"/>
+          <rect x="24" y="16" width="5" height="4" fill="#6d28d9"/>
+          <rect x="16" y="26" width="5" height="4" fill="#111"/>
+          <rect x="25" y="25" width="8" height="8" fill="#111"/>
+        </svg>`;
+    }
+
+    function buildQrPayCardHtml({ id, fee, link, upi }) {
+      return `
+        <div class="mt-2.5 rounded-xl border border-emerald-400/35 bg-[#111b21] p-2.5 flex items-center gap-2.5">
+          ${buildMiniQrSvg()}
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="text-[10px] font-extrabold text-[#25d366]">SCAN UPI QR OR PAY ONLINE</div>
+            <div class="truncate text-[10px] text-slate-300">UPI: <strong class="text-white">${esc(upi || "ironcorefitness@okicici")}</strong></div>
+            <div class="truncate text-[10px] text-[#53bdeb] underline">${esc(link || "https://rzp.io/i/ironcore")}</div>
+            ${id ? `<button type="button" onclick="markPaid(${id})" class="mt-0.5 rounded-lg bg-[#25d366] px-2.5 py-1 text-[10px] font-extrabold text-[#075e54] hover:opacity-90">💳 Complete Payment (${inr(fee)})</button>` : ""}
+          </div>
+        </div>`;
+    }
+
+    function addCustomerBubble({ sender = "bot", label = "", text = "", qrPay = null }) {
       const box = document.getElementById("waChatThread");
       if (!box) return;
-      if (sender === "system") {
-        box.insertAdjacentHTML("beforeend", `
-          <div class="flex justify-center">
-            <span class="rounded-full border border-[#bae6fd]/30 bg-[#182229] px-3 py-1 text-[10px] font-semibold text-[#bae6fd] text-center">${esc(text)}</span>
-          </div>`);
-      } else {
-        const isBot = sender === "bot";
-        const payHtml = payBtn
-          ? `<div class="mt-2 pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-               <span class="text-[10px] text-[#bae6fd] underline">${esc(payBtn.link || "https://rzp.io/i/ironcore")}</span>
-               <button type="button" onclick="markPaid(${payBtn.id})" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 text-[10px] font-extrabold text-[#0f2d27] hover:opacity-90">💳 Pay ${inr(payBtn.fee)}</button>
-             </div>`
-          : "";
-        box.insertAdjacentHTML("beforeend", `
-          <div class="flex ${isBot ? "justify-start" : "justify-end"}">
-            <div class="max-w-[88%] rounded-2xl px-3 py-2 leading-relaxed ${isBot ? "wa-bot-bubble rounded-tl-none border border-emerald-400/20" : "wa-user-bubble rounded-tr-none"}">
-              ${stepLabel ? `<div class="text-[9px] font-extrabold uppercase tracking-wider mb-0.5 ${isBot ? "text-[#a7f3d0]" : "text-[#bae6fd]"}">${esc(stepLabel)}</div>` : ""}
-              <div class="text-[11px]">${esc(text)}</div>
-              ${payHtml}
-            </div>
-          </div>`);
-      }
+      const isBot = sender === "bot";
+      const timeStr = istClockNow();
+      const qrHtml = qrPay ? buildQrPayCardHtml(qrPay) : "";
+      box.insertAdjacentHTML("beforeend", `
+        <div class="flex ${isBot ? "justify-start" : "justify-end"}">
+          <div class="max-w-[90%] rounded-2xl px-3 py-2 leading-relaxed shadow ${isBot ? "wa-bot-bubble rounded-tl-none border border-white/10" : "wa-user-bubble rounded-tr-none"}">
+            ${label ? `<div class="text-[9px] font-extrabold uppercase tracking-wider mb-1 ${isBot ? "wa-text-mint" : "wa-text-pista"}">${esc(label)}</div>` : ""}
+            <div class="text-[11.5px]">${formatWaText(text)}</div>
+            ${qrHtml}
+            <div class="mt-1 text-right text-[9px] opacity-65">${timeStr} ${isBot ? "" : "✓✓"}</div>
+          </div>
+        </div>`);
       box.scrollTop = box.scrollHeight;
+    }
+
+    function addOwnerAlert(text) {
+      const box = document.getElementById("ownerChatThread");
+      if (!box || !text) return;
+      const timeStr = istClockNow();
+      box.insertAdjacentHTML("beforeend", `
+        <div class="flex justify-start">
+          <div class="max-w-[92%] wa-owner-bubble rounded-2xl rounded-tl-none border border-[#bae6fd]/25 px-3 py-2.5 shadow">
+            <div class="text-[9px] font-extrabold uppercase tracking-wider text-[#53bdeb] mb-1">IronCore Owner Bot • Instant Alert</div>
+            <div class="text-[11.5px] leading-relaxed">${formatWaText(text)}</div>
+            <div class="mt-1 text-right text-[9px] opacity-65">${timeStr}</div>
+          </div>
+        </div>`);
+      box.scrollTop = box.scrollHeight;
+      if (currentWaTab !== "owner") {
+        ownerUnreadCount++;
+        const badge = document.getElementById("ownerUnreadBadge");
+        if (badge) {
+          badge.textContent = String(ownerUnreadCount);
+          badge.classList.remove("hidden");
+        }
+      }
     }
 
     async function loadState() {
@@ -509,7 +605,11 @@
       activeMemberId = Number(val);
       const m = (stateData.members || []).find((x) => x.id === activeMemberId);
       if (m) {
-        addWaBubble({ sender: "system", text: `Switched WhatsApp chat to ${m.member_name} (${m.goal_or_plan}, ${m.fee_status})` });
+        addCustomerBubble({
+          sender: "bot",
+          label: "Active Conversation Switched",
+          text: `Now previewing WhatsApp chat with *${m.member_name}* (${m.goal_or_plan}, Fee: ${m.fee_status}). Try asking a question or requesting QR/payment link!`,
+        });
       }
       renderSheet();
     }
@@ -545,7 +645,7 @@
           <td class="px-3 py-3 align-top">
             <div class="font-bold text-white">${isSelected ? "💬 " : ""}${esc(m.member_name)}</div>
             <div class="text-[11px] text-[#bae6fd]">${esc(m.phone)}</div>
-            ${m.reminder_sent ? '<span class="mt-1 inline-block rounded bg-[#bae6fd]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#bae6fd]">✓ Template Sent</span>' : ""}
+            ${m.reminder_sent ? '<span class="mt-1 inline-block rounded bg-[#bae6fd]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#bae6fd]">✓ Reminder Sent</span>' : ""}
           </td>
           <td class="px-3 py-3 align-top">
             <div class="font-semibold text-slate-100">${esc(m.goal_or_plan)}</div>
@@ -570,7 +670,7 @@
       e.preventDefault();
       const btn = document.getElementById("fSubmitBtn");
       btn.disabled = true;
-      btn.textContent = "Saving & Messaging...";
+      btn.textContent = "Submitting & Messaging...";
       try {
         const res = await fetch("/api/demo/gym/form-submit", {
           method: "POST",
@@ -588,28 +688,22 @@
         const mem = data.member;
         activeMemberId = mem.id;
         renderFlowBar([1, 2, 5, 6]);
-        addWaBubble({
-          sender: "system",
-          text: `Step 1 Form Submitted -> Step 2 Sheet saved (${mem.member_name}, exp ${mem.expiry_date})`,
+
+        switchWaTab("customer");
+        addCustomerBubble({
+          sender: "bot",
+          label: `WhatsApp Welcome to ${mem.member_name}`,
+          text: data.welcome_message,
+          qrPay: data.show_qr_pay_card ? { id: mem.id, fee: mem.plan_fee_inr, link: mem.payment_link, upi: data.upi_id } : null,
         });
-        if (Number(mem.whatsapp_opt_in) === 1) {
-          addWaBubble({
-            sender: "bot",
-            stepLabel: "Step 1 • Registration Confirmation",
-            text: `Hi ${mem.member_name}! Welcome to IronCore Fitness. Your ${mem.goal_or_plan} is logged (valid till ${mem.expiry_date}). Because you opted in, we'll remind you 3 days before renewal!`,
-          });
-        } else {
-          addWaBubble({
-            sender: "system",
-            text: `Consent = NO for ${mem.member_name} -> Zero promotional/reminder WhatsApp messages will be sent.`,
-          });
-        }
-        showToast(`Step 1 -> Step 2 Complete: ${mem.member_name} added to Sheet & Live WhatsApp updated!`);
+        addOwnerAlert(data.owner_notification);
+
+        showToast(`Step 1 -> Step 2 Done! Customized Welcome sent to ${mem.member_name} + Owner Alert notified.`);
         document.getElementById("fName").value = "";
         await loadState();
       } finally {
         btn.disabled = false;
-        btn.textContent = "Submit Google Form → Save to Step 2 Sheet & Ping WhatsApp";
+        btn.textContent = "Submit Form → Save Sheet + Send Welcome & Owner Alert";
       }
     }
 
@@ -623,60 +717,46 @@
         const res = await fetch("/api/demo/gym/run-daily-check", { method: "POST" });
         const data = await res.json();
         renderFlowBar([3, 4, 5, 6]);
-
-        addWaBubble({
-          sender: "system",
-          text: `Step 3 Daily Check: Scanned ${data.scanned_count || 0} rows -> Found ${data.sent_count} opted-in expiring <=3d (${data.skipped_count} opted-out skipped)`,
-        });
+        switchWaTab("customer");
 
         const feed = document.getElementById("waFeed");
         const sentHtml = (data.sent_messages || []).map((msg) => {
-          addWaBubble({
+          addCustomerBubble({
             sender: "bot",
-            stepLabel: `Step 4 • Approved Template (${msg.member_name})`,
+            label: `Pending Fee Reminder → ${msg.member_name}`,
             text: msg.template_text,
-            payBtn: { id: msg.id, fee: msg.fee_inr, link: msg.payment_link },
+            qrPay: { id: msg.id, fee: msg.fee_inr, link: msg.payment_link, upi: msg.upi_id },
           });
           return `
           <div class="rounded-2xl border border-[#a7f3d0]/30 bg-[#0b141a]/90 p-4 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
-              <span class="font-extrabold text-[#a7f3d0]">✓ APPROVED TEMPLATE DELIVERED</span>
+              <span class="font-extrabold text-[#a7f3d0]">✓ OFFICIAL TEMPLATE DELIVERED</span>
               <span class="font-mono text-[#bae6fd]">${esc(msg.template_name)}</span>
             </div>
             <div class="text-xs font-bold text-white">To: ${esc(msg.member_name)} (${esc(msg.phone)})</div>
             <div class="rounded-xl bg-[#202c33] p-3 text-[11px] leading-relaxed text-slate-100">
-              ${esc(msg.template_text)}
+              ${formatWaText(msg.template_text)}
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span class="text-[10px] text-purple-200/75">Pay Link: <span class="underline text-[#bae6fd]">${esc(msg.payment_link)}</span></span>
-              <button onclick="markPaid(${msg.id})" class="rounded-lg bg-[#a7f3d0] px-3 py-1.5 text-[11px] font-extrabold text-[#160409] hover:opacity-90">
-                💳 Pay via Link (${inr(msg.fee_inr)})
-              </button>
-            </div>
+            ${buildQrPayCardHtml({ id: msg.id, fee: msg.fee_inr, link: msg.payment_link, upi: msg.upi_id })}
           </div>`;
         }).join("");
 
-        const skippedHtml = (data.skipped_opt_out || []).map((sk) => {
-          addWaBubble({
-            sender: "system",
-            text: `🛡️ Step 3 Skipped ${sk.member_name} (${sk.reason})`,
-          });
-          return `
+        const skippedHtml = (data.skipped_opt_out || []).map((sk) => `
           <div class="md:col-span-2 rounded-2xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-[11px] text-rose-200">
             <strong>🛡️ Skipped ${esc(sk.member_name)}:</strong> ${esc(sk.reason)}
-          </div>`;
-        }).join("");
+          </div>`).join("");
 
         feed.innerHTML = sentHtml || skippedHtml
           ? sentHtml + skippedHtml
-          : '<div class="md:col-span-2 rounded-2xl bg-black/35 p-4 text-purple-200/80">All expiring opted-in members are already paid! Add a 3-day test member in Step 1 or click Reset Demo.</div>';
+          : '<div class="md:col-span-2 rounded-2xl bg-black/35 p-4 text-purple-200/80">No pending opted-in renewals expiring in <=3 days right now. Add a test member in Step 1 or Reset Demo.</div>';
 
-        showToast(`Step 3 -> Step 4 Complete: Sent ${data.sent_count} WhatsApp reminder(s) right into the Live Chat!`);
+        addOwnerAlert(data.owner_notification);
+        showToast(`Step 3 -> Step 4 Done: Sent ${data.sent_count} reminder(s) with UPI QR & Link + notified Owner.`);
         await loadState();
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = "▶ Run Daily Check & Send WhatsApp";
+          btn.textContent = "▶ Run Daily Check & Send Reminders";
         }
       }
     }
@@ -684,7 +764,7 @@
     async function markPaid(id) {
       const m = (stateData.members || []).find((x) => x.id === id);
       if (m) {
-        addWaBubble({ sender: "member", stepLabel: m.member_name, text: `Paid ${inr(m.plan_fee_inr)} via link!` });
+        addCustomerBubble({ sender: "member", label: m.member_name, text: `Paid ${inr(m.plan_fee_inr)} via UPI QR / link! ✓` });
       }
       const res = await fetch("/api/demo/gym/mark-paid", {
         method: "POST",
@@ -693,12 +773,13 @@
       });
       const data = await res.json();
       renderFlowBar([2, 4, 5, 6]);
-      addWaBubble({
+      addCustomerBubble({
         sender: "bot",
-        stepLabel: "Step 5 • Payment Confirmed & Sheet Updated",
-        text: data.bot_reply || "Payment received & Owner Dashboard updated!",
+        label: "IronCore Fee Confirmation",
+        text: data.bot_reply || "Payment confirmed!",
       });
-      showToast(`Step 5 Updated: ${data.bot_reply || "Payment received & Owner Dashboard updated!"}`);
+      addOwnerAlert(data.owner_notification);
+      showToast("Step 5 Updated: Payment confirmed in Customer WhatsApp, Owner Alert sent, & Dashboard updated!");
       await loadState();
     }
 
@@ -709,14 +790,8 @@
         body: JSON.stringify({ id }),
       });
       const data = await res.json();
-      const m = (stateData.members || []).find((x) => x.id === id);
       renderFlowBar([2, 3, 6]);
-      if (m) {
-        addWaBubble({
-          sender: "system",
-          text: `Step 2 Sheet Updated: ${m.member_name} Consent -> ${data.whatsapp_opt_in ? "OPTED IN (YES)" : "OPTED OUT (NO)"}`,
-        });
-      }
+      if (data.owner_notification) addOwnerAlert(data.owner_notification);
       await loadState();
     }
 
@@ -734,20 +809,22 @@
     }
 
     async function handleChatSend(msg) {
+      switchWaTab("customer");
       const m = (stateData.members || []).find((x) => x.id === activeMemberId);
-      addWaBubble({ sender: "member", stepLabel: m ? m.member_name : "Member", text: msg });
+      addCustomerBubble({ sender: "member", label: m ? m.member_name : "Customer", text: msg });
       const res = await fetch("/api/demo/gym/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: msg, member_id: activeMemberId }),
       });
       const data = await res.json();
-      addWaBubble({
+      addCustomerBubble({
         sender: "bot",
-        stepLabel: "IronCore WhatsApp Reply",
+        label: "IronCore AI Assistant",
         text: data.bot_reply,
-        payBtn: data.action_pay_member_id ? { id: data.action_pay_member_id, fee: data.member_fee_inr, link: data.payment_link } : null,
+        qrPay: data.show_qr_pay_card ? { id: data.action_pay_member_id, fee: data.member_fee_inr, link: data.payment_link, upi: data.upi_id } : null,
       });
+      if (data.owner_notification) addOwnerAlert(data.owner_notification);
       if (data.updated_sheet) {
         renderFlowBar([2, 5, 6]);
         await loadState();
@@ -757,27 +834,32 @@
     async function resetDemo() {
       await fetch("/api/demo/gym/reset", { method: "POST" });
       renderFlowBar([1, 2, 3, 4, 5, 6]);
+      ownerUnreadCount = 0;
+      document.getElementById("ownerUnreadBadge").classList.add("hidden");
       document.getElementById("waChatThread").innerHTML = "";
+      document.getElementById("ownerChatThread").innerHTML = "";
       document.getElementById("waFeed").innerHTML = `
         <div class="md:col-span-2 rounded-2xl border border-emerald-400/20 bg-black/35 p-4 text-purple-100/80">
-          Demo reset cleanly. Start at Step 1 or click <strong class="text-[#a7f3d0]">▶ Run Daily Check &amp; Send WhatsApp</strong> in Step 3.
+          Click <strong class="text-[#a7f3d0]">▶ Run Daily Check &amp; Send Reminders</strong> above to dispatch reminders with UPI QR &amp; Payment Link to opted-in members.
         </div>`;
-      addWaBubble({
+      addCustomerBubble({
         sender: "bot",
-        stepLabel: "Live Demo Ready",
-        text: "Welcome! Submit Step 1 Form, toggle Consent in Step 2 Sheet, or click Run Daily Check in Step 3 — every single step updates this WhatsApp chat live!",
+        label: "IronCore AI Assistant",
+        text: "Namaste! 👋 Welcome to *IronCore Fitness Club*.\nFill Step 1 Form to see your custom Welcome + Owner Alert, run Step 3 Daily Check for UPI QR fee reminders, or ask me any gym enquiry below!",
       });
+      addOwnerAlert("✅ *Owner WhatsApp Alerts Ready*\nEvery new registration, enquiry, daily reminder batch, and fee payment will notify you instantly here.");
       showToast("Gym Demo reset cleanly.");
       await loadState();
     }
 
     applyTheme(localStorage.getItem("pavitra_theme") || "dark");
     renderFlowBar([1, 2, 3, 4, 5, 6]);
-    addWaBubble({
+    addCustomerBubble({
       sender: "bot",
-      stepLabel: "Live Demo Ready",
-      text: "Welcome! Submit Step 1 QR Form, toggle Consent in Step 2 Sheet, click Run Daily Check in Step 3, or reply here anytime — every step shows up live in WhatsApp!",
+      label: "IronCore AI Assistant",
+      text: "Namaste! 👋 I'm IronCore Fitness Club's AI WhatsApp Assistant.\n\n• Submit *Step 1* to get a customized Welcome with plan & payment QR/link\n• Click *Run Daily Check* in *Step 3* for pending-fee reminders\n• Or ask any *Gym Enquiry* (fees, free trial, PT, timings) right below!",
     });
+    addOwnerAlert("✅ *Owner WhatsApp Alerts Connected*\nYou'll receive instant alerts here when:\n• Someone submits the Reception QR Form\n• Daily renewal reminders are sent\n• Someone pays fees or asks for a Trial/PT!");
     loadState();
   </script>
 </body>
