@@ -107,14 +107,41 @@ async function ensureClinicSeeds(db: D1Database): Promise<void> {
   }
 }
 
+function istDateOffsetYmd(daysOffset: number, baseYmd?: string): string {
+  const baseMs = baseYmd && /^\d{4}-\d{2}-\d{2}$/.test(baseYmd)
+    ? Date.parse(`${baseYmd}T00:00:00Z`)
+    : Date.now() + 330 * 60000;
+  return new Date(baseMs + daysOffset * 86400000).toISOString().slice(0, 10);
+}
+
+function diffDaysFromTodayIst(targetYmd: string): number {
+  const todayMs = Date.parse(`${istDateOffsetYmd(0)}T00:00:00Z`);
+  const targetMs = Date.parse(`${targetYmd}T00:00:00Z`);
+  if (Number.isNaN(targetMs)) return 3;
+  return Math.round((targetMs - todayMs) / 86400000);
+}
+
+const GYM_PLANS: Record<string, { label: string; days: number; fee: number }> = {
+  monthly: { label: "Monthly Plan (₹2,000)", days: 30, fee: 2000 },
+  quarterly: { label: "Quarterly Plan (₹4,500)", days: 90, fee: 4500 },
+  half_yearly: { label: "Half-Yearly Plan (₹8,000)", days: 180, fee: 8000 },
+  annual: { label: "Annual Plan (₹12,000)", days: 365, fee: 12000 },
+};
+
+function resolveGymPlan(raw: string): { key: string; label: string; days: number; fee: number } {
+  const low = String(raw || "").toLowerCase();
+  if (low.includes("annual") || low.includes("year") && !low.includes("half")) return { key: "annual", ...GYM_PLANS.annual };
+  if (low.includes("half")) return { key: "half_yearly", ...GYM_PLANS.half_yearly };
+  if (low.includes("month") && !low.includes("3")) return { key: "monthly", ...GYM_PLANS.monthly };
+  return { key: "quarterly", ...GYM_PLANS.quarterly };
+}
+
 async function ensureGymSeeds(db: D1Database): Promise<void> {
   const ts = nowIstIso();
   const leadCount = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_gym_leads").first<{ cnt: number }>();
   if ((leadCount?.cnt || 0) === 0) {
     const gymLeadSeeds = [
       ["Arjun Kapoor", "+919820889900", "Instagram Ad", "Fat Loss (90-Day)", 93, "AI_QUALIFIED", 1, "Tomorrow 07:00 AM", "Coach Vikram", "AI qualified morning batch preference & sent Free Trial Pass."],
-      ["Mehek Sharma", "+919845223311", "Google Maps Call", "PCOS & Strength", 90, "NEW_LEAD", 0, "Pending Slot", "Coach Rhea", "Missed enquiry call auto-answered in 8 sec on WhatsApp."],
-      ["Devansh Patel", "+919811998877", "Walk-In", "Muscle Gain + PT", 87, "TRIAL_BOOKED", 3, "Today 06:30 PM", "Coach Vikram", "Day-3 trial reminder & coach intro sent automatically."],
       ["Kabir Malhotra", "+919820445566", "Referral", "CrossFit & Conditioning", 95, "JOINED", 1, "Attended", "Coach Rhea", "Joined Quarterly Plan — automated drip halted."],
     ];
     for (const [name, phone, src, goal, score, st, drip, slot, trainer, msg] of gymLeadSeeds) {
@@ -125,18 +152,34 @@ async function ensureGymSeeds(db: D1Database): Promise<void> {
     }
   }
 
+  // Re-seed if empty OR legacy rows lack start_date/expiry_date
   const memCount = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_gym_members").first<{ cnt: number }>();
-  if ((memCount?.cnt || 0) === 0) {
-    const memSeeds = [
-      ["Neha Kapoor", "+919845112233", "Quarterly Plan (Rs. 4,500)", "EXPIRING", 2, "ACTIVE_DRIP", 0, "Hi Neha! Aapki IronCore membership 2 din mein expire ho rahi hai. Early renewal slot lock karne ke liye RENEW 3M reply karein."],
-      ["Siddharth Nair", "+919900223344", "Annual Strength Plan (Rs. 12,000)", "ABSENTEE", 16, "ACTIVE_DRIP", 0, "Hey Siddharth! 16 din se gym mein dikhe nahi — sab theek hai? Monday ko light comeback session book karein?"],
-      ["Vikram Singh", "+919876112233", "Monthly Transformation (Rs. 2,000)", "EXPIRING", 7, "ACTIVE_DRIP", 0, "Hi Vikram! 7-day renewal heads-up: apna current rate lock rakhne ke liye reply karein."],
-      ["Kabir Malhotra", "+919820445566", "Quarterly Plan (Rs. 4,500)", "RENEWED", 90, "RENEWED", 1, "Welcome to IronCore Family! Membership active."],
+  const legacyCount = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_gym_members WHERE start_date = '' OR expiry_date = ''").first<{ cnt: number }>();
+  if ((memCount?.cnt || 0) === 0 || (legacyCount?.cnt || 0) > 0) {
+    if ((legacyCount?.cnt || 0) > 0) {
+      await db.prepare("DELETE FROM demo_gym_members").run();
+    }
+    const memSeeds: Array<[string, string, string, number, number, string, string, number, string, string, number]> = [
+      // [name, phone, planLabel, fee, daysUntilExpiry, status, feeStatus, optIn, payLink, botMsg, reminderSent]
+      ["Rohan Verma", "+919820112233", "Monthly Plan (₹2,000)", 2000, 3, "EXPIRING_SOON", "PENDING", 1, "https://rzp.io/i/ironcore-rohan", "Ready for daily 3-day check (Opted In).", 0],
+      ["Neha Kapoor", "+919845112233", "Quarterly Plan (₹4,500)", 4500, 3, "EXPIRING_SOON", "PENDING", 1, "https://rzp.io/i/ironcore-neha", "Ready for daily 3-day check (Opted In).", 0],
+      ["Siddharth Nair", "+919900223344", "Quarterly Plan (₹4,500)", 4500, 3, "EXPIRING_SOON", "PENDING", 0, "https://rzp.io/i/ironcore-sid", "Opted out of WhatsApp — skipped to prevent spam.", 0],
+      ["Kabir Malhotra", "+919820445566", "Quarterly Plan (₹4,500)", 4500, 74, "ACTIVE", "PAID", 1, "https://rzp.io/i/ironcore-kabir", "Membership active & fee paid.", 0],
+      ["Aarav Joshi", "+919811776655", "Annual Plan (₹12,000)", 12000, 290, "ACTIVE", "PAID", 1, "https://rzp.io/i/ironcore-aarav", "Membership active & fee paid.", 0],
+      ["Mehek Sharma", "+919845223311", "Monthly Plan (₹2,000)", 2000, 16, "ACTIVE", "PAID", 1, "https://rzp.io/i/ironcore-mehek", "Membership active & fee paid.", 0],
     ];
-    for (const [name, phone, plan, ltype, days, st, drip, msg] of memSeeds) {
+    for (const [name, phone, planLabel, fee, daysLeft, status, feeStatus, optIn, payLink, msg, remSent] of memSeeds) {
+      const planInfo = resolveGymPlan(planLabel);
+      const startYmd = istDateOffsetYmd(daysLeft - planInfo.days);
+      const expiryYmd = istDateOffsetYmd(daysLeft);
       await db
-        .prepare("INSERT INTO demo_gym_members (member_name, phone, goal_or_plan, lead_type, days_metric, status, drip_day, last_bot_message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(name, phone, plan, ltype, days, st, drip, msg, ts)
+        .prepare(
+          `INSERT INTO demo_gym_members (
+            member_name, phone, goal_or_plan, plan_fee_inr, start_date, expiry_date, whatsapp_opt_in,
+            fee_status, payment_link, reminder_sent, lead_type, days_metric, status, drip_day, last_bot_message, created_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'EXPIRING', ?, ?, ?, ?, ?)`
+        )
+        .bind(name, phone, planLabel, fee, startYmd, expiryYmd, optIn, feeStatus, payLink, remSent, daysLeft, status, remSent ? 1 : 0, msg, ts)
         .run();
     }
   }
@@ -439,28 +482,38 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     });
   }
 
-  // ==================== GYM FULL AUTOMATION + LMS ====================
+  // ==================== GYM 5-STEP AUTOMATION (QR FORM -> SHEETS -> DAILY N8N -> WHATSAPP CLOUD API -> OWNER DASHBOARD) ====================
   if (pathname === "/api/demo/gym/state" && method === "GET") {
     await ensureGymSeeds(db);
-    const { results: leads } = await db.prepare("SELECT * FROM demo_gym_leads ORDER BY id DESC").all<Record<string, unknown>>();
-    const { results: members } = await db.prepare("SELECT * FROM demo_gym_members ORDER BY id DESC").all<Record<string, unknown>>();
-    const trials = leads.filter((l) => l.stage === "TRIAL_BOOKED" || l.stage === "TRIAL_ATTENDED").length;
-    const joined = leads.filter((l) => l.stage === "JOINED").length;
-    const renewed = members.filter((m) => m.status === "RENEWED").length;
-    const winbacks = members.filter((m) => m.status === "RETURNING").length;
-    const estMrr = (joined + renewed) * 4500;
+    const { results: rawMembers } = await db.prepare("SELECT * FROM demo_gym_members ORDER BY id DESC").all<Record<string, unknown>>();
+    const members: Array<Record<string, unknown>> = rawMembers.map((m) => {
+      const daysLeft = m.expiry_date ? diffDaysFromTodayIst(String(m.expiry_date)) : Number(m.days_metric ?? 3);
+      return { ...m, days_left: daysLeft };
+    });
+
+    const activeMembers = members.filter((m) => m.fee_status === "PAID" || Number(m.days_left) > 0).length;
+    const expiringSoon = members.filter((m) => Number(m.days_left) <= 3 && m.fee_status !== "PAID").length;
+    const pendingFeesInr = members
+      .filter((m) => m.fee_status !== "PAID")
+      .reduce((acc, m) => acc + Number(m.plan_fee_inr || 0), 0);
+    const paymentsReceivedInr = members
+      .filter((m) => m.fee_status === "PAID")
+      .reduce((acc, m) => acc + Number(m.plan_fee_inr || 0), 0);
+    const eligibleDailyCount = members.filter(
+      (m) => Number(m.days_left) <= 3 && m.fee_status !== "PAID" && Number(m.whatsapp_opt_in) === 1
+    ).length;
 
     return j({
       gym_name: "IronCore Fitness Club",
-      leads,
+      today_ist: istDateOffsetYmd(0),
       members,
       stats: {
-        total_leads: leads.length,
-        trials_booked: trials,
         total_members: members.length,
-        renewed_joined: joined + renewed,
-        winbacks,
-        est_mrr_inr: estMrr,
+        active_members: activeMembers,
+        expiring_soon: expiringSoon,
+        pending_fees_inr: pendingFeesInr,
+        payments_received_inr: paymentsReceivedInr,
+        eligible_daily_count: eligibleDailyCount,
       },
     });
   }
@@ -472,204 +525,181 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     return j({ status: "reset" });
   }
 
-  if (pathname === "/api/demo/gym/lead" && method === "POST") {
+  // Step 1 -> Step 2: Member scans Reception QR -> fills Google Form -> saves straight to Google Sheet DB
+  if (pathname === "/api/demo/gym/form-submit" && method === "POST") {
     const body = (await request.json()) as Record<string, unknown>;
-    const name = String(body.lead_name || "New Gym Lead").trim();
+    const name = String(body.member_name || "New Gym Member").trim();
     const phone = normalizeIndianPhone(String(body.phone || "9820776655"));
-    const source = String(body.source || "Instagram Ad");
-    const goal = String(body.fitness_goal || "Fat Loss Transformation");
-    const trainer = /crossfit|strength/i.test(goal) ? "Coach Vikram" : "Coach Rhea";
-    const score = /pt|fat loss|transformation/i.test(goal) ? 91 : 84;
-    const botReply = `Hey ${name}! IronCore Fitness Club mein aapka swagat hai (${source})! **${goal}** ke liye ${trainer} ke saath aapka **1-Day Free Trial Pass** ready hai. Morning 7 AM ya Evening 6 PM prefer karenge?`;
-    const ts = nowIstIso();
+    const planInfo = resolveGymPlan(String(body.plan || "quarterly"));
+    const simulate3Days = Boolean(body.simulate_3_days);
+    const optIn = body.whatsapp_opt_in !== false && Number(body.whatsapp_opt_in) !== 0 ? 1 : 0;
 
+    let startYmd = String(body.start_date || "").trim();
+    let expiryYmd = "";
+    if (simulate3Days) {
+      expiryYmd = istDateOffsetYmd(3);
+      startYmd = istDateOffsetYmd(3 - planInfo.days);
+    } else {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(startYmd)) startYmd = istDateOffsetYmd(0);
+      expiryYmd = istDateOffsetYmd(planInfo.days, startYmd);
+    }
+    const daysLeft = diffDaysFromTodayIst(expiryYmd);
+    const feeStatus = simulate3Days ? "PENDING" : (body.fee_status === "PAID" ? "PAID" : "PENDING");
+    const status = feeStatus === "PAID" ? "ACTIVE" : daysLeft <= 3 ? "EXPIRING_SOON" : "ACTIVE";
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 14) || "member";
+    const payLink = `https://rzp.io/i/ironcore-${slug}`;
+    const note = optIn
+      ? (daysLeft <= 3 ? "Saved from QR Google Form — eligible for daily 3-day WhatsApp check." : "Saved from QR Google Form — reminder opt-in YES.")
+      : "Saved from QR Google Form — member opted OUT of WhatsApp messages.";
+
+    const ts = nowIstIso();
     const res = await db
-      .prepare("INSERT INTO demo_gym_leads (lead_name, phone, source, fitness_goal, ai_score, stage, drip_step, trial_slot, assigned_trainer, last_message, created_at) VALUES (?, ?, ?, ?, ?, 'NEW_LEAD', 1, 'Pending Slot', ?, ?, ?)")
-      .bind(name, phone, source, goal, score, trainer, botReply, ts)
+      .prepare(
+        `INSERT INTO demo_gym_members (
+          member_name, phone, goal_or_plan, plan_fee_inr, start_date, expiry_date, whatsapp_opt_in,
+          fee_status, payment_link, reminder_sent, lead_type, days_metric, status, drip_day, last_bot_message, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'EXPIRING', ?, ?, 0, ?, ?)`
+      )
+      .bind(name, phone, planInfo.label, planInfo.fee, startYmd, expiryYmd, optIn, feeStatus, payLink, daysLeft, status, note, ts)
       .run();
 
-    const createdGymLead = await db.prepare("SELECT * FROM demo_gym_leads WHERE id = ?").bind(res.meta.last_row_id).first<Record<string, unknown>>();
+    const row = await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(res.meta.last_row_id).first<Record<string, unknown>>();
     const hooks = await dispatchDemoWebhooks(db, {
-      event: "gym_lead_captured",
+      event: "gym_qr_form_submitted",
       vertical: "gym",
-      targetTab: "Gym_Leads",
-      record: createdGymLead || { id: res.meta.last_row_id, lead_name: name, phone, source, fitness_goal: goal, ai_score: score, stage: "NEW_LEAD", assigned_trainer: trainer },
-      message: botReply,
+      targetTab: "Gym_Members_Sheet",
+      record: row || { member_name: name, phone, goal_or_plan: planInfo.label, start_date: startYmd, expiry_date: expiryYmd, whatsapp_opt_in: optIn, fee_status: feeStatus },
     });
 
     const trace: TraceStep[] = [
-      { stage: 1, node: source, detail: `Captured lead ${name} (${phone})`, ms: 15 },
-      { stage: 2, node: "AI Lead Scorer", detail: `Score ${score}/100 · Assigned ${trainer}`, ms: 71 },
-      { stage: 3, node: "WhatsApp Trial Bot", detail: `Trial pass queued (API: ${hooks.whatsapp})`, ms: 49 },
-      { stage: 4, node: "Gym CRM + Sync", detail: `Lead #${res.meta.last_row_id} · n8n:${hooks.n8n} · sheet:${hooks.sheets}`, ms: 12 },
+      { stage: 1, node: "1. Google Form (QR)", detail: `${name} (${phone}) picked ${planInfo.label} • Opt-in: ${optIn ? "YES" : "NO"}`, ms: 14 },
+      { stage: 2, node: "2. Google Sheets", detail: `Row saved • Expiry: ${expiryYmd} (${daysLeft}d left) • sheet:${hooks.sheets}`, ms: 22 },
+      { stage: 5, node: "5. Owner Dashboard", detail: `Updated totals (${feeStatus}) from Sheet`, ms: 8 },
     ];
-    return j({ status: "ok", lead_id: res.meta.last_row_id, bot_reply: botReply, hooks, trace });
+    return j({ status: "ok", member: row, trace });
   }
 
-  if (pathname === "/api/demo/gym/lead-action" && method === "POST") {
-    const body = (await request.json()) as Record<string, unknown>;
-    const action = String(body.action || "");
-    const leadId = Number(body.id || 0);
-    const lead = leadId
-      ? await db.prepare("SELECT * FROM demo_gym_leads WHERE id = ?").bind(leadId).first<Record<string, unknown>>()
-      : await db.prepare("SELECT * FROM demo_gym_leads ORDER BY id DESC LIMIT 1").first<Record<string, unknown>>();
-    if (!lead) return j({ error: true, detail: "Gym lead not found" }, 404);
+  // Step 3 -> Step 4: Daily n8n check (expiry <= 3 days AND opted-in) -> WhatsApp Business Cloud API Approved Template
+  if (pathname === "/api/demo/gym/run-daily-check" && method === "POST") {
+    await ensureGymSeeds(db);
+    const { results: rawMembers } = await db.prepare("SELECT * FROM demo_gym_members ORDER BY id DESC").all<Record<string, unknown>>();
 
-    let botReply = "";
-    let trace: TraceStep[] = [];
+    const sentMessages: Array<{
+      id: number;
+      member_name: string;
+      phone: string;
+      plan: string;
+      fee_inr: number;
+      expiry_date: string;
+      days_left: number;
+      payment_link: string;
+      template_name: string;
+      template_text: string;
+    }> = [];
+    const skippedOptOut: Array<{ id: number; member_name: string; days_left: number; reason: string }> = [];
 
-    if (action === "update_stage") {
-      const stage = String(body.stage || "AI_QUALIFIED");
-      await db.prepare("UPDATE demo_gym_leads SET stage = ? WHERE id = ?").bind(stage, lead.id).run();
-      return j({
-        status: "ok",
-        trace: [{ stage: 4, node: "Lead Stage Updated", detail: `${lead.lead_name} -> ${stage}`, ms: 10 }],
-      });
-    }
+    for (const m of rawMembers) {
+      const daysLeft = m.expiry_date ? diffDaysFromTodayIst(String(m.expiry_date)) : Number(m.days_metric ?? 3);
+      if (daysLeft <= 3 && String(m.fee_status || "PENDING") !== "PAID") {
+        if (Number(m.whatsapp_opt_in) === 1) {
+          const planName = String(m.goal_or_plan || "Gym Plan");
+          const payLink = String(m.payment_link || `https://rzp.io/i/ironcore-${m.id}`);
+          const templateText = `Hi ${m.member_name}, your IronCore Fitness ${planName} expires in ${Math.max(0, daysLeft)} days (${m.expiry_date}). Renew in 1 click here: ${payLink}`;
+          await db
+            .prepare("UPDATE demo_gym_members SET reminder_sent = 1, drip_day = 1, status = 'REMINDER_SENT', last_bot_message = ? WHERE id = ?")
+            .bind(templateText, m.id)
+            .run();
 
-    if (action === "book_trial") {
-      const slot = String(body.trial_slot || "Tomorrow 07:00 AM");
-      botReply = `Done ${lead.lead_name}! Aapka **Free Trial Session (${lead.fitness_goal})** **${slot}** ko ${lead.assigned_trainer} ke saath lock ho gaya hai. Reminder 2 hrs pehle aa jayega!`;
-      await db.prepare("UPDATE demo_gym_leads SET stage = 'TRIAL_BOOKED', trial_slot = ?, last_message = ? WHERE id = ?")
-        .bind(slot, botReply, lead.id)
-        .run();
-      trace = [
-        { stage: 3, node: "WhatsApp Bot", detail: `Confirmed trial slot ${slot}`, ms: 42 },
-        { stage: 4, node: "Gym Lead CRM", detail: `Stage -> TRIAL_BOOKED (${lead.assigned_trainer})`, ms: 12 },
-        { stage: 5, node: "Coach Alert", detail: `Pinged ${lead.assigned_trainer} with trial brief`, ms: 21 },
-      ];
-    } else if (action === "drip_next") {
-      if (["JOINED", "LOST"].includes(String(lead.stage))) {
-        return j({
-          status: "halted",
-          bot_reply: `Auto-Halt Guard: ${lead.lead_name} is already ${lead.stage}. Trial drip paused automatically — zero spam!`,
-          trace: [{ stage: 4, node: "Auto-Halt Guard", detail: `Stopped drip — ${lead.lead_name} already ${lead.stage}`, ms: 8 }],
-        });
+          sentMessages.push({
+            id: Number(m.id),
+            member_name: String(m.member_name),
+            phone: String(m.phone),
+            plan: planName,
+            fee_inr: Number(m.plan_fee_inr || 4500),
+            expiry_date: String(m.expiry_date),
+            days_left: daysLeft,
+            payment_link: payLink,
+            template_name: "gym_renewal_3day_reminder_v1",
+            template_text: templateText,
+          });
+        } else {
+          skippedOptOut.push({
+            id: Number(m.id),
+            member_name: String(m.member_name),
+            days_left: daysLeft,
+            reason: "Opted Out (Consent = NO) — skipped cleanly",
+          });
+        }
       }
-      const nextStep = Number(lead.drip_step || 0) < 1 ? 1 : Number(lead.drip_step) < 3 ? 3 : 7;
-      botReply = nextStep === 3
-        ? `Hey ${lead.lead_name}! Day-3 check-in: is week 14 members ne **${lead.fitness_goal}** batch join kiya. Aaj free trial try karna chahoge?`
-        : `Hi ${lead.lead_name}! Last quick ping from IronCore — sirf 4 free assessment slots bache hain. Reply JOINED jab ready ho!`;
-      await db.prepare("UPDATE demo_gym_leads SET drip_step = ?, last_message = ? WHERE id = ?").bind(nextStep, botReply, lead.id).run();
-      trace = [
-        { stage: 3, node: `Day-${nextStep} Trial Drip`, detail: `Sent conversion nudge to ${lead.lead_name}`, ms: 48 },
-        { stage: 4, node: "Gym Lead CRM", detail: `Updated drip_step -> Day ${nextStep}`, ms: 10 },
-      ];
-    } else if (action === "convert_to_member") {
-      const plan = String(body.plan || "Quarterly Plan (Rs. 4,500)");
-      await db.prepare("UPDATE demo_gym_leads SET stage = 'JOINED', last_message = 'Converted to Active Member!' WHERE id = ?")
-        .bind(lead.id)
-        .run();
-      const memRes = await db
-        .prepare("INSERT INTO demo_gym_members (member_name, phone, goal_or_plan, lead_type, days_metric, status, drip_day, last_bot_message, created_at) VALUES (?, ?, ?, 'RENEWED', 90, 'RENEWED', 1, 'Welcome to IronCore Family!', ?)")
-        .bind(lead.lead_name, lead.phone, plan, nowIstIso())
-        .run();
-      await dispatchDemoWebhooks(db, {
-        event: "gym_lead_converted",
-        vertical: "gym",
-        targetTab: "Gym_Leads",
-        record: { ...lead, stage: "JOINED", last_message: "Converted to Active Member!" },
-      });
-      await dispatchDemoWebhooks(db, {
-        event: "gym_member_joined",
-        vertical: "gym",
-        targetTab: "Gym_Members",
-        record: { id: memRes.meta.last_row_id, member_name: lead.lead_name, phone: lead.phone, goal_or_plan: plan, lead_type: "RENEWED", days_metric: 90, status: "RENEWED" },
-      });
-      botReply = `Boom! ${lead.lead_name} converted to **${plan}**! Trial drip automatically HALT ho gaya aur member 90-day retention & renewal tracker mein add ho gaya.`;
-      trace = [
-        { stage: 4, node: "Lead Converted", detail: `${lead.lead_name} marked JOINED (Auto-Halt Drip)`, ms: 14 },
-        { stage: 5, node: "Member Retention DB", detail: `Added active ${plan} (90d expiry monitor active)`, ms: 18 },
-        { stage: 6, node: "Owner Digest", detail: "Credited new membership in 8 PM summary", ms: 12 },
-      ];
     }
 
-    if (action !== "convert_to_member") {
-      const updatedLead = await db.prepare("SELECT * FROM demo_gym_leads WHERE id = ?").bind(lead.id).first<Record<string, unknown>>();
-      await dispatchDemoWebhooks(db, {
-        event: `gym_${action}`,
-        vertical: "gym",
-        targetTab: "Gym_Leads",
-        record: updatedLead || lead,
-        message: botReply,
-      });
-    }
-
-    return j({ status: "ok", bot_reply: botReply, trace });
-  }
-
-  if (pathname === "/api/demo/gym/action" && method === "POST") {
-    const body = (await request.json()) as Record<string, unknown>;
-    const action = String(body.action || "");
-    const id = Number(body.id || 0);
-    const member = id
-      ? await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(id).first<Record<string, unknown>>()
-      : await db.prepare("SELECT * FROM demo_gym_members ORDER BY id DESC LIMIT 1").first<Record<string, unknown>>();
-    if (!member) return j({ error: true, detail: "No member selected" }, 404);
-
-    let botReply = "";
-    let trace: TraceStep[] = [];
-
-    if (action === "send_renewal") {
-      botReply = `Hi ${member.member_name}! IronCore reminder: aapka **${member.goal_or_plan}** ${member.days_metric} din mein expire ho raha hai. Desk par rate lock karne ke liye **RENEW 3M** reply karein!`;
-      await db.prepare("UPDATE demo_gym_members SET last_bot_message = ? WHERE id = ?").bind(botReply, member.id).run();
-      trace = [
-        { stage: 5, node: "Expiry Monitor", detail: `${member.days_metric}d left for ${member.member_name}`, ms: 14 },
-        { stage: 3, node: "WhatsApp Renewal", detail: "Sent Hinglish renewal options", ms: 49 },
-      ];
-    } else if (action === "confirm_renewal") {
-      const plan = String(body.plan || "Quarterly Renewal (Rs. 4,500)");
-      await db.prepare("UPDATE demo_gym_members SET status = 'RENEWED', lead_type = 'RENEWED', days_metric = 90, goal_or_plan = ?, last_bot_message = 'Renewal Confirmed!' WHERE id = ?")
-        .bind(plan, member.id)
-        .run();
-      botReply = `Awesome ${member.member_name}! Aapka **${plan}** desk par confirm ho gaya — 90 days added!`;
-      trace = [
-        { stage: 3, node: "Inbound Reply", detail: `Member replied "${plan}"`, ms: 13 },
-        { stage: 6, node: "Retention Updated", detail: "Status -> RENEWED & MRR updated", ms: 16 },
-      ];
-    } else if (action === "send_absentee_checkin") {
-      botReply = `Hey ${member.member_name}! ${member.days_metric} din se gym miss ho raha hai — sab theek hai? Monday ke liye 30-min comeback session book karein?`;
-      await db.prepare("UPDATE demo_gym_members SET last_bot_message = ? WHERE id = ?").bind(botReply, member.id).run();
-      trace = [
-        { stage: 5, node: "Absentee Detector", detail: `Detected ${member.days_metric}d absence`, ms: 15 },
-        { stage: 3, node: "WhatsApp Win-Back", detail: "Sent caring Hinglish check-in", ms: 46 },
-      ];
-    } else if (action === "reply_returning") {
-      await db.prepare("UPDATE demo_gym_members SET status = 'RETURNING', last_bot_message = 'Returning Monday 7 AM!' WHERE id = ?").bind(member.id).run();
-      botReply = `Great to hear ${member.member_name}! Trainer ko Monday session ke liye alert kar diya hai!`;
-      trace = [
-        { stage: 6, node: "Win-Back Success", detail: `${member.member_name} -> RETURNING (Trainer alerted)`, ms: 19 },
-      ];
-    }
-
-    const updatedMember = await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(member.id).first<Record<string, unknown>>();
     await dispatchDemoWebhooks(db, {
-      event: `gym_member_${action}`,
+      event: "gym_n8n_daily_renewal_run",
       vertical: "gym",
-      targetTab: "Gym_Members",
-      record: updatedMember || member,
-      message: botReply,
+      targetTab: "Gym_Members_Sheet",
+      record: { sent_count: sentMessages.length, skipped_opt_out: skippedOptOut.length, sent: sentMessages },
     });
 
-    return j({ status: "ok", bot_reply: botReply, trace });
-  }
+    const trace: TraceStep[] = [
+      { stage: 3, node: "3. n8n Daily Cron", detail: `Scanned ${rawMembers.length} Sheet rows -> matched ${sentMessages.length} due in <=3d & opted in (${skippedOptOut.length} opted-out skipped)`, ms: 34 },
+      { stage: 4, node: "4. WhatsApp Cloud API", detail: sentMessages.length ? `Dispatched ${sentMessages.length} approved template reminder(s) + payment link` : "No pending opted-in members within 3 days", ms: 62 },
+      { stage: 5, node: "5. Owner Dashboard", detail: `Refreshed Reminded / Pending status from Sheet`, ms: 11 },
+    ];
 
-  if (pathname === "/api/demo/gym/chat" && method === "POST") {
-    const body = (await request.json()) as Record<string, unknown>;
-    const msg = String(body.message || "").trim();
-    const low = msg.toLowerCase();
-    let reply = "Hey! Main IronCore Fitness ki AI Concierge hoon. Aap timings (5:30 AM – 10 PM), membership plans, ya 1-Day Free Trial Pass ke baare mein pooch sakte hain!";
-    if (/renew|3m|quarter|annual/.test(low)) reply = "Quarterly Plan Rs. 4,500 aur Annual Rs. 12,000 hai. Reception par aapka renewal slot reserve kar diya hai!";
-    else if (/trial|free|visit|join/.test(low)) reply = "Aapka 1-Day Free Trial Pass ready hai! Upar Lead Form se Morning 7 AM ya Evening 6 PM lock kar dein.";
-    else if (/fee|price|plan|kitna/.test(low)) reply = "Monthly Rs. 2,000, Quarterly Rs. 4,500, aur Annual Rs. 12,000 plans hain (trainer support included).";
     return j({
       status: "ok",
-      bot_reply: reply,
-      trace: [
-        { stage: 1, node: "WhatsApp Hook", detail: `Msg: "${msg.slice(0, 40)}"`, ms: 12 },
-        { stage: 2, node: "PavitraAI LLM", detail: "Generated Hinglish+EN gym reply", ms: 74 },
-        { stage: 3, node: "WhatsApp Reply", detail: "Delivered <120ms", ms: 26 },
-      ],
+      sent_count: sentMessages.length,
+      skipped_count: skippedOptOut.length,
+      sent_messages: sentMessages,
+      skipped_opt_out: skippedOptOut,
+      trace,
+    });
+  }
+
+  // Simulate payment link click OR toggling WhatsApp consent in Sheet
+  if (pathname === "/api/demo/gym/mark-paid" && method === "POST") {
+    const body = (await request.json()) as Record<string, unknown>;
+    const id = Number(body.id || 0);
+    const m = await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(id).first<Record<string, unknown>>();
+    if (!m) return j({ error: true, detail: "Member not found" }, 404);
+
+    const planInfo = resolveGymPlan(String(m.goal_or_plan || "quarterly"));
+    const newStart = istDateOffsetYmd(0);
+    const newExpiry = istDateOffsetYmd(planInfo.days);
+    const confirmMsg = `Payment received! ${m.member_name}'s ${planInfo.label} renewed until ${newExpiry}.`;
+
+    await db
+      .prepare("UPDATE demo_gym_members SET fee_status = 'PAID', status = 'ACTIVE', start_date = ?, expiry_date = ?, days_metric = ?, reminder_sent = 0, last_bot_message = ? WHERE id = ?")
+      .bind(newStart, newExpiry, planInfo.days, confirmMsg, id)
+      .run();
+
+    await dispatchDemoWebhooks(db, {
+      event: "gym_fee_paid",
+      vertical: "gym",
+      targetTab: "Gym_Members_Sheet",
+      record: { ...m, fee_status: "PAID", status: "ACTIVE", expiry_date: newExpiry },
+    });
+
+    const trace: TraceStep[] = [
+      { stage: 4, node: "4. Payment Link Completed", detail: `${m.member_name} paid ₹${m.plan_fee_inr} via WhatsApp reminder link`, ms: 25 },
+      { stage: 2, node: "2. Google Sheets", detail: `Updated fee_status = PAID • Next expiry: ${newExpiry}`, ms: 16 },
+      { stage: 5, node: "5. Owner Dashboard", detail: `Moved ₹${m.plan_fee_inr} from Pending -> Payments Received`, ms: 9 },
+    ];
+    return j({ status: "ok", bot_reply: confirmMsg, trace });
+  }
+
+  if (pathname === "/api/demo/gym/toggle-optin" && method === "POST") {
+    const body = (await request.json()) as Record<string, unknown>;
+    const id = Number(body.id || 0);
+    const m = await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(id).first<Record<string, unknown>>();
+    if (!m) return j({ error: true, detail: "Member not found" }, 404);
+    const nextVal = Number(m.whatsapp_opt_in) === 1 ? 0 : 1;
+    const note = nextVal ? "Member opted IN for WhatsApp renewal alerts." : "Member opted OUT — n8n will skip messages.";
+    await db.prepare("UPDATE demo_gym_members SET whatsapp_opt_in = ?, last_bot_message = ? WHERE id = ?").bind(nextVal, note, id).run();
+    return j({
+      status: "ok",
+      whatsapp_opt_in: nextVal,
+      trace: [{ stage: 2, node: "2. Google Sheets", detail: `${m.member_name} consent -> ${nextVal ? "OPTED IN" : "OPTED OUT"}`, ms: 11 }],
     });
   }
 
