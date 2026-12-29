@@ -3,9 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PavitraAI — Full Clinic Automation &amp; Lead Management System</title>
+  <title>PavitraAI — Clinic Appointment &amp; Fee Flow Demo (Steps 1–5 + Realistic WhatsApp)</title>
+  <script>
+    (function(){
+      var t = localStorage.getItem("pavitra_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    html, body {
+      overflow-x: clip;
+      max-width: 100%;
+    }
     body {
       background-color: #160409;
       background-image:
@@ -22,397 +32,863 @@
       border: 1px solid rgba(196, 181, 253, 0.22);
       box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
+    .step-connector {
+      display: flex;
+      justify-content: center;
+      padding: 0.25rem 0;
+    }
+    .step-connector-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(167, 243, 208, 0.3);
+      background: rgba(167, 243, 208, 0.08);
+      padding: 0.2rem 0.8rem;
+      font-size: 11px;
+      font-weight: 700;
+      color: #a7f3d0;
+    }
+    html[data-theme="light"] body {
+      background-color: #fdf7fa;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(196, 181, 253, 0.32), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(186, 230, 253, 0.35), transparent 40%),
+        linear-gradient(155deg, #fff9fc 0%, #f5effb 55%, #eff8f6 100%);
+      color: #240914;
+    }
+    html[data-theme="light"] header {
+      background: rgba(255, 250, 253, 0.9) !important;
+      border-color: rgba(136, 19, 55, 0.14) !important;
+    }
+    html[data-theme="light"] .glass {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(248, 243, 255, 0.94));
+      border-color: rgba(136, 19, 55, 0.14);
+      box-shadow: 0 12px 30px rgba(88, 28, 55, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    html[data-theme="light"] .text-white { color: #240914 !important; }
+    html[data-theme="light"] .text-slate-100,
+    html[data-theme="light"] .text-slate-200 { color: #3b1727 !important; }
+    html[data-theme="light"] [class*="text-purple-100"],
+    html[data-theme="light"] [class*="text-purple-200"] { color: #5b2c44 !important; }
+    html[data-theme="light"] .text-\[\#a7f3d0\] { color: #047857 !important; }
+    html[data-theme="light"] .text-\[\#bae6fd\] { color: #0369a1 !important; }
+    html[data-theme="light"] .text-\[\#c4b5fd\] { color: #6d28d9 !important; }
+    html[data-theme="light"] .text-amber-200,
+    html[data-theme="light"] .text-amber-100 { color: #b45309 !important; }
+    html[data-theme="light"] .text-rose-200 { color: #be123c !important; }
+    html[data-theme="light"] [class*="bg-black/"],
+    html[data-theme="light"] [class*="bg-\[\#120307\]"] {
+      background-color: rgba(245, 237, 250, 0.72) !important;
+    }
+    html[data-theme="light"] input,
+    html[data-theme="light"] select {
+      background-color: #ffffff !important;
+      color: #240914 !important;
+      border-color: rgba(136, 19, 55, 0.22) !important;
+    }
+    .wa-shell .wa-header-title { color: #ffffff !important; }
+    .wa-shell .wa-bot-bubble { background-color: #202c33 !important; color: #e9edef !important; }
+    .wa-shell .wa-user-bubble { background-color: #005c4b !important; color: #ffffff !important; }
+    .wa-shell .wa-owner-bubble { background-color: #1d2733 !important; color: #e9edef !important; }
+    .wa-shell .wa-text-bright { color: #ffffff !important; }
+    .wa-shell .wa-text-pista { color: #53bdeb !important; }
+    .wa-shell .wa-text-mint { color: #25d366 !important; }
+    .wa-wallpaper {
+      background-color: #0b141a;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+      background-size: 18px 18px;
+    }
+
+    @media (max-width: 767px) {
+      .sheet-table { display: block; width: 100%; }
+      .sheet-table thead { display: none; }
+      .sheet-table tbody { display: flex; flex-direction: column; gap: 0.65rem; }
+      .sheet-table tr {
+        display: block;
+        border-radius: 1rem;
+        border: 1px solid rgba(196, 181, 253, 0.2);
+        background: rgba(18, 4, 9, 0.55);
+        padding: 0.85rem;
+      }
+      html[data-theme="light"] .sheet-table tr {
+        background: rgba(255, 255, 255, 0.94);
+        border-color: rgba(136, 19, 55, 0.16);
+      }
+      .sheet-table td {
+        display: block;
+        padding: 0.25rem 0 !important;
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen text-slate-100 antialiased">
   <header class="sticky top-0 z-30 border-b border-purple-200/15 bg-[#19050b]/85 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-      <div class="flex items-center gap-3">
-        <a href="/" class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</a>
-        <div>
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-6 sm:py-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <a href="/dashboard" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</a>
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="text-sm font-extrabold text-white">Clinic Automation &amp; Lead Management</span>
-            <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">FULL SYSTEM</span>
+            <span class="truncate text-sm font-extrabold text-white sm:text-base">Clinic Appointment &amp; Fee Flow Demo</span>
+            <span class="hidden rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0] sm:inline-block">STEPS 1–5 + LIVE WHATSAPP AI</span>
           </div>
-          <p class="text-[11px] text-purple-200/70">SmileCraft Dental &amp; Ortho Studio • Powered by PavitraAI</p>
+          <p class="truncate text-[11px] text-purple-200/70">1. Form QR &rarr; 2. Sheet DB &rarr; 3. Daily Check &rarr; 4. WA QR/Link &rarr; 5. Doctor Approval &amp; Dashboard</p>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <a href="/api/demo/clinic/n8n-blueprint" class="rounded-xl border border-[#c4b5fd]/35 bg-[#c4b5fd]/10 px-3 py-1.5 font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/20">⬇️ n8n Blueprint</a>
-        <a href="/demo/gym" class="rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1.5 font-bold text-[#bae6fd] hover:bg-[#bae6fd]/20">Gym System &rarr;</a>
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+        <button id="themeBtn" onclick="toggleTheme()" class="rounded-xl border border-purple-200/20 bg-black/30 px-2.5 py-1.5 font-bold text-white">☀️ Light</button>
+        <a href="/demo/gym" class="rounded-xl border border-[#bae6fd]/35 bg-[#bae6fd]/10 px-3 py-1.5 font-bold text-[#bae6fd] hover:bg-[#bae6fd]/20">🏋️ Gym Demo</a>
         <button onclick="resetDemo()" class="rounded-xl border border-purple-200/20 bg-black/30 px-3 py-1.5 font-semibold text-white hover:border-rose-300/50">Reset</button>
-        <a href="/" class="rounded-xl bg-white/10 px-3 py-1.5 font-semibold text-white">Home</a>
+        <a href="/dashboard" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-3 py-1.5 font-extrabold text-[#160409]">&larr; Back to CRM</a>
       </div>
+    </div>
+
+    <div class="border-t border-purple-200/10 bg-black/25 px-3.5 py-2 sm:px-6">
+      <div id="flowStepsBar" class="mx-auto grid max-w-7xl grid-cols-3 gap-1.5 text-center text-[10px] sm:grid-cols-6 sm:text-xs"></div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-7xl px-4 py-5 space-y-5">
-    <!-- Top KPI Strip -->
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
-      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-purple-200/70">Clinic Leads</div><div id="stLeads" class="mt-0.5 text-2xl font-black text-white">0</div></div>
-      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-[#c4b5fd]">AI Qualified</div><div id="stQual" class="mt-0.5 text-2xl font-black text-[#c4b5fd]">0</div></div>
-      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-[#bae6fd]">Chair Bookings</div><div id="stAppts" class="mt-0.5 text-2xl font-black text-[#bae6fd]">0</div></div>
-      <div class="glass rounded-2xl p-3.5"><div class="text-[11px] text-[#a7f3d0]">Confirmed &amp; Reviews</div><div id="stConf" class="mt-0.5 text-2xl font-black text-[#a7f3d0]">0</div></div>
-      <div class="col-span-2 glass rounded-2xl p-3.5 sm:col-span-1"><div class="text-[11px] text-[#a7f3d0]">Protected Revenue</div><div id="stRevInr" class="mt-0.5 text-2xl font-black text-white">₹0</div></div>
-    </div>
+  <main class="mx-auto max-w-7xl px-3.5 py-6 sm:px-6">
+    <div id="demoToast" class="mb-4 hidden rounded-2xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 px-4 py-3 text-xs font-semibold text-[#a7f3d0]"></div>
 
-    <!-- Visual 6-Node Connected Automation Flow -->
-    <div class="glass rounded-2xl p-4">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-purple-200/70 mb-2.5">Connected End-to-End Clinic Workflow Pipeline</div>
-      <div id="flowMap" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 text-center text-[11px]"></div>
-    </div>
-
-    <div class="grid gap-5 lg:grid-cols-12">
-      <!-- LEFT: Multi-Source Lead Capture + WhatsApp AI Simulator -->
-      <section class="lg:col-span-5 space-y-4">
-        <form onsubmit="captureClinicLead(event)" class="glass rounded-3xl p-4 space-y-2.5 text-xs">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-[#a7f3d0]">1. Simulate Incoming Clinic Lead</h2>
-            <span class="text-[10px] text-purple-200/60">Auto-Scores &amp; Replies &lt;12s</span>
+    <div class="grid gap-6 lg:grid-cols-12 lg:items-start">
+      <!-- LEFT / MAIN: SEQUENTIAL FLOW 1 -> 2 -> 3 -> 4 -> 5 -->
+      <div class="lg:col-span-7 space-y-2">
+        <!-- ==================== STEP 1: GOOGLE FORM (CLINIC QR SCAN) ==================== -->
+        <section id="sec-step1" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
+          <div class="border-b border-purple-200/15 pb-3.5">
+            <span class="rounded-full bg-[#c4b5fd]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#c4b5fd]">Step 1 · Google Form</span>
+            <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Clinic Reception QR &amp; Patient Registration</h2>
+            <p class="text-xs text-purple-200/75">Patients scan QR at reception and enter Name, WhatsApp, Treatment, Visit Date + Opt-in &rarr; triggers customized Patient Welcome &amp; instant Doctor/Desk Alert.</p>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="lName" required placeholder="Patient Name" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
-            <input id="lPhone" required placeholder="WhatsApp Number" value="9820667788" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
-            <select id="lSource" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
-              <option value="Meta Lead Ad">Meta / Instagram Ad</option>
-              <option value="Google Maps Call">Google Maps Missed Call</option>
-              <option value="Website Form">Website Enquiry Form</option>
-              <option value="Walk-In">Clinic Walk-In</option>
-            </select>
-            <select id="lTx" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
-              <option value="Invisalign / Aligners">Invisalign / Aligners</option>
-              <option value="Dental Implant Consult">Dental Implant Consult</option>
-              <option value="Root Canal Treatment">Root Canal Treatment</option>
-              <option value="Dental Scaling & Polish">Dental Scaling &amp; Polish</option>
+
+          <div class="grid gap-5 md:grid-cols-12 items-center">
+            <div class="md:col-span-4 flex flex-col items-center justify-center rounded-2xl border border-purple-200/15 bg-black/30 p-4 text-center space-y-2">
+              <div class="rounded-2xl bg-white p-2.5 shadow-xl">
+                <svg width="84" height="84" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="36" height="36" rx="4" fill="#ffffff"/>
+                  <rect x="3" y="3" width="10" height="10" stroke="#18040a" stroke-width="2.2"/>
+                  <rect x="6" y="6" width="4" height="4" fill="#18040a"/>
+                  <rect x="23" y="3" width="10" height="10" stroke="#18040a" stroke-width="2.2"/>
+                  <rect x="26" y="6" width="4" height="4" fill="#18040a"/>
+                  <rect x="3" y="23" width="10" height="10" stroke="#18040a" stroke-width="2.2"/>
+                  <rect x="6" y="26" width="4" height="4" fill="#18040a"/>
+                  <rect x="16" y="4" width="3" height="3" fill="#047857"/>
+                  <rect x="16" y="10" width="3" height="6" fill="#18040a"/>
+                  <rect x="4" y="16" width="6" height="3" fill="#18040a"/>
+                  <rect x="16" y="19" width="4" height="4" fill="#6d28d9"/>
+                  <rect x="23" y="16" width="4" height="4" fill="#18040a"/>
+                  <rect x="29" y="16" width="4" height="7" fill="#047857"/>
+                  <rect x="16" y="26" width="6" height="3" fill="#18040a"/>
+                  <rect x="25" y="26" width="8" height="7" fill="#18040a"/>
+                </svg>
+              </div>
+              <div class="text-xs font-bold text-white">Clinic Desk QR Standee</div>
+              <p class="text-[11px] text-purple-200/70">Patient fills form in 20 sec.</p>
+            </div>
+
+            <form onsubmit="submitGoogleForm(event)" class="md:col-span-8 space-y-3 text-xs">
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label class="text-purple-200/80 font-semibold">Patient Name *</label>
+                  <input id="fName" required placeholder="e.g. Ananya Sharma" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                </div>
+                <div>
+                  <label class="text-purple-200/80 font-semibold">WhatsApp Number *</label>
+                  <input id="fPhone" required value="9820667788" placeholder="+91 98..." class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label class="text-purple-200/80 font-semibold">Treatment / Visit *</label>
+                  <select id="fTx" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
+                    <option value="consult">Dental Consultation — ₹500</option>
+                    <option value="scaling" selected>Ultrasonic Scaling &amp; Checkup — ₹1,500</option>
+                    <option value="aligner">Clear Aligners / Braces Scan — ₹3,500</option>
+                    <option value="rct">Painless Root Canal &amp; Crown — ₹4,500</option>
+                    <option value="implant">Dental Implant Assessment — ₹8,500</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-purple-200/80 font-semibold">Appointment Date *</label>
+                  <input id="fApptDate" type="date" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <label class="flex items-start gap-2.5 rounded-xl border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 p-2.5 text-[11px] text-slate-100 cursor-pointer">
+                  <input id="fOptIn" type="checkbox" checked class="mt-0.5 h-4 w-4 accent-[#a7f3d0]" />
+                  <span><strong>Consent for Reminders:</strong> Send slot &amp; fee reminders on WhatsApp.</span>
+                </label>
+                <label class="flex items-start gap-2.5 rounded-xl border border-amber-300/30 bg-amber-400/10 p-2.5 text-[11px] text-amber-100 cursor-pointer">
+                  <input id="fSimSoon" type="checkbox" checked class="mt-0.5 h-4 w-4 accent-[#a7f3d0]" />
+                  <span><strong>Demo Shortcut:</strong> Set visit <strong>Tomorrow</strong> (due for reminder).</span>
+                </label>
+              </div>
+
+              <button type="submit" id="fSubmitBtn" class="w-full rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] py-2.5 text-xs font-extrabold text-[#160409] shadow-lg hover:opacity-95">
+                Submit Form &rarr; Save Sheet + Send Welcome &amp; Doctor Alert
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <div class="step-connector"><span class="step-connector-pill">&darr; Auto-Saves Into Sheet</span></div>
+
+        <!-- ==================== STEP 2: GOOGLE SHEETS (CLINIC DATABASE) ==================== -->
+        <section id="sec-step2" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-purple-200/15 pb-3.5">
+            <div>
+              <span class="rounded-full bg-[#bae6fd]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#bae6fd]">Step 2 · Google Sheets</span>
+              <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Clinic Patient &amp; Appointment Sheet (<span id="sheetRowCount">0</span> rows)</h2>
+              <p class="text-xs text-purple-200/75">Tracks appointment dates, consent &amp; pending fees. Click any row to preview that patient's WhatsApp chat.</p>
+            </div>
+            <select id="sheetFilter" onchange="renderSheet()" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-xs text-white">
+              <option value="all">Show: All Sheet Rows</option>
+              <option value="due">Due &le; 3 Days</option>
+              <option value="pending">Pending Fees</option>
+              <option value="paid">Paid &amp; Confirmed</option>
             </select>
           </div>
-          <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] py-2.5 text-xs font-extrabold text-[#160409]">
-            Capture Lead &amp; Trigger AI Bot &rarr;
-          </button>
-        </form>
 
-        <!-- WhatsApp AI Simulator -->
-        <div class="glass rounded-3xl overflow-hidden flex flex-col">
-          <div class="flex items-center justify-between bg-[#0f2d27] px-4 py-3 border-b border-emerald-400/20">
-            <div class="flex items-center gap-2.5">
-              <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[#a7f3d0] font-black text-[#0f2d27]">S</div>
-              <div>
-                <div class="text-xs font-bold text-white">SmileCraft Dental AI</div>
-                <div class="text-[10px] text-[#a7f3d0]">Online • WhatsApp Business Bot</div>
+          <div class="md:overflow-x-auto">
+            <table class="sheet-table w-full text-left text-xs">
+              <thead class="bg-black/35 text-[10px] uppercase text-purple-200/75">
+                <tr>
+                  <th class="px-3 py-2.5">Patient &amp; WhatsApp</th>
+                  <th class="px-3 py-2.5">Treatment &amp; Visit Date</th>
+                  <th class="px-3 py-2.5">Reminder Opt-In</th>
+                  <th class="px-3 py-2.5">Fee Status</th>
+                </tr>
+              </thead>
+              <tbody id="sheetBody" class="divide-y divide-purple-200/10"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="step-connector"><span class="step-connector-pill">&darr; Daily Automated Scan</span></div>
+
+        <!-- ==================== STEP 3: DAILY CLINIC AUTOMATION CHECK ==================== -->
+        <section id="sec-step3" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-200/15 pb-3.5">
+            <div>
+              <span class="rounded-full bg-amber-300/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">Step 3 · Daily Automation Check</span>
+              <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Checks Sheet Daily for Upcoming Visits (&le; 3d) + Opted-In Patients</h2>
+              <p class="text-xs text-purple-200/75">Filters patients with pending fee/confirmation due soon AND WhatsApp Consent = YES.</p>
+            </div>
+            <button onclick="runDailyCheck()" id="btnRunDaily" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-5 py-2.5 text-xs font-extrabold text-[#160409] shadow-lg hover:opacity-95">
+              ▶ Run Daily Check &amp; Send Reminders
+            </button>
+          </div>
+
+          <div class="grid gap-3 sm:grid-cols-3 text-xs">
+            <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3.5">
+              <div class="text-[10px] font-bold uppercase text-[#bae6fd]">Rule 1 · Appointment Check</div>
+              <p class="mt-1 font-semibold text-white">Visit &le; 3 Days &amp; Fee = Pending</p>
+            </div>
+            <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3.5">
+              <div class="text-[10px] font-bold uppercase text-[#a7f3d0]">Rule 2 · Consent Check</div>
+              <p class="mt-1 font-semibold text-white">Opt-In = YES (Skips opted-out rows)</p>
+            </div>
+            <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3.5">
+              <div class="text-[10px] font-bold uppercase text-[#c4b5fd]">Due Right Now</div>
+              <p class="mt-1 text-lg font-black text-[#a7f3d0]"><span id="eligibleCount">0</span> patient(s) match</p>
+            </div>
+          </div>
+        </section>
+
+        <div class="step-connector"><span class="step-connector-pill">&darr; Sends Approved Visit Reminder + UPI QR &amp; Link</span></div>
+
+        <!-- ==================== STEP 4: WHATSAPP BUSINESS CLOUD API ==================== -->
+        <section id="sec-step4" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
+          <div class="border-b border-purple-200/15 pb-3.5">
+            <span class="rounded-full bg-[#a7f3d0]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#a7f3d0]">Step 4 · WhatsApp Business Cloud API</span>
+            <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Approved Appointment Reminder + UPI QR &amp; Payment Link</h2>
+            <p class="text-xs text-purple-200/75">Sent only to opted-in patients (and shown live in Patient Chat). Zero spam, zero unofficial bots.</p>
+          </div>
+
+          <div id="waFeed" class="grid gap-3 md:grid-cols-2 text-xs">
+            <div class="md:col-span-2 rounded-2xl border border-emerald-400/20 bg-black/35 p-4 text-purple-100/80">
+              Click <strong class="text-[#a7f3d0]">▶ Run Daily Check &amp; Send Reminders</strong> above to dispatch slot reminders with UPI QR &amp; Link (confirmation triggers only after Doctor/Desk approves).
+            </div>
+          </div>
+        </section>
+
+        <div class="step-connector"><span class="step-connector-pill">&darr; Synced Automatically to Clinic Owner / Doctor</span></div>
+
+        <!-- ==================== STEP 5: DOCTOR / OWNER DASHBOARD ==================== -->
+        <section id="sec-step5" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
+          <div class="border-b border-purple-200/15 pb-3.5">
+            <span class="rounded-full bg-white/15 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Step 5 · Doctor / Clinic Owner Dashboard</span>
+            <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Live Numbers &amp; Payment Approval From the Same Sheet</h2>
+            <p class="text-xs text-purple-200/75">Payment confirmation only goes to Patient WhatsApp after the Clinic Desk / Doctor checks and approves payment above or in 🔔 Doctor Alerts.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-2xl border border-[#bae6fd]/30 bg-black/35 p-4">
+              <div class="text-[11px] text-purple-200/75">Total Patients</div>
+              <div id="kpiActive" class="mt-1 text-2xl font-black text-[#bae6fd]">0</div>
+              <div class="mt-0.5 text-[10px] text-purple-200/60">Scheduled in Sheet</div>
+            </div>
+            <div class="rounded-2xl border border-amber-300/35 bg-black/35 p-4">
+              <div class="text-[11px] text-amber-200">Due Soon (&le; 3d)</div>
+              <div id="kpiDue" class="mt-1 text-2xl font-black text-amber-200">0</div>
+              <div class="mt-0.5 text-[10px] text-purple-200/60">Awaiting reminder/fee</div>
+            </div>
+            <div class="rounded-2xl border border-rose-400/35 bg-black/35 p-4">
+              <div class="text-[11px] text-rose-200">Pending Fees</div>
+              <div id="kpiPending" class="mt-1 text-2xl font-black text-rose-200">₹0</div>
+              <div class="mt-0.5 text-[10px] text-purple-200/60">Unpaid / verifying</div>
+            </div>
+            <div class="rounded-2xl border border-[#a7f3d0]/40 bg-black/35 p-4">
+              <div class="text-[11px] text-[#a7f3d0]">Payments Received</div>
+              <div id="kpiReceived" class="mt-1 text-2xl font-black text-[#a7f3d0]">₹0</div>
+              <div class="mt-0.5 text-[10px] text-purple-200/60">Approved by Desk</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT: DUAL-TAB WHATSAPP SIMULATOR (PATIENT CHAT + DOCTOR/DESK ALERTS + INTELLIGENT AI) -->
+      <aside id="sec-wachat" class="lg:col-span-5 lg:sticky lg:top-28 scroll-mt-28">
+        <div class="wa-shell glass rounded-3xl overflow-hidden flex flex-col border border-emerald-400/30 shadow-2xl">
+          <div class="bg-[#075e54] px-4 py-3 border-b border-emerald-400/20 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#25d366] font-black text-[#075e54]">S</div>
+                <div class="min-w-0">
+                  <div class="wa-header-title truncate text-xs font-extrabold">SmileCraft Dental <span class="text-[#a7f3d0]">✓</span></div>
+                  <div class="truncate text-[10px] text-emerald-100/90">AI Receptionist Online • Instant Replies &amp; Alerts</div>
+                </div>
+              </div>
+              <select id="waPatientSelect" onchange="onSelectChatPatient(this.value)" class="max-w-[140px] rounded-lg border border-white/20 bg-black/30 px-2 py-1 text-[11px] font-bold text-white"></select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-black/25 p-1 text-[11px]">
+              <button type="button" id="waTab-customer" onclick="switchWaTab('customer')" class="rounded-lg bg-[#25d366] px-2.5 py-1.5 font-extrabold text-[#075e54]">
+                💬 Patient Chat
+              </button>
+              <button type="button" id="waTab-owner" onclick="switchWaTab('owner')" class="flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold text-white/85 hover:bg-white/10">
+                <span>🔔 Doctor Alerts</span>
+                <span id="ownerUnreadBadge" class="hidden rounded-full bg-rose-500 px-1.5 py-0.2 text-[9px] font-black text-white">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- PATIENT CHAT THREAD -->
+          <div id="waPanel-customer" class="flex flex-col">
+            <div id="waChatThread" class="wa-wallpaper h-[380px] overflow-y-auto p-3.5 space-y-2.5 text-xs"></div>
+
+            <!-- Live Enquiry & Patient Quick Prompts (No Paid button for Patient; Location added) -->
+            <div class="border-t border-white/10 bg-[#111b21] px-3 pt-2 pb-1.5 space-y-1">
+              <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300/80">Ask Any Dental Question or Appointment Enquiry:</div>
+              <div class="flex flex-wrap gap-1.5 text-[10px]">
+                <button type="button" onclick="sendQuickChat('What are treatment fees for scaling, RCT & aligners?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">💬 Treatments &amp; Fees</button>
+                <button type="button" onclick="sendQuickChat('I have tooth pain — do you have an appointment tomorrow?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">🦷 Pain / Slot</button>
+                <button type="button" onclick="sendQuickChat('Where is the clinic located? Send Google Maps location')" class="rounded-full bg-[#202c33] border border-[#bae6fd]/40 px-2.5 py-1 font-semibold text-[#bae6fd] hover:bg-[#bae6fd]/10">📍 Location</button>
+                <button type="button" onclick="sendQuickChat('What are clinic timings? Open on Sunday?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">⏰ Timings</button>
+                <button type="button" onclick="sendQuickChat('Send UPI QR & payment link')" class="rounded-full bg-[#202c33] border border-emerald-400/35 px-2.5 py-1 font-semibold text-[#a7f3d0]">📲 UPI QR &amp; Link</button>
+                <button type="button" onclick="sendQuickChat('STOP reminders')" class="rounded-full bg-rose-500/15 border border-rose-400/30 px-2.5 py-1 font-semibold text-rose-200">🛑 Opt Out</button>
               </div>
             </div>
-            <span class="rounded-full bg-black/30 px-2.5 py-0.5 text-[10px] text-[#bae6fd]">Target: <strong id="activeTargetLabel">Latest</strong></span>
+
+            <form onsubmit="sendCustomChat(event)" class="flex gap-2 bg-[#111b21] p-2.5">
+              <input id="waChatInput" placeholder="Ask dental question or type WhatsApp reply..." class="flex-1 rounded-xl border border-white/15 bg-[#202c33] px-3 py-2 text-xs text-white placeholder:text-slate-400" />
+              <button type="submit" class="rounded-xl bg-[#25d366] px-4 py-2 text-xs font-extrabold text-[#075e54] hover:opacity-95">Send</button>
+            </form>
           </div>
 
-          <div id="chatThread" class="h-72 overflow-y-auto bg-[#0b141a]/90 p-3.5 space-y-2.5 text-xs"></div>
-
-          <form onsubmit="sendCustomChat(event)" class="flex gap-2 border-t border-purple-200/15 bg-[#120307] p-2.5">
-            <input id="chatInput" placeholder='Chat as patient (e.g. "Fees kitna hai?", "Slot book karo")' class="flex-1 rounded-xl border border-purple-200/20 bg-black/50 px-3 py-2 text-xs text-white" />
-            <button type="submit" class="rounded-xl bg-[#a7f3d0] px-4 py-2 text-xs font-extrabold text-[#160409]">Send</button>
-          </form>
-        </div>
-      </section>
-
-      <!-- RIGHT: Tabbed Lead Management + Appointments & Reviews + Trace -->
-      <section class="lg:col-span-7 space-y-4">
-        <div class="glass rounded-3xl p-4 sm:p-5 space-y-4">
-          <!-- Tabs -->
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200/15 pb-3">
-            <div class="flex flex-wrap gap-1.5 text-xs">
-              <button onclick="switchTab('leads')" id="tabBtn-leads" class="rounded-xl bg-[#c4b5fd] px-3.5 py-1.5 font-extrabold text-[#160409]">📋 Lead Management (<span id="cntLeadsTab">0</span>)</button>
-              <button onclick="switchTab('appts')" id="tabBtn-appts" class="rounded-xl bg-white/5 px-3.5 py-1.5 font-semibold text-purple-100">📅 Appointments &amp; Reviews (<span id="cntApptsTab">0</span>)</button>
-              <button onclick="switchTab('trace')" id="tabBtn-trace" class="rounded-xl bg-white/5 px-3.5 py-1.5 font-semibold text-purple-100">⚡ Execution Trace</button>
-            </div>
-          </div>
-
-          <!-- TAB 1: CLINIC LEAD MANAGEMENT SYSTEM -->
-          <div id="tab-leads" class="space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <input id="leadSearch" oninput="renderLeads()" placeholder="Search clinic lead, treatment, source..." class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-1.5 text-xs text-white sm:w-64" />
-              <select id="leadStageFilter" onchange="renderLeads()" class="rounded-xl border border-purple-200/20 bg-[#120307]/85 px-2.5 py-1.5 text-xs text-white">
-                <option value="all">All Stages</option>
-                <option value="NEW_ENQUIRY">NEW_ENQUIRY</option>
-                <option value="AI_QUALIFIED">AI_QUALIFIED</option>
-                <option value="FOLLOW_UP_DRIP">FOLLOW_UP_DRIP</option>
-                <option value="APPOINTMENT_BOOKED">APPOINTMENT_BOOKED</option>
-                <option value="CONVERTED">CONVERTED</option>
-              </select>
-            </div>
-            <div id="clinicLeadsList" class="max-h-[420px] space-y-2.5 overflow-y-auto pr-1"></div>
-          </div>
-
-          <!-- TAB 2: APPOINTMENTS, REMINDERS & REVIEWS -->
-          <div id="tab-appts" class="hidden space-y-3">
-            <div class="rounded-2xl border border-purple-200/15 bg-black/35 p-3 space-y-2">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-[#a7f3d0]">Patient Appointment Triggers (For Selected Booking)</div>
-              <div class="flex flex-wrap gap-1.5 text-[11px]">
-                <button onclick="runApptAction('remind_24h')" class="rounded-lg bg-[#bae6fd]/20 px-2.5 py-1 font-bold text-[#bae6fd]">⏰ 24h Reminder</button>
-                <button onclick="runApptAction('remind_2h')" class="rounded-lg bg-[#c4b5fd]/20 px-2.5 py-1 font-bold text-[#c4b5fd]">⚡ 2h Reminder</button>
-                <button onclick="runApptAction('confirm_yes')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 font-extrabold text-[#160409]">✅ Confirm "YES"</button>
-                <button onclick="runReschedule()" class="rounded-lg border border-purple-200/20 bg-white/5 px-2.5 py-1 font-semibold text-white">🔄 Reschedule</button>
-                <button onclick="runApptAction('recall_6m')" class="rounded-lg border border-[#c4b5fd]/30 bg-white/5 px-2.5 py-1 font-semibold text-[#c4b5fd]">🦷 6-Mo Recall</button>
-                <button onclick="submitReview(5)" class="rounded-lg bg-emerald-400/20 px-2.5 py-1 font-bold text-emerald-200">5★ Google Review</button>
-                <button onclick="submitReview(2)" class="rounded-lg bg-rose-400/20 px-2.5 py-1 font-bold text-rose-200">2★ Private Escalation</button>
-              </div>
-            </div>
-            <div id="clinicBoard" class="max-h-[340px] space-y-2.5 overflow-y-auto pr-1"></div>
-          </div>
-
-          <!-- TAB 3: EXECUTION TRACE -->
-          <div id="tab-trace" class="hidden space-y-3">
-            <div id="traceBox" class="space-y-2 text-xs">
-              <div class="rounded-xl bg-black/35 p-4 text-purple-200/70">Run any Lead Capture, AI Qualify, Drip, Appointment Conversion, or Review trigger to inspect millisecond backend execution.</div>
-            </div>
+          <!-- DOCTOR / DESK WHATSAPP ALERTS THREAD -->
+          <div id="waPanel-owner" class="hidden flex-col">
+            <div id="ownerChatThread" class="wa-wallpaper h-[465px] overflow-y-auto p-3.5 space-y-2.5 text-xs"></div>
           </div>
         </div>
-      </section>
+      </aside>
     </div>
   </main>
 
   <script>
-    let stateCache = { leads: [], appointments: [] };
-    let selectedApptId = null;
-    const FLOW_NODES = [
-      "1. Lead Capture",
-      "2. AI Score & Qualify",
-      "3. WhatsApp Bot",
-      "4. Lead CRM",
-      "5. Calendar & Reminders",
-      "6. Reviews & Retention",
+    let stateData = { patients: [], stats: {} };
+    let activePatientId = null;
+    let currentWaTab = "customer";
+    let ownerUnreadCount = 0;
+    let chatHistory = [];
+
+    const FLOW_STEPS = [
+      { id: 1, sec: "sec-step1", tag: "1. Form QR" },
+      { id: 2, sec: "sec-step2", tag: "2. Sheet DB" },
+      { id: 3, sec: "sec-step3", tag: "3. Daily Check" },
+      { id: 4, sec: "sec-step4", tag: "4. WA QR/Link" },
+      { id: 5, sec: "sec-step5", tag: "5. Dashboard" },
+      { id: 6, sec: "sec-wachat", tag: "💬 Live WA" },
     ];
 
     function esc(s) {
       return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    function renderFlowMap(activeStages = []) {
-      const activeSet = new Set(activeStages);
-      document.getElementById("flowMap").innerHTML = FLOW_NODES.map((label, idx) => {
-        const hit = activeSet.has(idx + 1);
-        return `<div class="rounded-xl border px-2.5 py-2 font-bold transition ${hit ? "border-[#a7f3d0] bg-[#a7f3d0]/15 text-[#a7f3d0] shadow-lg" : "border-purple-200/15 bg-black/30 text-purple-200/70"}">${label}</div>`;
+    function inr(n) {
+      return "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
+    }
+
+    function istClockNow() {
+      return new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+    }
+
+    function formatWaText(raw) {
+      return esc(raw)
+        .replace(/\*([^*]+)\*/g, "<strong>$1</strong>")
+        .replace(/\n/g, "<br/>");
+    }
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem("pavitra_theme", t);
+      const b = document.getElementById("themeBtn");
+      if (b) b.textContent = t === "light" ? "🌙 Dark" : "☀️ Light";
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("demoToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function scrollStep(secId, stepId) {
+      renderFlowBar([stepId]);
+      document.getElementById(secId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderFlowBar(activeIds = [1]) {
+      const activeSet = new Set(activeIds);
+      document.getElementById("flowStepsBar").innerHTML = FLOW_STEPS.map((st) => {
+        const hit = activeSet.has(st.id);
+        return `
+        <button onclick="scrollStep('${st.sec}', ${st.id})" class="rounded-lg border px-1.5 py-1 font-bold transition ${hit ? "border-[#a7f3d0] bg-[#a7f3d0]/20 text-[#a7f3d0]" : "border-purple-200/15 bg-black/30 text-purple-200/75 hover:border-[#bae6fd]/40"}">
+          ${st.tag}
+        </button>`;
       }).join("");
     }
 
-    function switchTab(tab) {
-      ["leads", "appts", "trace"].forEach((t) => {
-        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        document.getElementById(`tabBtn-${t}`).className =
-          t === tab ? "rounded-xl bg-[#c4b5fd] px-3.5 py-1.5 font-extrabold text-[#160409]" : "rounded-xl bg-white/5 px-3.5 py-1.5 font-semibold text-purple-100";
-      });
+    function switchWaTab(tab) {
+      currentWaTab = tab;
+      document.getElementById("waPanel-customer").classList.toggle("hidden", tab !== "customer");
+      document.getElementById("waPanel-owner").classList.toggle("hidden", tab !== "owner");
+      document.getElementById("waTab-customer").className = tab === "customer"
+        ? "rounded-lg bg-[#25d366] px-2.5 py-1.5 font-extrabold text-[#075e54]"
+        : "rounded-lg px-2.5 py-1.5 font-bold text-white/85 hover:bg-white/10";
+      document.getElementById("waTab-owner").className = tab === "owner"
+        ? "flex items-center justify-center gap-1.5 rounded-lg bg-[#25d366] px-2.5 py-1.5 font-extrabold text-[#075e54]"
+        : "flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold text-white/85 hover:bg-white/10";
+      if (tab === "owner") {
+        ownerUnreadCount = 0;
+        document.getElementById("ownerUnreadBadge").classList.add("hidden");
+      }
     }
 
-    function addBubble(sender, text) {
-      const box = document.getElementById("chatThread");
+    function buildMiniQrSvg() {
+      return `
+        <svg width="52" height="52" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="rounded bg-white p-0.5 shrink-0">
+          <rect width="36" height="36" rx="3" fill="#ffffff"/>
+          <rect x="3" y="3" width="9" height="9" stroke="#111" stroke-width="2.2"/>
+          <rect x="6" y="6" width="3" height="3" fill="#111"/>
+          <rect x="24" y="3" width="9" height="9" stroke="#111" stroke-width="2.2"/>
+          <rect x="27" y="6" width="3" height="3" fill="#111"/>
+          <rect x="3" y="24" width="9" height="9" stroke="#111" stroke-width="2.2"/>
+          <rect x="6" y="27" width="3" height="3" fill="#111"/>
+          <rect x="16" y="4" width="4" height="4" fill="#047857"/>
+          <rect x="15" y="15" width="6" height="6" fill="#111"/>
+          <rect x="24" y="16" width="5" height="4" fill="#6d28d9"/>
+          <rect x="16" y="26" width="5" height="4" fill="#111"/>
+          <rect x="25" y="25" width="8" height="8" fill="#111"/>
+        </svg>`;
+    }
+
+    function buildQrPayCardHtml({ id, fee, link, upi, isOwnerView = false }) {
+      const approveBtn = isOwnerView && id
+        ? `<button type="button" onclick="approveOwnerPayment(${id})" class="mt-1 rounded-lg bg-[#25d366] px-2.5 py-1 text-[10px] font-extrabold text-[#075e54] hover:opacity-90">✅ Desk: Approve Payment (${inr(fee)})</button>`
+        : "";
+      return `
+        <div class="mt-2.5 rounded-xl border border-emerald-400/35 bg-[#111b21] p-2.5 flex items-center gap-2.5">
+          ${buildMiniQrSvg()}
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="text-[10px] font-extrabold text-[#25d366]">UPI QR &amp; PAYMENT DETAILS (${inr(fee)})</div>
+            <div class="truncate text-[10px] text-slate-300">UPI: <strong class="text-white">${esc(upi || "smilecraftdental@okaxis")}</strong></div>
+            <div class="truncate text-[10px] text-[#53bdeb] underline">${esc(link || "https://rzp.io/i/smilecraft")}</div>
+            ${approveBtn}
+          </div>
+        </div>`;
+    }
+
+    function buildLocationCardHtml() {
+      return `
+        <div class="mt-2.5 rounded-xl border border-[#bae6fd]/35 bg-[#111b21] p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold text-[#53bdeb]">📍 GOOGLE MAPS CLINIC PIN</span>
+            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-slate-200">Sec 18, Noida</span>
+          </div>
+          <div class="text-[11px] font-bold text-white">SmileCraft Dental &amp; Ortho Studio</div>
+          <div class="text-[10px] text-slate-300">1st Floor, Windsor Arcade, Sector 18 Market, Noida 201301</div>
+          <a href="https://maps.google.com/?q=Sector+18+Noida+201301" target="_blank" class="inline-block rounded-lg bg-[#53bdeb]/20 border border-[#53bdeb]/40 px-2.5 py-1 text-[10px] font-bold text-[#53bdeb] hover:bg-[#53bdeb]/30">
+            🗺️ Open Google Maps Directions &nearr;
+          </a>
+        </div>`;
+    }
+
+    function addCustomerBubble({ sender = "bot", label = "", text = "", qrPay = null, locationCard = false }) {
+      const box = document.getElementById("waChatThread");
+      if (!box) return;
+      chatHistory.push({ sender, text });
+      if (chatHistory.length > 12) chatHistory.shift();
       const isBot = sender === "bot";
+      const timeStr = istClockNow();
+      const qrHtml = qrPay ? buildQrPayCardHtml({ ...qrPay, isOwnerView: false }) : "";
+      const locHtml = locationCard ? buildLocationCardHtml() : "";
       box.insertAdjacentHTML("beforeend", `
         <div class="flex ${isBot ? "justify-start" : "justify-end"}">
-          <div class="max-w-[85%] rounded-2xl px-3.5 py-2 leading-relaxed ${isBot ? "bg-[#202c33] text-slate-100 rounded-tl-none border border-emerald-400/15" : "bg-[#005c4b] text-white rounded-tr-none"}">
-            <div class="text-[10px] font-bold mb-0.5 ${isBot ? "text-[#a7f3d0]" : "text-[#bae6fd]"}">${isBot ? "SmileCraft AI Bot" : "Patient / Lead"}</div>
-            <div>${esc(text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</div>
+          <div class="max-w-[90%] rounded-2xl px-3 py-2 leading-relaxed shadow ${isBot ? "wa-bot-bubble rounded-tl-none border border-white/10" : "wa-user-bubble rounded-tr-none"}">
+            ${label ? `<div class="text-[9px] font-extrabold uppercase tracking-wider mb-1 ${isBot ? "wa-text-mint" : "wa-text-pista"}">${esc(label)}</div>` : ""}
+            <div class="text-[11.5px]">${formatWaText(text)}</div>
+            ${qrHtml}
+            ${locHtml}
+            <div class="mt-1 text-right text-[9px] opacity-65">${timeStr} ${isBot ? "" : "✓✓"}</div>
           </div>
         </div>`);
       box.scrollTop = box.scrollHeight;
     }
 
-    function renderTrace(steps) {
-      if (!steps || !steps.length) return;
-      renderFlowMap(steps.map((s) => s.stage));
-      document.getElementById("traceBox").innerHTML = steps
-        .map((s, idx) => `
-        <div class="flex items-center justify-between rounded-xl border border-purple-200/15 bg-black/40 px-3.5 py-2">
-          <div class="flex items-center gap-2.5">
-            <span class="rounded-md bg-[#a7f3d0]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#a7f3d0]">${idx + 1}. ${esc(s.node)}</span>
-            <span class="text-slate-200">${esc(s.detail)}</span>
+    function addOwnerAlert(text, approvePatient = null) {
+      const box = document.getElementById("ownerChatThread");
+      if (!box || !text) return;
+      const timeStr = istClockNow();
+      const approveHtml = approvePatient
+        ? `<div class="mt-2 pt-2 border-t border-white/10">
+             <button type="button" onclick="approveOwnerPayment(${approvePatient.id})" class="w-full rounded-lg bg-[#25d366] px-3 py-1.5 text-[11px] font-extrabold text-[#075e54] hover:opacity-90">
+               ✅ Verify &amp; Approve Payment (${inr(approvePatient.fee_inr)})
+             </button>
+           </div>`
+        : "";
+      box.insertAdjacentHTML("beforeend", `
+        <div class="flex justify-start">
+          <div class="max-w-[92%] wa-owner-bubble rounded-2xl rounded-tl-none border border-[#bae6fd]/25 px-3 py-2.5 shadow">
+            <div class="text-[9px] font-extrabold uppercase tracking-wider text-[#53bdeb] mb-1">SmileCraft Desk Bot • Doctor Alert</div>
+            <div class="text-[11.5px] leading-relaxed">${formatWaText(text)}</div>
+            ${approveHtml}
+            <div class="mt-1 text-right text-[9px] opacity-65">${timeStr}</div>
           </div>
-          <span class="font-mono text-[10px] text-[#bae6fd]">${s.ms}ms</span>
-        </div>`)
-        .join("");
+        </div>`);
+      box.scrollTop = box.scrollHeight;
+      if (currentWaTab !== "owner") {
+        ownerUnreadCount++;
+        const badge = document.getElementById("ownerUnreadBadge");
+        if (badge) {
+          badge.textContent = String(ownerUnreadCount);
+          badge.classList.remove("hidden");
+        }
+      }
     }
 
     async function loadState() {
       const res = await fetch("/api/demo/clinic/state");
-      stateCache = await res.json();
-      const s = stateCache.stats;
-      document.getElementById("stLeads").textContent = s.total_leads;
-      document.getElementById("stQual").textContent = s.qualified_leads;
-      document.getElementById("stAppts").textContent = s.total_appointments;
-      document.getElementById("stConf").textContent = `${s.confirmed} / ${s.reviews}★`;
-      document.getElementById("stRevInr").textContent = "₹" + Math.round(s.est_revenue_inr || 0).toLocaleString("en-IN");
-      document.getElementById("cntLeadsTab").textContent = s.total_leads;
-      document.getElementById("cntApptsTab").textContent = s.total_appointments;
+      stateData = await res.json();
+      const s = stateData.stats || {};
+      const patients = stateData.patients || [];
 
-      renderLeads();
-      renderAppointments();
-    }
+      document.getElementById("kpiActive").textContent = s.total_patients ?? 0;
+      document.getElementById("kpiDue").textContent = s.due_reminders ?? 0;
+      document.getElementById("kpiPending").textContent = inr(s.pending_fees_inr || 0);
+      document.getElementById("kpiReceived").textContent = inr(s.payments_received_inr || 0);
+      document.getElementById("eligibleCount").textContent = s.eligible_daily_count ?? 0;
+      document.getElementById("sheetRowCount").textContent = patients.length;
 
-    function renderLeads() {
-      const q = (document.getElementById("leadSearch").value || "").toLowerCase();
-      const stFilter = document.getElementById("leadStageFilter").value;
-      const stages = ["NEW_ENQUIRY", "AI_QUALIFIED", "FOLLOW_UP_DRIP", "APPOINTMENT_BOOKED", "VISITED", "CONVERTED", "LOST"];
-      const list = (stateCache.leads || []).filter((l) => {
-        if (stFilter !== "all" && l.stage !== stFilter) return false;
-        if (!q) return true;
-        return [l.lead_name, l.treatment_interest, l.source, l.phone].some((v) => String(v || "").toLowerCase().includes(q));
-      });
-
-      document.getElementById("clinicLeadsList").innerHTML = list.length
-        ? list.map((l) => {
-            const opts = stages.map((st) => `<option value="${st}" ${l.stage === st ? "selected" : ""}>${st}</option>`).join("");
-            return `
-            <div class="rounded-2xl border border-purple-200/15 bg-black/35 p-3.5 space-y-2.5">
-              <div class="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="rounded bg-[#a7f3d0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#a7f3d0]">Score ${l.ai_score}/100</span>
-                    <span class="text-xs font-bold text-white">${esc(l.lead_name)}</span>
-                    <span class="rounded-full bg-[#bae6fd]/15 px-2 py-0.5 text-[10px] font-semibold text-[#bae6fd]">${esc(l.source)}</span>
-                  </div>
-                  <div class="mt-0.5 text-[11px] text-purple-200/75">${esc(l.treatment_interest)} • ${esc(l.phone)} • ${esc(l.assigned_doctor)}</div>
-                  <div class="mt-0.5 text-[10px] text-slate-400">Drip Day ${l.drip_step} • ${esc(l.last_message).slice(0, 85)}</div>
-                </div>
-                <select onchange="updateLeadStage(${l.id}, this.value)" class="rounded-xl border border-[#c4b5fd]/40 bg-[#120307] px-2 py-1 text-[10px] font-bold text-[#c4b5fd]">${opts}</select>
-              </div>
-              <div class="flex flex-wrap gap-1.5 text-[11px]">
-                <button onclick="runLeadAction(${l.id}, 'qualify_ai')" class="rounded-lg bg-[#c4b5fd]/20 px-2.5 py-1 font-bold text-[#c4b5fd]">🤖 AI Qualify</button>
-                <button onclick="runLeadAction(${l.id}, 'drip_next')" class="rounded-lg bg-[#bae6fd]/20 px-2.5 py-1 font-bold text-[#bae6fd]">⚡ Next Drip</button>
-                <button onclick="runLeadAction(${l.id}, 'convert_to_appointment')" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 font-extrabold text-[#160409]">📅 Convert to Appointment</button>
-              </div>
-            </div>`;
-          }).join("")
-        : '<p class="py-6 text-center text-xs text-purple-200/60">No clinic leads match filter.</p>';
-    }
-
-    function renderAppointments() {
-      const list = stateCache.appointments || [];
-      if (!selectedApptId && list.length) selectedApptId = list[0].id;
-      const active = list.find((a) => a.id === selectedApptId) || list[0];
-      if (active) {
-        selectedApptId = active.id;
-        document.getElementById("activeTargetLabel").textContent = active.patient_name;
+      if ((!activePatientId || !patients.some((p) => p.id === activePatientId)) && patients.length) {
+        const dueFirst = patients.find((p) => Number(p.days_left) <= 3 && p.fee_status !== "PAID" && Number(p.whatsapp_opt_in) === 1);
+        activePatientId = (dueFirst || patients[0]).id;
       }
 
-      document.getElementById("clinicBoard").innerHTML = list
-        .map((a) => {
-          const isSel = a.id === selectedApptId;
-          const badgeCls = a.status === "CONFIRMED" || a.status === "COMPLETED" ? "bg-[#a7f3d0]/20 text-[#a7f3d0]" : a.status === "RESCHEDULED" ? "bg-[#bae6fd]/20 text-[#bae6fd]" : "bg-[#c4b5fd]/20 text-[#c4b5fd]";
-          return `
-          <div onclick="selectAppt(${a.id}, '${esc(a.patient_name)}')" class="cursor-pointer rounded-2xl border p-3.5 transition ${isSel ? "border-[#a7f3d0] bg-black/55" : "border-purple-200/15 bg-black/30"}">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="text-xs font-bold text-white">${esc(a.patient_name)} <span class="text-purple-200/60 font-normal">(${esc(a.phone)})</span></div>
-                <div class="text-[11px] text-[#bae6fd]">${esc(a.treatment)} • ${esc(a.slot_time)} • ${esc(a.doctor_name)}</div>
-                <div class="mt-0.5 text-[10px] text-purple-200/70">${esc(a.reminder_stage)} ${a.rating ? `• Rated ${a.rating}★` : ""}</div>
-              </div>
-              <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badgeCls}">${esc(a.status)}</span>
+      const sel = document.getElementById("waPatientSelect");
+      if (sel) {
+        sel.innerHTML = patients
+          .map((p) => `<option value="${p.id}" ${p.id === activePatientId ? "selected" : ""}>${esc(p.patient_name)} (${p.fee_status === "PAID" ? "Paid" : "Pending"})</option>`)
+          .join("");
+      }
+
+      const dateInput = document.getElementById("fApptDate");
+      if (dateInput && !dateInput.value && stateData.today_ist) {
+        dateInput.value = stateData.today_ist;
+      }
+
+      renderSheet();
+    }
+
+    function onSelectChatPatient(val) {
+      activePatientId = Number(val);
+      const p = (stateData.patients || []).find((x) => x.id === activePatientId);
+      if (p) {
+        addCustomerBubble({
+          sender: "bot",
+          label: "Active Patient Switched",
+          text: `Now previewing WhatsApp chat with *${p.patient_name}* (${p.treatment}, Fee: ${p.fee_status}). Try asking a dental question or requesting QR/payment link!`,
+        });
+      }
+      renderSheet();
+    }
+
+    function renderSheet() {
+      const filter = document.getElementById("sheetFilter")?.value || "all";
+      const rows = (stateData.patients || []).filter((p) => {
+        if (filter === "due") return Number(p.days_left) <= 3 && p.fee_status !== "PAID";
+        if (filter === "pending") return p.fee_status !== "PAID";
+        if (filter === "paid") return p.fee_status === "PAID";
+        return true;
+      });
+
+      const body = document.getElementById("sheetBody");
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-purple-200/60">No patient rows match this filter.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = rows.map((p) => {
+        const isPaid = p.fee_status === "PAID";
+        const isDue = Number(p.days_left) <= 3 && !isPaid;
+        const optIn = Number(p.whatsapp_opt_in) === 1;
+        const isSelected = p.id === activePatientId;
+        const dueBadge = isPaid
+          ? `<span class="rounded-full bg-[#a7f3d0]/15 px-2 py-0.5 text-[10px] font-bold text-[#a7f3d0]">${p.days_left}d away • Confirmed</span>`
+          : isDue
+            ? `<span class="rounded-full bg-rose-500/20 border border-rose-400/35 px-2 py-0.5 text-[10px] font-bold text-rose-200">Visit in ${Math.max(0, p.days_left)}d</span>`
+            : `<span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-purple-200">In ${p.days_left}d</span>`;
+
+        return `
+        <tr onclick="onSelectChatPatient(${p.id})" class="cursor-pointer hover:bg-white/5 ${isSelected ? "bg-[#a7f3d0]/5" : ""}">
+          <td class="px-3 py-3 align-top">
+            <div class="font-bold text-white">${isSelected ? "💬 " : ""}${esc(p.patient_name)}</div>
+            <div class="text-[11px] text-[#bae6fd]">${esc(p.phone)}</div>
+            ${p.reminder_sent ? '<span class="mt-1 inline-block rounded bg-[#bae6fd]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#bae6fd]">✓ Reminder Sent</span>' : ""}
+          </td>
+          <td class="px-3 py-3 align-top">
+            <div class="font-semibold text-slate-100">${esc(p.treatment)}</div>
+            <div class="mt-0.5 text-[11px] text-purple-200/80">${esc(p.doctor_name)} • <strong>${esc(p.next_visit_date)}</strong></div>
+            <div class="mt-1">${dueBadge}</div>
+          </td>
+          <td class="px-3 py-3 align-top" onclick="event.stopPropagation()">
+            <button onclick="toggleConsent(${p.id})" title="Toggle consent" class="rounded-full border px-2.5 py-1 text-[10px] font-bold transition ${optIn ? "border-[#a7f3d0]/40 bg-[#a7f3d0]/15 text-[#a7f3d0]" : "border-rose-400/35 bg-rose-500/15 text-rose-200"}">
+              ${optIn ? "✓ Opted In (YES)" : "✕ Opted Out (NO)"}
+            </button>
+          </td>
+          <td class="px-3 py-3 align-top" onclick="event.stopPropagation()">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${isPaid ? "bg-[#a7f3d0]/20 text-[#a7f3d0]" : p.fee_status === "VERIFICATION_PENDING" ? "bg-[#bae6fd]/20 text-[#bae6fd]" : "bg-amber-400/20 text-amber-200"}">
+                ${isPaid ? `PAID (${inr(p.fee_inr)})` : p.fee_status === "VERIFICATION_PENDING" ? `VERIFYING (${inr(p.fee_inr)})` : `PENDING (${inr(p.fee_inr)})`}
+              </span>
+              ${!isPaid ? `<button onclick="approveOwnerPayment(${p.id})" title="Desk checks & approves payment" class="rounded-lg bg-[#a7f3d0] px-2 py-0.5 text-[10px] font-extrabold text-[#160409] hover:opacity-90">✅ Approve</button>` : ""}
             </div>
-            ${a.gcal_url ? `<a href="${esc(a.gcal_url)}" target="_blank" onclick="event.stopPropagation()" class="mt-1.5 inline-block text-[10px] font-bold text-[#a7f3d0] hover:underline">📅 Google Calendar Invite &rarr;</a>` : ""}
-          </div>`;
-        })
-        .join("");
+          </td>
+        </tr>`;
+      }).join("");
     }
 
-    function selectAppt(id, name) {
-      selectedApptId = id;
-      document.getElementById("activeTargetLabel").textContent = name;
-      renderAppointments();
-    }
-
-    async function captureClinicLead(e) {
+    async function submitGoogleForm(e) {
       e.preventDefault();
-      const name = document.getElementById("lName").value;
-      const src = document.getElementById("lSource").value;
-      const tx = document.getElementById("lTx").value;
-      addBubble("patient", `[${src}] Hi, I'm ${name}, enquiring about ${tx}.`);
-      const res = await fetch("/api/demo/clinic/lead", {
+      const btn = document.getElementById("fSubmitBtn");
+      btn.disabled = true;
+      btn.textContent = "Submitting & Messaging...";
+      try {
+        const res = await fetch("/api/demo/clinic/form-submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            patient_name: document.getElementById("fName").value,
+            phone: document.getElementById("fPhone").value,
+            treatment: document.getElementById("fTx").value,
+            appointment_date: document.getElementById("fApptDate").value,
+            simulate_soon: document.getElementById("fSimSoon").checked,
+            whatsapp_opt_in: document.getElementById("fOptIn").checked,
+          }),
+        });
+        const data = await res.json();
+        const pat = data.patient;
+        activePatientId = pat.id;
+        renderFlowBar([1, 2, 5, 6]);
+
+        switchWaTab("customer");
+        addCustomerBubble({
+          sender: "bot",
+          label: `WhatsApp Welcome to ${pat.patient_name}`,
+          text: data.welcome_message,
+          qrPay: data.show_qr_pay_card ? { fee: pat.fee_inr, link: pat.payment_link, upi: data.upi_id } : null,
+        });
+        addOwnerAlert(data.owner_notification);
+
+        showToast(`Step 1 -> Step 2 Done! Custom Welcome sent to ${pat.patient_name} + Doctor Alert notified.`);
+        document.getElementById("fName").value = "";
+        await loadState();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Form → Save Sheet + Send Welcome & Doctor Alert";
+      }
+    }
+
+    async function runDailyCheck() {
+      const btn = document.getElementById("btnRunDaily");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Scanning Sheet...";
+      }
+      try {
+        const res = await fetch("/api/demo/clinic/run-daily-check", { method: "POST" });
+        const data = await res.json();
+        renderFlowBar([3, 4, 5, 6]);
+        switchWaTab("customer");
+
+        const feed = document.getElementById("waFeed");
+        const sentHtml = (data.sent_messages || []).map((msg) => {
+          addCustomerBubble({
+            sender: "bot",
+            label: `Appointment & Fee Reminder → ${msg.patient_name}`,
+            text: msg.template_text,
+            qrPay: { fee: msg.fee_inr, link: msg.payment_link, upi: msg.upi_id },
+          });
+          return `
+          <div class="rounded-2xl border border-[#a7f3d0]/30 bg-[#0b141a]/90 p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
+              <span class="font-extrabold text-[#a7f3d0]">✓ OFFICIAL TEMPLATE DELIVERED</span>
+              <span class="font-mono text-[#bae6fd]">${esc(msg.template_name)}</span>
+            </div>
+            <div class="text-xs font-bold text-white">To: ${esc(msg.patient_name)} (${esc(msg.phone)})</div>
+            <div class="rounded-xl bg-[#202c33] p-3 text-[11px] leading-relaxed text-slate-100">
+              ${formatWaText(msg.template_text)}
+            </div>
+            ${buildQrPayCardHtml({ id: msg.id, fee: msg.fee_inr, link: msg.payment_link, upi: msg.upi_id, isOwnerView: true })}
+          </div>`;
+        }).join("");
+
+        const skippedHtml = (data.skipped_opt_out || []).map((sk) => `
+          <div class="md:col-span-2 rounded-2xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-[11px] text-rose-200">
+            <strong>🛡️ Skipped ${esc(sk.patient_name)}:</strong> ${esc(sk.reason)}
+          </div>`).join("");
+
+        feed.innerHTML = sentHtml || skippedHtml
+          ? sentHtml + skippedHtml
+          : '<div class="md:col-span-2 rounded-2xl bg-black/35 p-4 text-purple-200/80">No pending opted-in visits within 3 days right now. Add a patient in Step 1 or Reset Demo.</div>';
+
+        addOwnerAlert(data.owner_notification);
+        showToast(`Step 3 -> Step 4 Done: Sent ${data.sent_count} clinic reminder(s) with UPI QR & Link + notified Doctor.`);
+        await loadState();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "▶ Run Daily Check & Send Reminders";
+        }
+      }
+    }
+
+    async function approveOwnerPayment(id) {
+      const res = await fetch("/api/demo/clinic/mark-paid", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lead_name: name, phone: document.getElementById("lPhone").value, source: src, treatment_interest: tx }),
+        body: JSON.stringify({ id }),
       });
       const data = await res.json();
-      addBubble("bot", data.bot_reply);
-      renderTrace(data.trace);
-      e.target.reset();
-      document.getElementById("lPhone").value = "9820667788";
-      switchTab("leads");
-      loadState();
+      renderFlowBar([2, 4, 5, 6]);
+      addCustomerBubble({
+        sender: "bot",
+        label: "Official Payment & Slot Confirmation (Desk Approved ✅)",
+        text: data.bot_reply || "Payment approved & appointment confirmed!",
+      });
+      addOwnerAlert(data.owner_notification);
+      showToast("Clinic Desk Verified & Approved Payment! Confirmation sent to Patient WhatsApp & Dashboard updated.");
+      await loadState();
     }
 
-    async function updateLeadStage(id, stage) {
-      const res = await fetch("/api/demo/clinic/lead-action", {
+    async function toggleConsent(id) {
+      const res = await fetch("/api/demo/clinic/toggle-optin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "update_stage", id, stage }),
+        body: JSON.stringify({ id }),
       });
       const data = await res.json();
-      renderTrace(data.trace);
-      loadState();
+      renderFlowBar([2, 3, 6]);
+      if (data.owner_notification) addOwnerAlert(data.owner_notification);
+      await loadState();
     }
 
-    async function runLeadAction(id, action) {
-      const res = await fetch("/api/demo/clinic/lead-action", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, id }),
-      });
-      const data = await res.json();
-      if (data.bot_reply) addBubble("bot", data.bot_reply);
-      renderTrace(data.trace);
-      if (action === "convert_to_appointment") switchTab("appts");
-      loadState();
-    }
-
-    async function runApptAction(action, extra = {}) {
-      if (action === "confirm_yes") addBubble("patient", "YES, confirmed!");
-      const res = await fetch("/api/demo/clinic/action", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, id: selectedApptId, ...extra }),
-      });
-      const data = await res.json();
-      if (data.bot_reply) addBubble("bot", data.bot_reply);
-      renderTrace(data.trace);
-      loadState();
-    }
-
-    function runReschedule() {
-      addBubble("patient", "Can we reschedule to Sunday 11:30 AM?");
-      runApptAction("reschedule", { new_slot: "Sunday 11:30 AM" });
-    }
-
-    function submitReview(stars) {
-      addBubble("patient", `Submitted ${stars}★ rating`);
-      runApptAction("review_submit", { rating: stars, feedback: stars >= 4 ? "Smooth visit!" : "Waiting time was long." });
+    async function sendQuickChat(text) {
+      await handleChatSend(text);
     }
 
     async function sendCustomChat(e) {
       e.preventDefault();
-      const inp = document.getElementById("chatInput");
+      const inp = document.getElementById("waChatInput");
       const msg = inp.value.trim();
       if (!msg) return;
       inp.value = "";
-      addBubble("patient", msg);
+      await handleChatSend(msg);
+    }
+
+    async function handleChatSend(msg) {
+      switchWaTab("customer");
+      const p = (stateData.patients || []).find((x) => x.id === activePatientId);
+      addCustomerBubble({ sender: "member", label: p ? p.patient_name : "Patient", text: msg });
       const res = await fetch("/api/demo/clinic/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: msg }),
+        body: JSON.stringify({ message: msg, patient_id: activePatientId, history: chatHistory }),
       });
       const data = await res.json();
-      addBubble("bot", data.bot_reply);
-      renderTrace(data.trace);
+      addCustomerBubble({
+        sender: "bot",
+        label: "SmileCraft AI Receptionist",
+        text: data.bot_reply,
+        qrPay: data.show_qr_pay_card ? { fee: data.fee_inr, link: data.payment_link, upi: data.upi_id } : null,
+        locationCard: Boolean(data.show_location_card),
+      });
+      if (data.owner_notification) addOwnerAlert(data.owner_notification, data.owner_approval_patient || null);
+      if (data.updated_sheet) {
+        renderFlowBar([2, 5, 6]);
+        await loadState();
+      }
     }
 
     async function resetDemo() {
       await fetch("/api/demo/clinic/reset", { method: "POST" });
-      selectedApptId = null;
-      document.getElementById("chatThread").innerHTML = "";
-      document.getElementById("traceBox").innerHTML = '<div class="rounded-xl bg-black/35 p-4 text-purple-200/70">Demo reset cleanly. Trigger any Lead or Appointment workflow to trace execution.</div>';
-      renderFlowMap([]);
-      addBubble("bot", "Demo reset! Capture a new Clinic Lead on the left, or manage Leads & Appointments on the right.");
-      loadState();
+      renderFlowBar([1, 2, 3, 4, 5, 6]);
+      ownerUnreadCount = 0;
+      chatHistory = [];
+      document.getElementById("ownerUnreadBadge").classList.add("hidden");
+      document.getElementById("waChatThread").innerHTML = "";
+      document.getElementById("ownerChatThread").innerHTML = "";
+      document.getElementById("waFeed").innerHTML = `
+        <div class="md:col-span-2 rounded-2xl border border-emerald-400/20 bg-black/35 p-4 text-purple-100/80">
+          Click <strong class="text-[#a7f3d0]">▶ Run Daily Check &amp; Send Reminders</strong> above to dispatch reminders with UPI QR &amp; Payment Link to opted-in patients.
+        </div>`;
+      addCustomerBubble({
+        sender: "bot",
+        label: "SmileCraft AI Receptionist",
+        text: "Namaste! 👋 Welcome to *SmileCraft Dental & Ortho Studio*.\n\n• Submit *Step 1* for a custom Welcome + UPI QR\n• Run *Step 3 Daily Check* for upcoming visit reminders\n• Or ask any dental enquiry (RCT/Aligner fees, pain slots, location) right below!",
+      });
+      addOwnerAlert("✅ *Doctor & Desk WhatsApp Alerts Connected*\nYou'll get instant alerts here when:\n• A patient scans QR & registers\n• Daily slot reminders go out\n• A patient submits payment (for Desk Approval) or urgent pain slot");
+      showToast("Clinic Demo reset cleanly.");
+      await loadState();
     }
 
-    renderFlowMap([]);
-    addBubble("bot", "Namaste! Welcome to the full SmileCraft Clinic Automation + Lead Management System. Capture a Meta/Google lead on the left or manage your Leads & Appointments on the right!");
+    applyTheme(localStorage.getItem("pavitra_theme") || "dark");
+    renderFlowBar([1, 2, 3, 4, 5, 6]);
+    addCustomerBubble({
+      sender: "bot",
+      label: "SmileCraft AI Receptionist",
+      text: "Namaste! 👋 I'm SmileCraft Dental's AI Receptionist.\n\n• Submit *Step 1* for a custom patient Welcome + UPI QR\n• Click *Run Daily Check* in *Step 3* for appointment & fee reminders\n• Or ask any *Dental Question* (fees, toothache slots, location, timings) right below!",
+    });
+    addOwnerAlert("✅ *Doctor & Desk WhatsApp Alerts Connected*\nYou'll receive instant alerts here when:\n• Someone submits the Clinic QR Form\n• Daily visit reminders are sent\n• Someone needs payment verification or requests a priority slot!");
     loadState();
   </script>
 </body>
