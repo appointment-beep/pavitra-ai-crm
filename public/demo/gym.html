@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PavitraAI — Gym Renewal &amp; Payment Automation Demo</title>
+  <title>PavitraAI — Gym Renewal Flow Demo (Steps 1–5)</title>
   <script>
     (function(){
       var t = localStorage.getItem("pavitra_theme") || "dark";
@@ -32,6 +32,23 @@
       border: 1px solid rgba(196, 181, 253, 0.22);
       box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
+    .step-connector {
+      display: flex;
+      justify-content: center;
+      padding: 0.25rem 0;
+    }
+    .step-connector-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(167, 243, 208, 0.3);
+      background: rgba(167, 243, 208, 0.08);
+      padding: 0.2rem 0.8rem;
+      font-size: 11px;
+      font-weight: 700;
+      color: #a7f3d0;
+    }
     html[data-theme="light"] body {
       background-color: #fdf7fa;
       background-image:
@@ -57,6 +74,9 @@
     html[data-theme="light"] .text-\[\#a7f3d0\] { color: #047857 !important; }
     html[data-theme="light"] .text-\[\#bae6fd\] { color: #0369a1 !important; }
     html[data-theme="light"] .text-\[\#c4b5fd\] { color: #6d28d9 !important; }
+    html[data-theme="light"] .text-amber-200,
+    html[data-theme="light"] .text-amber-100 { color: #b45309 !important; }
+    html[data-theme="light"] .text-rose-200 { color: #be123c !important; }
     html[data-theme="light"] [class*="bg-black/"],
     html[data-theme="light"] [class*="bg-\[\#120307\]"] {
       background-color: rgba(245, 237, 250, 0.72) !important;
@@ -93,244 +113,244 @@
 </head>
 <body class="min-h-screen text-slate-100 antialiased">
   <header class="sticky top-0 z-30 border-b border-purple-200/15 bg-[#19050b]/85 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-6 sm:py-3">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-6 sm:py-3">
       <div class="flex items-center gap-2.5 min-w-0">
         <a href="/dashboard" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] font-black text-[#160409]">P</a>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="truncate text-sm font-extrabold text-white sm:text-base">Gym Membership &amp; Renewal Demo</span>
-            <span class="hidden rounded-full bg-[#bae6fd]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#bae6fd] sm:inline-block">5-STEP WORKFLOW</span>
+            <span class="truncate text-sm font-extrabold text-white sm:text-base">Gym Automation Live CRM Demo</span>
+            <span class="hidden rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0] sm:inline-block">SELF-CONTAINED DEMO</span>
           </div>
-          <p class="truncate text-[11px] text-purple-200/70">IronCore Fitness Club • QR Form &rarr; Google Sheets &rarr; Daily n8n &rarr; WhatsApp API &rarr; Owner View</p>
+          <p class="truncate text-[11px] text-purple-200/70">Step 1 Form &rarr; Step 2 Sheet &rarr; Step 3 Daily Check &rarr; Step 4 WhatsApp Reminder &rarr; Step 5 Owner View</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
         <button id="themeBtn" onclick="toggleTheme()" class="rounded-xl border border-purple-200/20 bg-black/30 px-2.5 py-1.5 font-bold text-white">☀️ Light</button>
-        <a href="/api/demo/gym/n8n-blueprint" class="rounded-xl border border-[#c4b5fd]/35 bg-[#c4b5fd]/10 px-3 py-1.5 font-bold text-[#c4b5fd] hover:bg-[#c4b5fd]/20">⬇️ n8n JSON</a>
-        <button onclick="resetDemo()" class="rounded-xl border border-purple-200/20 bg-black/30 px-3 py-1.5 font-semibold text-white hover:border-rose-300/50">Reset</button>
-        <a href="/dashboard" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-3 py-1.5 font-extrabold text-[#160409]">&larr; CRM</a>
+        <button onclick="resetDemo()" class="rounded-xl border border-purple-200/20 bg-black/30 px-3 py-1.5 font-semibold text-white hover:border-rose-300/50">Reset Demo</button>
+        <a href="/dashboard" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-3 py-1.5 font-extrabold text-[#160409]">&larr; Back to CRM</a>
       </div>
+    </div>
+
+    <!-- Sticky Quick Jump 1 -> 2 -> 3 -> 4 -> 5 -->
+    <div class="border-t border-purple-200/10 bg-black/25 px-3.5 py-2 sm:px-6">
+      <div id="flowStepsBar" class="mx-auto grid max-w-5xl grid-cols-5 gap-1.5 text-center text-[10px] sm:text-xs"></div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-7xl px-3.5 py-5 space-y-5 sm:px-6">
-    <!-- Toast -->
-    <div id="demoToast" class="hidden rounded-2xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 px-4 py-3 text-xs font-semibold text-[#a7f3d0]"></div>
+  <main class="mx-auto max-w-5xl px-3.5 py-6 space-y-2 sm:px-6">
+    <div id="demoToast" class="mb-3 hidden rounded-2xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 px-4 py-3 text-xs font-semibold text-[#a7f3d0]"></div>
 
-    <!-- VISUAL 5-STEP CONNECTED ARCHITECTURE MAP -->
-    <section class="glass rounded-3xl p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    <!-- ==================== STEP 1: GOOGLE FORM (RECEPTION QR SCAN) ==================== -->
+    <section id="sec-step1" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-purple-200/15 pb-3.5">
         <div>
-          <h1 class="text-sm font-extrabold text-white sm:text-base">How Your Gym Renewal System Works (5 Connected Steps)</h1>
-          <p class="text-[11px] text-purple-200/75">Zero spam &bull; Zero unofficial bots &bull; Powered by one shared Google Sheet</p>
+          <span class="rounded-full bg-[#c4b5fd]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#c4b5fd]">Step 1 · Google Form</span>
+          <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Reception QR Scan &amp; Member Registration</h2>
+          <p class="text-xs text-purple-200/75">Members scan the QR code at reception and fill out name, WhatsApp number, plan, start date, plus consent for reminders.</p>
         </div>
-        <button onclick="runDailyN8nCheck()" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] via-[#bae6fd] to-[#c4b5fd] px-4 py-2 text-xs font-extrabold text-[#160409] shadow-lg hover:opacity-95">
-          ▶ Test Step 3 &amp; 4: Run Daily n8n Check
+      </div>
+
+      <div class="grid gap-5 md:grid-cols-12 items-center">
+        <!-- Reception QR Visual Card -->
+        <div class="md:col-span-4 flex flex-col items-center justify-center rounded-2xl border border-purple-200/15 bg-black/30 p-5 text-center space-y-2.5">
+          <div class="rounded-2xl bg-white p-3 shadow-xl">
+            <svg width="92" height="92" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="36" height="36" rx="4" fill="#ffffff"/>
+              <rect x="3" y="3" width="10" height="10" stroke="#18040a" stroke-width="2.2"/>
+              <rect x="6" y="6" width="4" height="4" fill="#18040a"/>
+              <rect x="23" y="3" width="10" height="10" stroke="#18040a" stroke-width="2.2"/>
+              <rect x="26" y="6" width="4" height="4" fill="#18040a"/>
+              <rect x="3" y="23" width="10" height="10" stroke="#18040a" stroke-width="2.2"/>
+              <rect x="6" y="26" width="4" height="4" fill="#18040a"/>
+              <rect x="16" y="4" width="3" height="3" fill="#6d28d9"/>
+              <rect x="16" y="10" width="3" height="6" fill="#18040a"/>
+              <rect x="4" y="16" width="6" height="3" fill="#18040a"/>
+              <rect x="16" y="19" width="4" height="4" fill="#047857"/>
+              <rect x="23" y="16" width="4" height="4" fill="#18040a"/>
+              <rect x="29" y="16" width="4" height="7" fill="#6d28d9"/>
+              <rect x="16" y="26" width="6" height="3" fill="#18040a"/>
+              <rect x="25" y="26" width="8" height="7" fill="#18040a"/>
+            </svg>
+          </div>
+          <div class="text-xs font-bold text-white">Reception Desk QR Standee</div>
+          <p class="text-[11px] text-purple-200/70">Scan &rarr; Opens this 20-sec Google Form on member's phone.</p>
+        </div>
+
+        <!-- Google Form Inputs -->
+        <form onsubmit="submitGoogleForm(event)" class="md:col-span-8 space-y-3 text-xs">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label class="text-purple-200/80 font-semibold">Member Name *</label>
+              <input id="fName" required placeholder="e.g. Aarav Singh" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="text-purple-200/80 font-semibold">WhatsApp Number *</label>
+              <input id="fPhone" required value="9820776655" placeholder="+91 98..." class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label class="text-purple-200/80 font-semibold">Plan *</label>
+              <select id="fPlan" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
+                <option value="monthly">Monthly Plan — ₹2,000 (30 days)</option>
+                <option value="quarterly" selected>Quarterly Plan — ₹4,500 (90 days)</option>
+                <option value="half_yearly">Half-Yearly Plan — ₹8,000 (180 days)</option>
+                <option value="annual">Annual Plan — ₹12,000 (365 days)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-purple-200/80 font-semibold">Start Date *</label>
+              <input id="fStartDate" type="date" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label class="flex items-start gap-2.5 rounded-xl border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 p-2.5 text-[11px] text-slate-100 cursor-pointer">
+              <input id="fOptIn" type="checkbox" checked class="mt-0.5 h-4 w-4 accent-[#a7f3d0]" />
+              <span><strong>Consent for Reminders:</strong> Yes, send renewal reminders on WhatsApp.</span>
+            </label>
+            <label class="flex items-start gap-2.5 rounded-xl border border-amber-300/30 bg-amber-400/10 p-2.5 text-[11px] text-amber-100 cursor-pointer">
+              <input id="fSim3Days" type="checkbox" checked class="mt-0.5 h-4 w-4 accent-[#a7f3d0]" />
+              <span><strong>Demo Shortcut:</strong> Make plan expire in <strong>3 days</strong> to test Step 3 right now.</span>
+            </label>
+          </div>
+
+          <button type="submit" id="fSubmitBtn" class="w-full rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] py-2.5 text-xs font-extrabold text-[#160409] shadow-lg hover:opacity-95">
+            Submit Google Form &rarr; Save to Step 2 (Google Sheet)
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <div class="step-connector"><span class="step-connector-pill">&darr; Auto-Saves Into Sheet</span></div>
+
+    <!-- ==================== STEP 2: GOOGLE SHEETS (MAIN DATABASE) ==================== -->
+    <section id="sec-step2" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-purple-200/15 pb-3.5">
+        <div>
+          <span class="rounded-full bg-[#bae6fd]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#bae6fd]">Step 2 · Google Sheets</span>
+          <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Main Member Database (<span id="sheetRowCount">0</span> rows)</h2>
+          <p class="text-xs text-purple-200/75">All form responses auto-save here. Tracks expiry dates, opt-in consent, and fee status cleanly in one sheet.</p>
+        </div>
+        <select id="sheetFilter" onchange="renderSheet()" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-2 text-xs text-white">
+          <option value="all">Show: All Sheet Rows</option>
+          <option value="expiring">Expiring in &le; 3 Days</option>
+          <option value="pending">Pending Fees</option>
+          <option value="paid">Paid / Active</option>
+        </select>
+      </div>
+
+      <div class="md:overflow-x-auto">
+        <table class="sheet-table w-full text-left text-xs">
+          <thead class="bg-black/35 text-[10px] uppercase text-purple-200/75">
+            <tr>
+              <th class="px-3 py-2.5">Member Name &amp; WhatsApp</th>
+              <th class="px-3 py-2.5">Plan &amp; Fee</th>
+              <th class="px-3 py-2.5">Start &rarr; Expiry Date</th>
+              <th class="px-3 py-2.5">Reminder Opt-In</th>
+              <th class="px-3 py-2.5">Fee Status</th>
+            </tr>
+          </thead>
+          <tbody id="sheetBody" class="divide-y divide-purple-200/10"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="step-connector"><span class="step-connector-pill">&darr; Daily Automated Scan</span></div>
+
+    <!-- ==================== STEP 3: N8N AUTOMATION (DAILY CHECK) ==================== -->
+    <section id="sec-step3" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-200/15 pb-3.5">
+        <div>
+          <span class="rounded-full bg-amber-300/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">Step 3 · n8n Daily Automation (Live CRM Simulation)</span>
+          <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Checks Sheet Daily for 3-Day Expiries + Opted-In Members</h2>
+          <p class="text-xs text-purple-200/75">Set to run daily. Checks the Sheet for members whose membership expires in 3 days AND who opted in for WhatsApp messages.</p>
+        </div>
+        <button onclick="runDailyCheck()" id="btnRunDaily" class="rounded-xl bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-5 py-2.5 text-xs font-extrabold text-[#160409] shadow-lg hover:opacity-95">
+          ▶ Run Daily Check Now
         </button>
       </div>
 
-      <div id="flowStepsBar" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5"></div>
-    </section>
-
-    <!-- STEP 5: OWNER DASHBOARD (BUILT FROM THE SAME GOOGLE SHEET) -->
-    <section class="space-y-2.5">
-      <div class="flex items-center justify-between px-1">
-        <div class="flex items-center gap-2">
-          <span class="rounded-full bg-[#a7f3d0]/20 px-2.5 py-0.5 text-[10px] font-extrabold text-[#a7f3d0]">STEP 5 · OWNER DASHBOARD</span>
-          <span class="text-xs font-bold text-white">Live Totals Built Automatically From Google Sheet</span>
+      <div class="grid gap-3 sm:grid-cols-3 text-xs">
+        <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3.5">
+          <div class="text-[10px] font-bold uppercase text-[#bae6fd]">Rule 1 · Expiry Check</div>
+          <p class="mt-1 font-semibold text-white">Expiry Date &le; 3 Days &amp; Fee = Pending</p>
+        </div>
+        <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3.5">
+          <div class="text-[10px] font-bold uppercase text-[#a7f3d0]">Rule 2 · Consent Check</div>
+          <p class="mt-1 font-semibold text-white">WhatsApp Opt-In = YES (Skips opted-out members)</p>
+        </div>
+        <div class="rounded-2xl border border-purple-200/15 bg-black/30 p-3.5">
+          <div class="text-[10px] font-bold uppercase text-[#c4b5fd]">Ready to Trigger Now</div>
+          <p class="mt-1 text-lg font-black text-[#a7f3d0]"><span id="eligibleCount">0</span> member(s) match</p>
         </div>
       </div>
+    </section>
+
+    <div class="step-connector"><span class="step-connector-pill">&darr; Sends Approved Template Only to Opted-In</span></div>
+
+    <!-- ==================== STEP 4: WHATSAPP BUSINESS CLOUD API ==================== -->
+    <section id="sec-step4" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-200/15 pb-3.5">
+        <div>
+          <span class="rounded-full bg-[#a7f3d0]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#a7f3d0]">Step 4 · WhatsApp Business Cloud API (Preview)</span>
+          <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Approved Template Reminder + Payment Link</h2>
+          <p class="text-xs text-purple-200/75">Sends an approved template reminder with a payment link ONLY to opted-in members. No spam, no unofficial bots.</p>
+        </div>
+      </div>
+
+      <div id="waFeed" class="grid gap-3 md:grid-cols-2 text-xs">
+        <div class="md:col-span-2 rounded-2xl border border-emerald-400/20 bg-black/35 p-4 text-purple-100/80">
+          Click <strong class="text-[#a7f3d0]">▶ Run Daily Check Now</strong> in Step 3 above to generate the approved WhatsApp reminder previews + payment links here.
+        </div>
+      </div>
+    </section>
+
+    <div class="step-connector"><span class="step-connector-pill">&darr; Synced Automatically to Owner</span></div>
+
+    <!-- ==================== STEP 5: OWNER DASHBOARD ==================== -->
+    <section id="sec-step5" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
+      <div class="border-b border-purple-200/15 pb-3.5">
+        <span class="rounded-full bg-white/15 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Step 5 · Owner Dashboard</span>
+        <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Live Gym Numbers Built From the Same Google Sheet</h2>
+        <p class="text-xs text-purple-200/75">Shows active members, expiring soon, pending fees, and payments received — updated live every time a form is submitted or a payment link is paid.</p>
+      </div>
+
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div class="glass rounded-2xl p-4 border border-[#bae6fd]/25">
+        <div class="rounded-2xl border border-[#bae6fd]/30 bg-black/35 p-4">
           <div class="text-[11px] text-purple-200/75">Active Members</div>
           <div id="kpiActive" class="mt-1 text-2xl font-black text-[#bae6fd]">0</div>
-          <div class="mt-0.5 text-[10px] text-purple-200/60">Active plans tracked in Sheet</div>
+          <div class="mt-0.5 text-[10px] text-purple-200/60">Total active plans in Sheet</div>
         </div>
-        <div class="glass rounded-2xl p-4 border border-amber-300/30">
-          <div class="text-[11px] text-amber-200">Expiring in &le; 3 Days</div>
+        <div class="rounded-2xl border border-amber-300/35 bg-black/35 p-4">
+          <div class="text-[11px] text-amber-200">Expiring Soon (&le; 3d)</div>
           <div id="kpiExpiring" class="mt-1 text-2xl font-black text-amber-200">0</div>
-          <div class="mt-0.5 text-[10px] text-purple-200/60">Queued for daily n8n check</div>
+          <div class="mt-0.5 text-[10px] text-purple-200/60">Due within 3 days</div>
         </div>
-        <div class="glass rounded-2xl p-4 border border-rose-400/30">
+        <div class="rounded-2xl border border-rose-400/35 bg-black/35 p-4">
           <div class="text-[11px] text-rose-200">Pending Fees</div>
           <div id="kpiPending" class="mt-1 text-2xl font-black text-rose-200">₹0</div>
-          <div class="mt-0.5 text-[10px] text-purple-200/60">Unpaid / due renewals</div>
+          <div class="mt-0.5 text-[10px] text-purple-200/60">Unpaid / awaiting link payment</div>
         </div>
-        <div class="glass rounded-2xl p-4 border border-[#a7f3d0]/35">
+        <div class="rounded-2xl border border-[#a7f3d0]/40 bg-black/35 p-4">
           <div class="text-[11px] text-[#a7f3d0]">Payments Received</div>
           <div id="kpiReceived" class="mt-1 text-2xl font-black text-[#a7f3d0]">₹0</div>
-          <div class="mt-0.5 text-[10px] text-purple-200/60">Collected via link or desk</div>
+          <div class="mt-0.5 text-[10px] text-purple-200/60">Paid via link / confirmed</div>
         </div>
       </div>
     </section>
-
-    <div class="grid gap-5 lg:grid-cols-12">
-      <!-- LEFT COLUMN: STEP 1 (QR GOOGLE FORM) + STEP 3 & 4 (N8N + OFFICIAL WHATSAPP TEMPLATE) -->
-      <section class="lg:col-span-5 space-y-5">
-        <!-- STEP 1: RECEPTION QR CODE + GOOGLE FORM -->
-        <div class="glass rounded-3xl p-4 sm:p-5 space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <span class="rounded-full bg-[#c4b5fd]/20 px-2.5 py-0.5 text-[10px] font-extrabold text-[#c4b5fd]">STEP 1 · GOOGLE FORM</span>
-              <h2 class="mt-1 text-sm font-extrabold text-white sm:text-base">Reception QR Code Registration Form</h2>
-              <p class="text-[11px] text-purple-200/75">Members scan the QR poster at your desk and submit details in 20 seconds.</p>
-            </div>
-            <!-- Crisp Vector QR Visual -->
-            <div class="shrink-0 rounded-xl bg-white p-1.5 shadow-md" title="Reception Desk QR Standee">
-              <svg width="48" height="48" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="36" height="36" rx="4" fill="#ffffff"/>
-                <rect x="3" y="3" width="10" height="10" stroke="#18040a" stroke-width="2.2"/>
-                <rect x="6" y="6" width="4" height="4" fill="#18040a"/>
-                <rect x="23" y="3" width="10" height="10" stroke="#18040a" stroke-width="2.2"/>
-                <rect x="26" y="6" width="4" height="4" fill="#18040a"/>
-                <rect x="3" y="23" width="10" height="10" stroke="#18040a" stroke-width="2.2"/>
-                <rect x="6" y="26" width="4" height="4" fill="#18040a"/>
-                <rect x="16" y="4" width="3" height="3" fill="#6d28d9"/>
-                <rect x="16" y="10" width="3" height="6" fill="#18040a"/>
-                <rect x="4" y="16" width="6" height="3" fill="#18040a"/>
-                <rect x="16" y="19" width="4" height="4" fill="#047857"/>
-                <rect x="23" y="16" width="4" height="4" fill="#18040a"/>
-                <rect x="29" y="16" width="4" height="7" fill="#6d28d9"/>
-                <rect x="16" y="26" width="6" height="3" fill="#18040a"/>
-                <rect x="25" y="26" width="8" height="7" fill="#18040a"/>
-              </svg>
-            </div>
-          </div>
-
-          <form onsubmit="submitGoogleForm(event)" class="space-y-3 text-xs">
-            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div>
-                <label class="text-purple-200/80">Member Name *</label>
-                <input id="fName" required placeholder="e.g. Aarav Singh" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
-              </div>
-              <div>
-                <label class="text-purple-200/80">WhatsApp Number *</label>
-                <input id="fPhone" required value="9820776655" placeholder="+91 98..." class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div>
-                <label class="text-purple-200/80">Membership Plan</label>
-                <select id="fPlan" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white">
-                  <option value="monthly">Monthly Plan — ₹2,000</option>
-                  <option value="quarterly" selected>Quarterly Plan — ₹4,500</option>
-                  <option value="half_yearly">Half-Yearly Plan — ₹8,000</option>
-                  <option value="annual">Annual Plan — ₹12,000</option>
-                </select>
-              </div>
-              <div>
-                <label class="text-purple-200/80">Start Date</label>
-                <input id="fStartDate" type="date" class="mt-1 w-full rounded-xl border border-purple-200/20 bg-[#120307]/85 px-3 py-2 text-white" />
-              </div>
-            </div>
-
-            <label class="flex items-start gap-2.5 rounded-xl border border-amber-300/30 bg-amber-400/10 p-2.5 text-[11px] text-amber-100 cursor-pointer">
-              <input id="fSim3Days" type="checkbox" checked class="mt-0.5 h-4 w-4 accent-[#a7f3d0]" />
-              <span><strong>Demo Fast-Forward:</strong> Set expiry to <strong>3 days from today</strong> so n8n picks this member up immediately in Step 3.</span>
-            </label>
-
-            <label class="flex items-start gap-2.5 rounded-xl border border-[#a7f3d0]/30 bg-[#a7f3d0]/10 p-2.5 text-[11px] text-slate-100 cursor-pointer">
-              <input id="fOptIn" type="checkbox" checked class="mt-0.5 h-4 w-4 accent-[#a7f3d0]" />
-              <span><strong>WhatsApp Consent (Opt-In):</strong> Member agrees to receive official renewal &amp; payment link reminders on WhatsApp.</span>
-            </label>
-
-            <button type="submit" id="fSubmitBtn" class="w-full rounded-xl bg-gradient-to-r from-[#c4b5fd] via-[#bae6fd] to-[#a7f3d0] py-2.5 text-xs font-extrabold text-[#160409] shadow-lg">
-              Submit Form &rarr; Save Row to Google Sheet
-            </button>
-          </form>
-        </div>
-
-        <!-- STEP 3 & 4: N8N DAILY CHECK + WHATSAPP BUSINESS CLOUD API PREVIEW -->
-        <div class="glass rounded-3xl overflow-hidden flex flex-col">
-          <div class="border-b border-purple-200/15 bg-black/30 p-4 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span class="rounded-full bg-[#bae6fd]/20 px-2.5 py-0.5 text-[10px] font-extrabold text-[#bae6fd]">STEP 3 &amp; 4 · N8N + WHATSAPP CLOUD API</span>
-                <h3 class="mt-1 text-sm font-extrabold text-white">Approved Template Messages &amp; Payment Links</h3>
-              </div>
-              <button onclick="runDailyN8nCheck()" id="btnRunN8n" class="rounded-xl bg-[#a7f3d0] px-3 py-1.5 text-[11px] font-extrabold text-[#160409] hover:opacity-95">
-                ⚡ Run Daily Check
-              </button>
-            </div>
-            <p class="text-[11px] text-purple-200/75">
-              n8n runs daily, filters Sheet rows where <strong>Expiry &le; 3 Days</strong> AND <strong>WhatsApp Consent = YES</strong>, then triggers Meta's official template API with a safe payment link.
-            </p>
-          </div>
-
-          <div id="waFeed" class="max-h-[340px] space-y-3 overflow-y-auto bg-[#0b141a]/90 p-4 text-xs">
-            <div class="rounded-2xl border border-emerald-400/20 bg-[#202c33] p-3.5 text-slate-200">
-              <div class="flex items-center justify-between text-[10px] font-bold text-[#a7f3d0]">
-                <span>✓ WHATSAPP BUSINESS CLOUD API READY</span>
-                <span>Zero Spam Guard Active</span>
-              </div>
-              <p class="mt-1 text-[11px] text-purple-100/85">
-                Click <strong>⚡ Run Daily Check</strong> above to see n8n send official template reminders ONLY to opted-in members expiring in 3 days (and skip opted-out members cleanly).
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- RIGHT COLUMN: STEP 2 (GOOGLE SHEET MAIN DATABASE) + EXECUTION TRACE -->
-      <section class="lg:col-span-7 space-y-5">
-        <div class="glass rounded-3xl p-4 sm:p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-purple-200/15 pb-3">
-            <div>
-              <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-extrabold text-[#a7f3d0]">STEP 2 · GOOGLE SHEETS DATABASE</span>
-              <h2 class="mt-1 text-sm font-extrabold text-white sm:text-base">IronCore_Members_Sheet (<span id="sheetRowCount">0</span> rows)</h2>
-              <p class="text-[11px] text-purple-200/75">Every form response saves here automatically and tracks expiry dates, consent, and fee status.</p>
-            </div>
-            <div class="flex flex-wrap gap-2 text-xs">
-              <select id="sheetFilter" onchange="renderSheet()" class="rounded-xl border border-purple-200/20 bg-[#120307]/90 px-3 py-1.5 text-white">
-                <option value="all">All Sheet Rows</option>
-                <option value="expiring">Expiring in &le; 3 Days</option>
-                <option value="pending">Pending Fees</option>
-                <option value="paid">Paid / Active</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="md:overflow-x-auto">
-            <table class="sheet-table w-full text-left text-xs">
-              <thead class="bg-black/35 text-[10px] uppercase text-purple-200/75">
-                <tr>
-                  <th class="px-3 py-2.5">Member &amp; WhatsApp</th>
-                  <th class="px-3 py-2.5">Plan &amp; Dates</th>
-                  <th class="px-3 py-2.5">WA Consent</th>
-                  <th class="px-3 py-2.5">Fee Status &amp; Action</th>
-                </tr>
-              </thead>
-              <tbody id="sheetBody" class="divide-y divide-purple-200/10"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- LIVE PIPELINE LOG -->
-        <div class="glass rounded-3xl p-4 sm:p-5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#c4b5fd]">Live Step-by-Step Activity Trace</h3>
-            <span class="text-[10px] text-purple-200/60">Auto-updates on every action</span>
-          </div>
-          <div id="traceBox" class="space-y-2 text-xs">
-            <div class="rounded-xl bg-black/35 px-3.5 py-2.5 text-purple-200/70">
-              Submit the QR Form (Step 1), toggle Consent in the Sheet (Step 2), or Run Daily n8n Check (Step 3 &amp; 4) to watch the whole flow live.
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
   </main>
 
   <script>
     let stateData = { members: [], stats: {} };
 
     const FLOW_STEPS = [
-      { id: 1, tag: "STEP 1", title: "Google Form (QR)", desc: "Member scans QR at reception -> Name, WA, Plan, Start Date + Opt-in", color: "text-[#c4b5fd]" },
-      { id: 2, tag: "STEP 2", title: "Google Sheets", desc: "Responses auto-save here with calculated expiry dates & fee status", color: "text-[#bae6fd]" },
-      { id: 3, tag: "STEP 3", title: "n8n Daily Cron", desc: "Runs daily -> finds expiry in 3 days AND opted-in members only", color: "text-amber-200" },
-      { id: 4, tag: "STEP 4", title: "WhatsApp Cloud API", desc: "Sends Meta-approved template reminder + payment link (zero spam)", color: "text-[#a7f3d0]" },
-      { id: 5, tag: "STEP 5", title: "Owner Dashboard", desc: "Built from the same Sheet: Active, Expiring, Pending & Received", color: "text-white" },
+      { id: 1, sec: "sec-step1", tag: "1. Form QR" },
+      { id: 2, sec: "sec-step2", tag: "2. Sheet DB" },
+      { id: 3, sec: "sec-step3", tag: "3. Daily Check" },
+      { id: 4, sec: "sec-step4", tag: "4. WA Template" },
+      { id: 5, sec: "sec-step5", tag: "5. Dashboard" },
     ];
 
     function esc(s) {
@@ -360,33 +380,20 @@
       el.classList.remove("hidden");
     }
 
-    function renderFlowBar(activeIds = []) {
+    function scrollStep(secId, stepId) {
+      renderFlowBar([stepId]);
+      document.getElementById(secId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderFlowBar(activeIds = [1]) {
       const activeSet = new Set(activeIds);
       document.getElementById("flowStepsBar").innerHTML = FLOW_STEPS.map((st) => {
         const hit = activeSet.has(st.id);
         return `
-        <div class="rounded-2xl border p-3 transition ${hit ? "border-[#a7f3d0] bg-[#a7f3d0]/12 shadow-lg" : "border-purple-200/15 bg-black/30"}">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider ${hit ? "text-[#a7f3d0]" : st.color}">${st.tag}</span>
-            ${hit ? '<span class="h-2 w-2 rounded-full bg-[#a7f3d0] animate-ping"></span>' : ""}
-          </div>
-          <div class="mt-1 text-xs font-extrabold text-white">${st.title}</div>
-          <p class="mt-1 text-[11px] leading-snug text-purple-200/75">${st.desc}</p>
-        </div>`;
+        <button onclick="scrollStep('${st.sec}', ${st.id})" class="rounded-lg border px-1.5 py-1 font-bold transition ${hit ? "border-[#a7f3d0] bg-[#a7f3d0]/20 text-[#a7f3d0]" : "border-purple-200/15 bg-black/30 text-purple-200/75 hover:border-[#bae6fd]/40"}">
+          ${st.tag}
+        </button>`;
       }).join("");
-    }
-
-    function renderTrace(steps) {
-      if (!steps || !steps.length) return;
-      renderFlowBar(steps.map((s) => s.stage));
-      document.getElementById("traceBox").innerHTML = steps.map((s) => `
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-200/15 bg-black/40 px-3.5 py-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded-md bg-[#a7f3d0]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#a7f3d0]">${esc(s.node)}</span>
-            <span class="text-slate-200">${esc(s.detail)}</span>
-          </div>
-          <span class="font-mono text-[10px] text-[#bae6fd]">${s.ms}ms</span>
-        </div>`).join("");
     }
 
     async function loadState() {
@@ -398,6 +405,7 @@
       document.getElementById("kpiExpiring").textContent = s.expiring_soon ?? 0;
       document.getElementById("kpiPending").textContent = inr(s.pending_fees_inr || 0);
       document.getElementById("kpiReceived").textContent = inr(s.payments_received_inr || 0);
+      document.getElementById("eligibleCount").textContent = s.eligible_daily_count ?? 0;
       document.getElementById("sheetRowCount").textContent = (stateData.members || []).length;
 
       const dateInput = document.getElementById("fStartDate");
@@ -419,7 +427,7 @@
 
       const body = document.getElementById("sheetBody");
       if (!rows.length) {
-        body.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-purple-200/60">No rows match this filter in Google Sheet.</td></tr>';
+        body.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-purple-200/60">No rows match this filter in Google Sheet.</td></tr>';
         return;
       }
 
@@ -438,25 +446,24 @@
           <td class="px-3 py-3 align-top">
             <div class="font-bold text-white">${esc(m.member_name)}</div>
             <div class="text-[11px] text-[#bae6fd]">${esc(m.phone)}</div>
-            ${m.reminder_sent ? '<span class="mt-1 inline-block rounded bg-[#bae6fd]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#bae6fd]">✓ WA Reminder Sent</span>' : ""}
+            ${m.reminder_sent ? '<span class="mt-1 inline-block rounded bg-[#bae6fd]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#bae6fd]">✓ Template Sent</span>' : ""}
           </td>
           <td class="px-3 py-3 align-top">
             <div class="font-semibold text-slate-100">${esc(m.goal_or_plan)}</div>
-            <div class="mt-0.5 text-[11px] text-purple-200/75">Start: ${esc(m.start_date)} &rarr; Exp: <strong>${esc(m.expiry_date)}</strong></div>
+          </td>
+          <td class="px-3 py-3 align-top">
+            <div class="text-[11px] text-purple-200/80">${esc(m.start_date)} &rarr; <strong>${esc(m.expiry_date)}</strong></div>
             <div class="mt-1">${dueBadge}</div>
           </td>
           <td class="px-3 py-3 align-top">
-            <button onclick="toggleConsent(${m.id})" title="Click to toggle WhatsApp consent in Sheet" class="rounded-full border px-2.5 py-1 text-[10px] font-bold transition ${optIn ? "border-[#a7f3d0]/40 bg-[#a7f3d0]/15 text-[#a7f3d0]" : "border-rose-400/35 bg-rose-500/15 text-rose-200"}">
+            <button onclick="toggleConsent(${m.id})" title="Click to toggle consent" class="rounded-full border px-2.5 py-1 text-[10px] font-bold transition ${optIn ? "border-[#a7f3d0]/40 bg-[#a7f3d0]/15 text-[#a7f3d0]" : "border-rose-400/35 bg-rose-500/15 text-rose-200"}">
               ${optIn ? "✓ Opted In (YES)" : "✕ Opted Out (NO)"}
             </button>
           </td>
           <td class="px-3 py-3 align-top">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ${isPaid ? "bg-[#a7f3d0]/20 text-[#a7f3d0]" : "bg-amber-400/20 text-amber-200"}">
-                ${isPaid ? `PAID (${inr(m.plan_fee_inr)})` : `PENDING (${inr(m.plan_fee_inr)})`}
-              </span>
-              ${!isPaid ? `<button onclick="markPaid(${m.id})" class="rounded-lg bg-[#a7f3d0] px-2.5 py-1 text-[10px] font-extrabold text-[#160409] hover:opacity-90">💳 Mark Paid</button>` : ""}
-            </div>
+            <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${isPaid ? "bg-[#a7f3d0]/20 text-[#a7f3d0]" : "bg-amber-400/20 text-amber-200"}">
+              ${isPaid ? `PAID (${inr(m.plan_fee_inr)})` : `PENDING (${inr(m.plan_fee_inr)})`}
+            </span>
           </td>
         </tr>`;
       }).join("");
@@ -466,7 +473,7 @@
       e.preventDefault();
       const btn = document.getElementById("fSubmitBtn");
       btn.disabled = true;
-      btn.textContent = "Saving to Google Sheet...";
+      btn.textContent = "Saving to Step 2 Sheet...";
       try {
         const res = await fetch("/api/demo/gym/form-submit", {
           method: "POST",
@@ -481,61 +488,63 @@
           }),
         });
         const data = await res.json();
-        renderTrace(data.trace);
-        showToast(`Step 1 & 2 Complete: ${data.member.member_name} saved straight to Google Sheet!`);
+        renderFlowBar([1, 2, 5]);
+        showToast(`Step 1 -> Step 2 Complete: ${data.member.member_name} saved into Google Sheet!`);
         document.getElementById("fName").value = "";
         await loadState();
+        document.getElementById("sec-step2")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } finally {
         btn.disabled = false;
-        btn.textContent = "Submit Form → Save Row to Google Sheet";
+        btn.textContent = "Submit Google Form → Save to Step 2 (Google Sheet)";
       }
     }
 
-    async function runDailyN8nCheck() {
-      const btn = document.getElementById("btnRunN8n");
+    async function runDailyCheck() {
+      const btn = document.getElementById("btnRunDaily");
       if (btn) {
         btn.disabled = true;
-        btn.textContent = "Running n8n...";
+        btn.textContent = "Scanning Sheet...";
       }
       try {
         const res = await fetch("/api/demo/gym/run-daily-check", { method: "POST" });
         const data = await res.json();
-        renderTrace(data.trace);
+        renderFlowBar([3, 4, 5]);
 
         const feed = document.getElementById("waFeed");
         const sentHtml = (data.sent_messages || []).map((msg) => `
-          <div class="rounded-2xl border border-[#a7f3d0]/30 bg-[#202c33] p-3.5 space-y-2">
+          <div class="rounded-2xl border border-[#a7f3d0]/30 bg-[#0b141a]/90 p-4 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
-              <span class="font-extrabold text-[#a7f3d0]">✓ WHATSAPP CLOUD API • TEMPLATE DELIVERED</span>
+              <span class="font-extrabold text-[#a7f3d0]">✓ APPROVED TEMPLATE DELIVERED</span>
               <span class="font-mono text-[#bae6fd]">${esc(msg.template_name)}</span>
             </div>
             <div class="text-xs font-bold text-white">To: ${esc(msg.member_name)} (${esc(msg.phone)})</div>
-            <div class="rounded-xl bg-[#0b141a]/80 p-2.5 text-[11px] leading-relaxed text-slate-100">
+            <div class="rounded-xl bg-[#202c33] p-3 text-[11px] leading-relaxed text-slate-100">
               ${esc(msg.template_text)}
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span class="text-[10px] text-purple-200/70">Payment Link: <span class="underline text-[#bae6fd]">${esc(msg.payment_link)}</span></span>
-              <button onclick="markPaid(${msg.id})" class="rounded-lg bg-[#a7f3d0] px-3 py-1 text-[11px] font-extrabold text-[#160409] hover:opacity-90">
-                💳 Simulate Paid (${inr(msg.fee_inr)})
+              <span class="text-[10px] text-purple-200/75">Pay Link: <span class="underline text-[#bae6fd]">${esc(msg.payment_link)}</span></span>
+              <button onclick="markPaid(${msg.id})" class="rounded-lg bg-[#a7f3d0] px-3 py-1.5 text-[11px] font-extrabold text-[#160409] hover:opacity-90">
+                💳 Pay via Link (${inr(msg.fee_inr)})
               </button>
             </div>
           </div>`).join("");
 
         const skippedHtml = (data.skipped_opt_out || []).map((sk) => `
-          <div class="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
+          <div class="md:col-span-2 rounded-2xl border border-rose-400/25 bg-rose-500/10 px-4 py-3 text-[11px] text-rose-200">
             <strong>🛡️ Skipped ${esc(sk.member_name)}:</strong> ${esc(sk.reason)}
           </div>`).join("");
 
         feed.innerHTML = sentHtml || skippedHtml
           ? sentHtml + skippedHtml
-          : '<div class="rounded-xl bg-[#202c33] p-3.5 text-purple-200/80">All expiring opted-in members are already paid or renewed! Use Step 1 (or Reset Demo) to add another 3-day expiring member.</div>';
+          : '<div class="md:col-span-2 rounded-2xl bg-black/35 p-4 text-purple-200/80">All expiring opted-in members are already paid! Add a 3-day test member in Step 1 or click Reset Demo.</div>';
 
-        showToast(`Step 3 & 4 Complete: Sent ${data.sent_count} approved template(s), skipped ${data.skipped_count} opted-out row(s).`);
+        showToast(`Step 3 -> Step 4 Complete: ${data.sent_count} opted-in reminder(s) prepared, ${data.skipped_count} opted-out skipped.`);
         await loadState();
+        document.getElementById("sec-step4")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = "⚡ Run Daily Check";
+          btn.textContent = "▶ Run Daily Check Now";
         }
       }
     }
@@ -547,37 +556,30 @@
         body: JSON.stringify({ id }),
       });
       const data = await res.json();
-      renderTrace(data.trace);
-      showToast(data.bot_reply || "Payment recorded in Google Sheet & Owner Dashboard updated!");
+      renderFlowBar([2, 4, 5]);
+      showToast(`Step 5 Updated: ${data.bot_reply || "Payment received & Owner Dashboard updated!"}`);
       await loadState();
+      document.getElementById("sec-step5")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     async function toggleConsent(id) {
-      const res = await fetch("/api/demo/gym/toggle-optin", {
+      await fetch("/api/demo/gym/toggle-optin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
-      const data = await res.json();
-      renderTrace(data.trace);
+      renderFlowBar([2, 3]);
       await loadState();
     }
 
     async function resetDemo() {
       await fetch("/api/demo/gym/reset", { method: "POST" });
-      renderFlowBar([]);
+      renderFlowBar([1, 2, 3, 4, 5]);
       document.getElementById("waFeed").innerHTML = `
-        <div class="rounded-2xl border border-emerald-400/20 bg-[#202c33] p-3.5 text-slate-200">
-          <div class="flex items-center justify-between text-[10px] font-bold text-[#a7f3d0]">
-            <span>✓ WHATSAPP BUSINESS CLOUD API READY</span>
-            <span>Zero Spam Guard Active</span>
-          </div>
-          <p class="mt-1 text-[11px] text-purple-100/85">
-            Demo reset! Click <strong>⚡ Run Daily Check</strong> or submit the Step 1 Reception QR Form.
-          </p>
+        <div class="md:col-span-2 rounded-2xl border border-emerald-400/20 bg-black/35 p-4 text-purple-100/80">
+          Demo reset cleanly. Start at Step 1 or click <strong class="text-[#a7f3d0]">▶ Run Daily Check Now</strong> in Step 3.
         </div>`;
-      document.getElementById("traceBox").innerHTML = '<div class="rounded-xl bg-black/35 px-3.5 py-2.5 text-purple-200/70">Demo reset cleanly. Ready to test Steps 1–5!</div>';
-      showToast("Gym Demo reset to initial state.");
+      showToast("Gym Demo reset cleanly to Steps 1–5.");
       await loadState();
     }
 

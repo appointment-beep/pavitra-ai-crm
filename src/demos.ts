@@ -564,16 +564,10 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       .run();
 
     const row = await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(res.meta.last_row_id).first<Record<string, unknown>>();
-    const hooks = await dispatchDemoWebhooks(db, {
-      event: "gym_qr_form_submitted",
-      vertical: "gym",
-      targetTab: "Gym_Members_Sheet",
-      record: row || { member_name: name, phone, goal_or_plan: planInfo.label, start_date: startYmd, expiry_date: expiryYmd, whatsapp_opt_in: optIn, fee_status: feeStatus },
-    });
 
     const trace: TraceStep[] = [
       { stage: 1, node: "1. Google Form (QR)", detail: `${name} (${phone}) picked ${planInfo.label} • Opt-in: ${optIn ? "YES" : "NO"}`, ms: 14 },
-      { stage: 2, node: "2. Google Sheets", detail: `Row saved • Expiry: ${expiryYmd} (${daysLeft}d left) • sheet:${hooks.sheets}`, ms: 22 },
+      { stage: 2, node: "2. Google Sheets", detail: `Row saved • Expiry: ${expiryYmd} (${daysLeft}d left)`, ms: 18 },
       { stage: 5, node: "5. Owner Dashboard", detail: `Updated totals (${feeStatus}) from Sheet`, ms: 8 },
     ];
     return j({ status: "ok", member: row, trace });
@@ -633,21 +627,15 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       }
     }
 
-    await dispatchDemoWebhooks(db, {
-      event: "gym_n8n_daily_renewal_run",
-      vertical: "gym",
-      targetTab: "Gym_Members_Sheet",
-      record: { sent_count: sentMessages.length, skipped_opt_out: skippedOptOut.length, sent: sentMessages },
-    });
-
     const trace: TraceStep[] = [
-      { stage: 3, node: "3. n8n Daily Cron", detail: `Scanned ${rawMembers.length} Sheet rows -> matched ${sentMessages.length} due in <=3d & opted in (${skippedOptOut.length} opted-out skipped)`, ms: 34 },
-      { stage: 4, node: "4. WhatsApp Cloud API", detail: sentMessages.length ? `Dispatched ${sentMessages.length} approved template reminder(s) + payment link` : "No pending opted-in members within 3 days", ms: 62 },
-      { stage: 5, node: "5. Owner Dashboard", detail: `Refreshed Reminded / Pending status from Sheet`, ms: 11 },
+      { stage: 3, node: "3. Daily Automation Check", detail: `Scanned ${rawMembers.length} Sheet rows -> matched ${sentMessages.length} expiring <=3d & opted in (${skippedOptOut.length} opted-out skipped)`, ms: 19 },
+      { stage: 4, node: "4. WhatsApp Template Preview", detail: sentMessages.length ? `Prepared ${sentMessages.length} approved template reminder(s) + payment link` : "No pending opted-in members within 3 days", ms: 24 },
+      { stage: 5, node: "5. Owner Dashboard", detail: "Updated Reminded / Pending summary from Sheet", ms: 9 },
     ];
 
     return j({
       status: "ok",
+      scanned_count: rawMembers.length,
       sent_count: sentMessages.length,
       skipped_count: skippedOptOut.length,
       sent_messages: sentMessages,
@@ -673,17 +661,10 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       .bind(newStart, newExpiry, planInfo.days, confirmMsg, id)
       .run();
 
-    await dispatchDemoWebhooks(db, {
-      event: "gym_fee_paid",
-      vertical: "gym",
-      targetTab: "Gym_Members_Sheet",
-      record: { ...m, fee_status: "PAID", status: "ACTIVE", expiry_date: newExpiry },
-    });
-
     const trace: TraceStep[] = [
-      { stage: 4, node: "4. Payment Link Completed", detail: `${m.member_name} paid ₹${m.plan_fee_inr} via WhatsApp reminder link`, ms: 25 },
-      { stage: 2, node: "2. Google Sheets", detail: `Updated fee_status = PAID • Next expiry: ${newExpiry}`, ms: 16 },
-      { stage: 5, node: "5. Owner Dashboard", detail: `Moved ₹${m.plan_fee_inr} from Pending -> Payments Received`, ms: 9 },
+      { stage: 4, node: "4. Payment Link Completed", detail: `${m.member_name} paid ₹${m.plan_fee_inr} via payment link`, ms: 18 },
+      { stage: 2, node: "2. Google Sheets", detail: `Updated fee_status = PAID • Next expiry: ${newExpiry}`, ms: 12 },
+      { stage: 5, node: "5. Owner Dashboard", detail: `Moved ₹${m.plan_fee_inr} from Pending -> Payments Received`, ms: 8 },
     ];
     return j({ status: "ok", bot_reply: confirmMsg, trace });
   }
