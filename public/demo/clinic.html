@@ -118,8 +118,9 @@
     html[data-theme="light"] .wa-shell .wa-header-sub { color: #e6fffa !important; }
     html[data-theme="light"] .wa-shell .wa-tabs-bar { background-color: rgba(0, 0, 0, 0.16) !important; }
     html[data-theme="light"] .wa-shell .wa-tab { color: rgba(255, 255, 255, 0.94) !important; background-color: transparent !important; }
-    html[data-theme="light"] .wa-shell .wa-tab:hover { background-color: rgba(255, 255, 255, 0.14) !important; }
-    html[data-theme="light"] .wa-shell .wa-tab-active { background-color: #ffffff !important; color: #008069 !important; }
+    html[data-theme="light"] .wa-shell .wa-tab:not(.wa-tab-active):hover { background-color: rgba(255, 255, 255, 0.14) !important; }
+    html[data-theme="light"] .wa-shell .wa-tab-active,
+    html[data-theme="light"] .wa-shell .wa-tab-active:hover { background-color: #ffffff !important; color: #008069 !important; }
     html[data-theme="light"] .wa-shell .wa-wallpaper {
       background-color: #efeae2 !important;
       background-image: radial-gradient(rgba(17, 27, 33, 0.055) 1px, transparent 0) !important;
