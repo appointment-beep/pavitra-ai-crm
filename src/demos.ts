@@ -76,44 +76,64 @@ const CLINIC_SERVICES: Record<string, { label: string; fee: number; recallDays: 
   implant: { label: "Dental Implant Assessment (₹8,500)", fee: 8500, recallDays: 90, doctor: "Dr. Siddharth" },
 };
 
+const ALL_CLINIC_SLOTS = [
+  "Today 04:00 PM",
+  "Today 05:30 PM",
+  "Tomorrow 10:30 AM",
+  "Tomorrow 12:00 PM",
+  "Tomorrow 04:30 PM",
+  "Tomorrow 06:00 PM",
+  "Day After 11:00 AM",
+  "Day After 05:00 PM",
+];
+
 function resolveClinicService(raw: string): { key: string; label: string; fee: number; recallDays: number; doctor: string } {
   const low = String(raw || "").toLowerCase();
   if (low.includes("implant")) return { key: "implant", ...CLINIC_SERVICES.implant };
-  if (low.includes("rct") || low.includes("root")) return { key: "rct", ...CLINIC_SERVICES.rct };
+  if (low.includes("rct") || low.includes("root") || low.includes("pain") || low.includes("ache") || low.includes("dard")) return { key: "rct", ...CLINIC_SERVICES.rct };
   if (low.includes("aligner") || low.includes("brace") || low.includes("ortho")) return { key: "aligner", ...CLINIC_SERVICES.aligner };
-  if (low.includes("scaling") || low.includes("clean")) return { key: "scaling", ...CLINIC_SERVICES.scaling };
+  if (low.includes("scaling") || low.includes("clean") || low.includes("polish")) return { key: "scaling", ...CLINIC_SERVICES.scaling };
   return { key: "consult", ...CLINIC_SERVICES.consult };
+}
+
+function getAvailableClinicSlots(appts: Array<Record<string, unknown>>): string[] {
+  const booked = new Set(
+    appts
+      .filter((a) => String(a.status || "") !== "COMPLETED")
+      .map((a) => String(a.slot_time || ""))
+  );
+  const open = ALL_CLINIC_SLOTS.filter((slot) => !booked.has(slot));
+  return open.length >= 3 ? open.slice(0, 4) : ALL_CLINIC_SLOTS.slice(0, 4);
 }
 
 async function ensureClinicSeeds(db: D1Database): Promise<void> {
   const ts = nowIstIso();
   const apptCount = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_clinic_appointments").first<{ cnt: number }>();
-  const legacyCount = await db.prepare("SELECT COUNT(*) AS cnt FROM demo_clinic_appointments WHERE next_visit_date = '' OR visit_date = ''").first<{ cnt: number }>();
+  const legacyCount = await db
+    .prepare("SELECT COUNT(*) AS cnt FROM demo_clinic_appointments WHERE status IN ('REMINDER_DUE', 'REMINDER_SENT') OR reminder_stage = 'Saved from QR Form'")
+    .first<{ cnt: number }>();
   if ((apptCount?.cnt || 0) === 0 || (legacyCount?.cnt || 0) > 0) {
     if ((legacyCount?.cnt || 0) > 0) {
       await db.prepare("DELETE FROM demo_clinic_appointments").run();
     }
-    const apptSeeds: Array<[string, string, string, number, number, string, string, string, number, string, number]> = [
-      // [name, phone, serviceLabel, fee, daysUntilAppt, status, feeStatus, doctor, optIn, payLink, reminderSent]
-      ["Aarav Mehta", "+919820112233", "Ultrasonic Scaling & Checkup (₹1,500)", 1500, 1, "REMINDER_DUE", "PENDING", "Dr. Ananya Rao", 1, "https://rzp.io/i/smilecraft-aarav", 0],
-      ["Sneha Deshmukh", "+919845667788", "Painless Root Canal & Crown (₹4,500)", 4500, 2, "REMINDER_DUE", "PENDING", "Dr. Siddharth", 1, "https://rzp.io/i/smilecraft-sneha", 0],
-      ["Kavita Joshi", "+919811556677", "Dental Consultation (₹500)", 500, 1, "REMINDER_DUE", "PENDING", "Dr. Ananya Rao", 0, "https://rzp.io/i/smilecraft-kavita", 0],
-      ["Priya Kulkarni", "+919845098765", "Clear Aligners / Braces Scan (₹3,500)", 3500, 18, "CONFIRMED", "PAID", "Dr. Ananya Rao", 1, "https://rzp.io/i/smilecraft-priya", 0],
-      ["Rohan Verma", "+919811223344", "Dental Implant Assessment (₹8,500)", 8500, 42, "CONFIRMED", "PAID", "Dr. Siddharth", 1, "https://rzp.io/i/smilecraft-rohan", 0],
-      ["Meera Nair", "+919820998877", "Ultrasonic Scaling & Checkup (₹1,500)", 1500, 115, "CONFIRMED", "PAID", "Dr. Ananya Rao", 1, "https://rzp.io/i/smilecraft-meera", 0],
+    const todayYmd = istDateOffsetYmd(0);
+    const nextWeekYmd = istDateOffsetYmd(7);
+    const apptSeeds: Array<[string, string, string, number, string, string, string, string, string, string, string]> = [
+      // [name, phone, serviceLabel, fee, slotTime, status, feeStatus, doctor, payLink, nextVisitDate, stage]
+      ["Aarav Mehta", "+919820112233", "Ultrasonic Scaling & Checkup (₹1,500)", 1500, "Tomorrow 10:30 AM", "CONFIRMED", "PAY_AT_CLINIC", "Dr. Ananya Rao", "https://rzp.io/i/smilecraft-aarav", "", "Pay at Clinic • Slot Confirmed"],
+      ["Sneha Deshmukh", "+919845667788", "Painless Root Canal & Crown (₹4,500)", 4500, "Tomorrow 04:30 PM", "SLOT_BOOKED", "PENDING", "Dr. Siddharth", "https://rzp.io/i/smilecraft-sneha", "", "Pay Now Selected • Awaiting UPI"],
+      ["Priya Kulkarni", "+919845098765", "Clear Aligners / Braces Scan (₹3,500)", 3500, "Today 05:30 PM", "CONFIRMED", "PAID", "Dr. Ananya Rao", "https://rzp.io/i/smilecraft-priya", "", "Fee Approved • Slot Confirmed"],
+      ["Rohan Verma", "+919811223344", "Dental Consultation (₹500)", 500, "Today 11:00 AM", "COMPLETED", "PAID", "Dr. Siddharth", "https://rzp.io/i/smilecraft-rohan", nextWeekYmd, `Care Rx Sent • Next Visit ${nextWeekYmd}`],
     ];
-    for (const [name, phone, tx, fee, daysLeft, st, feeStatus, doc, optIn, payLink, remSent] of apptSeeds) {
-      const visitYmd = istDateOffsetYmd(0);
-      const nextYmd = istDateOffsetYmd(daysLeft);
-      const slot = daysLeft === 1 ? "Tomorrow 11:00 AM" : daysLeft === 2 ? "Day After 04:30 PM" : `${nextYmd} 11:30 AM`;
+    for (const [name, phone, tx, fee, slot, st, feeStatus, doc, payLink, nextVisit, stage] of apptSeeds) {
       await db
         .prepare(
           `INSERT INTO demo_clinic_appointments (
             patient_name, phone, treatment, slot_time, status, reminder_stage, doctor_name, fee_inr,
             visit_date, next_visit_date, whatsapp_opt_in, fee_status, payment_link, reminder_sent, gcal_url, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?)`
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 0, '', ?)`
         )
-        .bind(name, phone, tx, slot, st, remSent ? "Reminder Sent" : "Scheduled in Sheet", doc, fee, visitYmd, nextYmd, optIn, feeStatus, payLink, remSent, ts)
+        .bind(name, phone, tx, slot, st, stage, doc, fee, todayYmd, nextVisit, feeStatus, payLink, ts)
         .run();
     }
   }
@@ -201,37 +221,29 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
   const method = request.method.toUpperCase();
   const origin = new URL(request.url).origin;
 
-  // ==================== CLINIC 5-STEP AUTOMATION (QR FORM -> SHEETS -> DAILY CHECK -> WHATSAPP QR/LINK -> DOCTOR APPROVAL & DASHBOARD) ====================
+  // ==================== CLINIC CHAT-FIRST AI RECEPTIONIST -> SLOT BOOKING -> PAY NOW/AT CLINIC -> DOCTOR ALERTS -> CARE + RX ====================
   if (pathname === "/api/demo/clinic/state" && method === "GET") {
     await ensureClinicSeeds(db);
-    const { results: rawAppts } = await db.prepare("SELECT * FROM demo_clinic_appointments ORDER BY id DESC").all<Record<string, unknown>>();
-    const patients: Array<Record<string, unknown>> = rawAppts.map((a) => {
-      const daysLeft = a.next_visit_date ? diffDaysFromTodayIst(String(a.next_visit_date)) : 1;
-      return { ...a, days_left: daysLeft };
-    });
+    const { results: patients } = await db.prepare("SELECT * FROM demo_clinic_appointments ORDER BY id DESC").all<Record<string, unknown>>();
+    const availableSlots = getAvailableClinicSlots(patients);
 
-    const activePatients = patients.length;
-    const dueReminders = patients.filter((p) => Number(p.days_left) <= 3 && p.fee_status !== "PAID").length;
-    const pendingFeesInr = patients
-      .filter((p) => p.fee_status !== "PAID")
-      .reduce((sum, p) => sum + Number(p.fee_inr || 0), 0);
-    const paymentsReceivedInr = patients
+    const paidOnlineInr = patients
       .filter((p) => p.fee_status === "PAID")
       .reduce((sum, p) => sum + Number(p.fee_inr || 0), 0);
-    const eligibleDailyCount = patients.filter(
-      (p) => Number(p.days_left) <= 3 && p.fee_status !== "PAID" && Number(p.whatsapp_opt_in) === 1
-    ).length;
+    const payAtClinicCount = patients.filter((p) => p.fee_status === "PAY_AT_CLINIC").length;
+    const completedVisits = patients.filter((p) => p.status === "COMPLETED").length;
 
     return j({
       clinic_name: "SmileCraft Dental & Ortho Studio",
       today_ist: istDateOffsetYmd(0),
+      next_week_ist: istDateOffsetYmd(7),
       patients,
+      available_slots: availableSlots,
       stats: {
-        total_patients: activePatients,
-        due_reminders: dueReminders,
-        pending_fees_inr: pendingFeesInr,
-        payments_received_inr: paymentsReceivedInr,
-        eligible_daily_count: eligibleDailyCount,
+        total_bookings: patients.length,
+        paid_online_inr: paidOnlineInr,
+        pay_at_clinic_count: payAtClinicCount,
+        completed_visits: completedVisits,
       },
     });
   }
@@ -243,186 +255,163 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     return j({ status: "reset" });
   }
 
-  // Step 1 -> Step 2: Patient scans Reception QR -> submits Google Form -> saves straight to Sheet DB
-  if (pathname === "/api/demo/clinic/form-submit" && method === "POST") {
+  // Patient picks an open slot directly inside WhatsApp chat -> Books slot, notifies Doctor Alerts, asks Pay Now vs Pay at Clinic
+  if (pathname === "/api/demo/clinic/book-slot" && method === "POST") {
     const body = (await request.json()) as Record<string, unknown>;
-    const name = String(body.patient_name || "New Patient").trim();
-    const phone = normalizeIndianPhone(String(body.phone || "9820667788"));
+    const name = String(body.patient_name || "Guest Patient").trim() || "Guest Patient";
+    const phone = normalizeIndianPhone(String(body.phone || "9820778899"));
     const svc = resolveClinicService(String(body.treatment || "consult"));
-    const simulateSoon = Boolean(body.simulate_soon);
-    const optIn = body.whatsapp_opt_in !== false && Number(body.whatsapp_opt_in) !== 0 ? 1 : 0;
-
-    let apptYmd = String(body.appointment_date || "").trim();
-    if (simulateSoon) {
-      apptYmd = istDateOffsetYmd(1);
-    } else if (!/^\d{4}-\d{2}-\d{2}$/.test(apptYmd)) {
-      apptYmd = istDateOffsetYmd(1);
-    }
-    const visitYmd = istDateOffsetYmd(0);
-    const daysLeft = diffDaysFromTodayIst(apptYmd);
-    const slotTime = daysLeft === 1 ? "Tomorrow 11:00 AM" : `${apptYmd} 11:00 AM`;
-    const feeStatus = body.fee_status === "PAID" ? "PAID" : "PENDING";
-    const status = feeStatus === "PAID" ? "CONFIRMED" : daysLeft <= 3 ? "REMINDER_DUE" : "CONFIRMED";
+    const slotTime = String(body.slot_time || "Tomorrow 12:00 PM").trim();
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 14) || "patient";
     const payLink = `https://rzp.io/i/smilecraft-${slug}`;
     const upiId = "smilecraftdental@okaxis";
     const ts = nowIstIso();
+    const visitYmd = istDateOffsetYmd(0);
 
     const res = await db
       .prepare(
         `INSERT INTO demo_clinic_appointments (
           patient_name, phone, treatment, slot_time, status, reminder_stage, doctor_name, fee_inr,
           visit_date, next_visit_date, whatsapp_opt_in, fee_status, payment_link, reminder_sent, gcal_url, created_at
-        ) VALUES (?, ?, ?, ?, ?, 'Saved from QR Form', ?, ?, ?, ?, ?, ?, ?, 0, '', ?)`
+        ) VALUES (?, ?, ?, ?, 'SLOT_BOOKED', 'Slot Reserved • Choose Payment', ?, ?, ?, '', 1, 'CHOOSE_PAYMENT', ?, 0, '', ?)`
       )
-      .bind(name, phone, svc.label, slotTime, status, svc.doctor, svc.fee, visitYmd, apptYmd, optIn, feeStatus, payLink, ts)
+      .bind(name, phone, svc.label, slotTime, svc.doctor, svc.fee, visitYmd, payLink, ts)
       .run();
 
-    const row = await db.prepare("SELECT * FROM demo_clinic_appointments WHERE id = ?").bind(res.meta.last_row_id).first<Record<string, unknown>>();
-    const welcomeMessage = optIn
-      ? `Namaste ${name} ji! 👋 Welcome to *SmileCraft Dental & Ortho Studio* 🦷\n\nYour appointment registration is confirmed:\n• Treatment: *${svc.label}*\n• Doctor: *${svc.doctor}*\n• Visit Date: *${apptYmd}* (${slotTime})\n• Fee Status: *${feeStatus}* (₹${svc.fee.toLocaleString("en-IN")})\n\nClinic Hours: Mon–Sat 10 AM – 8 PM | Sun 10 AM – 2 PM.\nYou can pay consultation fee via UPI QR / link below or ask our AI desk anytime!`
-      : `Namaste ${name} ji! Your *${svc.label}* visit on ${apptYmd} with ${svc.doctor} is logged. Reminder opt-in is OFF, so you won't receive WhatsApp reminder pings.`;
-
-    const ownerNotification = `🆕 *New Patient Registered (QR Form)*\nPatient: *${name}* (${phone})\nTreatment: ${svc.label}\nDoctor: ${svc.doctor} • Date: *${apptYmd}*\nFee: *${feeStatus}* • Opt-In: ${optIn ? "YES ✓" : "NO ✕"}`;
+    const patient = await db.prepare("SELECT * FROM demo_clinic_appointments WHERE id = ?").bind(res.meta.last_row_id).first<Record<string, unknown>>();
+    const bookingMessage = `Awesome *${name}* ji! 🎉 Your appointment slot is reserved:\n\n• *Treatment:* ${svc.label}\n• *Doctor:* ${svc.doctor}\n• *Slot:* ${slotTime}\n• *Consultation / Procedure Fee:* ₹${svc.fee.toLocaleString("en-IN")}\n\nHow would you like to pay? Choose an option below 👇`;
+    const ownerNotification = `📅 *New Slot Booked on WhatsApp*\nPatient: *${name}* (${phone})\nService: *${svc.label}*\nDoctor: ${svc.doctor}\nSlot: *${slotTime}*\nAwaiting payment choice (Pay Now vs Pay at Clinic).`;
 
     return j({
       status: "ok",
-      patient: { ...row, days_left: daysLeft },
-      welcome_message: welcomeMessage,
+      patient,
+      booking_message: bookingMessage,
       owner_notification: ownerNotification,
       upi_id: upiId,
-      show_qr_pay_card: feeStatus !== "PAID",
     });
   }
 
-  // Step 3 -> Step 4: Daily Clinic Check (Appointments/Follow-ups <= 3 days & Opted In = YES)
-  if (pathname === "/api/demo/clinic/run-daily-check" && method === "POST") {
-    await ensureClinicSeeds(db);
-    const { results: rawAppts } = await db.prepare("SELECT * FROM demo_clinic_appointments ORDER BY id DESC").all<Record<string, unknown>>();
+  // Patient selects "Pay Now (QR/Link)" or "Pay at Clinic"
+  if (pathname === "/api/demo/clinic/choose-payment" && method === "POST") {
+    const body = (await request.json()) as Record<string, unknown>;
+    const id = Number(body.id || 0);
+    const methodChoice = String(body.method || "pay_now") === "pay_at_clinic" ? "pay_at_clinic" : "pay_now";
+    const p = await db.prepare("SELECT * FROM demo_clinic_appointments WHERE id = ?").bind(id).first<Record<string, unknown>>();
+    if (!p) return j({ error: true, detail: "Appointment not found" }, 404);
 
-    const sentMessages: Array<{
-      id: number;
-      patient_name: string;
-      phone: string;
-      treatment: string;
-      doctor_name: string;
-      fee_inr: number;
-      next_visit_date: string;
-      days_left: number;
-      payment_link: string;
-      upi_id: string;
-      template_name: string;
-      template_text: string;
-    }> = [];
-    const skippedOptOut: Array<{ id: number; patient_name: string; days_left: number; reason: string }> = [];
+    const feeInr = Number(p.fee_inr || 500);
+    const payLink = String(p.payment_link || `https://rzp.io/i/smilecraft-${id}`);
+    const upiId = "smilecraftdental@okaxis";
 
-    for (const p of rawAppts) {
-      const daysLeft = p.next_visit_date ? diffDaysFromTodayIst(String(p.next_visit_date)) : 1;
-      if (daysLeft <= 3 && String(p.fee_status || "PENDING") !== "PAID") {
-        if (Number(p.whatsapp_opt_in) === 1) {
-          const txName = String(p.treatment || "Dental Consultation");
-          const feeInr = Number(p.fee_inr || 1500);
-          const doc = String(p.doctor_name || "Dr. Ananya Rao");
-          const payLink = String(p.payment_link || `https://rzp.io/i/smilecraft-${p.id}`);
-          const whenLabel = daysLeft <= 0 ? "today" : daysLeft === 1 ? "tomorrow" : `in ${daysLeft} days (${p.next_visit_date})`;
-          const templateText = `Namaste ${p.patient_name} ji 👋\n\nGentle reminder from *SmileCraft Dental & Ortho Studio*:\nYour *${txName}* with *${doc}* is scheduled *${whenLabel}* (${p.slot_time}).\n\nPending slot/treatment fee: *₹${feeInr.toLocaleString("en-IN")}*. You can pay securely via the UPI QR or link below, or reply with any question!`;
+    if (methodChoice === "pay_at_clinic") {
+      await db
+        .prepare("UPDATE demo_clinic_appointments SET fee_status = 'PAY_AT_CLINIC', status = 'CONFIRMED', reminder_stage = 'Pay at Clinic • Slot Confirmed' WHERE id = ?")
+        .bind(id)
+        .run();
 
-          await db
-            .prepare("UPDATE demo_clinic_appointments SET reminder_sent = 1, reminder_stage = 'Template Reminder Sent', status = 'REMINDER_SENT' WHERE id = ?")
-            .bind(p.id)
-            .run();
+      const botReply = `Done *${p.patient_name}* ji! ✅ Your slot is *Confirmed (Pay at Clinic)*.\n\n• *Slot:* ${p.slot_time} with ${p.doctor_name}\n• *Payable at Reception:* ₹${feeInr.toLocaleString("en-IN")} (Cash / UPI / Card)\n\nSee you at SmileCraft Dental, Sector 18 Noida! 🏥`;
+      const ownerNotification = `🏥 *Slot Confirmed — Pay at Clinic*\nPatient: *${p.patient_name}* (${p.phone})\nSlot: *${p.slot_time}* • ${p.treatment}\nPatient will pay *₹${feeInr.toLocaleString("en-IN")}* at reception.`;
 
-          sentMessages.push({
-            id: Number(p.id),
-            patient_name: String(p.patient_name),
-            phone: String(p.phone),
-            treatment: txName,
-            doctor_name: doc,
-            fee_inr: feeInr,
-            next_visit_date: String(p.next_visit_date),
-            days_left: daysLeft,
-            payment_link: payLink,
-            upi_id: "smilecraftdental@okaxis",
-            template_name: "clinic_visit_fee_reminder_v1",
-            template_text: templateText,
-          });
-        } else {
-          skippedOptOut.push({
-            id: Number(p.id),
-            patient_name: String(p.patient_name),
-            days_left: daysLeft,
-            reason: "Opted Out (Consent = NO) — skipped cleanly",
-          });
-        }
-      }
+      return j({
+        status: "ok",
+        method: "pay_at_clinic",
+        bot_reply: botReply,
+        show_qr_pay_card: false,
+        fee_inr: feeInr,
+        payment_link: payLink,
+        upi_id: upiId,
+        owner_notification: ownerNotification,
+      });
     }
 
-    const totalDueInr = sentMessages.reduce((s, x) => s + x.fee_inr, 0);
-    const ownerNotification = `⚡ *Daily Clinic Reminder Batch*\nScanned ${rawAppts.length} patient rows.\n• Sent approved reminders + UPI QR/Link: *${sentMessages.length}* (${sentMessages.map((x) => x.patient_name).join(", ") || "None"})\n• Pending fees reminded: *₹${totalDueInr.toLocaleString("en-IN")}*\n• Skipped (Opted Out): ${skippedOptOut.length}`;
+    await db
+      .prepare("UPDATE demo_clinic_appointments SET fee_status = 'PENDING', status = 'SLOT_BOOKED', reminder_stage = 'Pay Now Selected • Awaiting UPI' WHERE id = ?")
+      .bind(id)
+      .run();
+
+    const botReply = `Great *${p.patient_name}* ji! 💳 Here is your official clinic UPI QR & payment link for *₹${feeInr.toLocaleString("en-IN")}* (${p.treatment}).\n\nOnce you complete the payment, reply *"I paid"* here — our Clinic Desk / Doctor will verify & confirm your slot right away!`;
+    const ownerNotification = `💳 *Pay Now Selected*\nPatient: *${p.patient_name}* chose UPI / Link payment (*₹${feeInr.toLocaleString("en-IN")}*) for ${p.slot_time}.`;
 
     return j({
       status: "ok",
-      scanned_count: rawAppts.length,
-      sent_count: sentMessages.length,
-      skipped_count: skippedOptOut.length,
-      sent_messages: sentMessages,
-      skipped_opt_out: skippedOptOut,
+      method: "pay_now",
+      bot_reply: botReply,
+      show_qr_pay_card: true,
+      fee_inr: feeInr,
+      payment_link: payLink,
+      upi_id: upiId,
       owner_notification: ownerNotification,
     });
   }
 
-  // Doctor / Desk verifies & approves payment -> Updates Sheet & sends Patient Confirmation
+  // Doctor / Desk verifies & approves fee -> Slot officially confirmed in Patient WhatsApp
   if (pathname === "/api/demo/clinic/mark-paid" && method === "POST") {
     const body = (await request.json()) as Record<string, unknown>;
     const id = Number(body.id || 0);
     const p = await db.prepare("SELECT * FROM demo_clinic_appointments WHERE id = ?").bind(id).first<Record<string, unknown>>();
-    if (!p) return j({ error: true, detail: "Patient row not found" }, 404);
+    if (!p) return j({ error: true, detail: "Patient appointment not found" }, 404);
 
-    const feeInr = Number(p.fee_inr || 1500);
+    const feeInr = Number(p.fee_inr || 500);
     const doc = String(p.doctor_name || "Dr. Ananya Rao");
     const tx = String(p.treatment || "Dental Consultation");
-    const nextDate = String(p.next_visit_date || istDateOffsetYmd(1));
 
     await db
-      .prepare("UPDATE demo_clinic_appointments SET fee_status = 'PAID', status = 'CONFIRMED', reminder_stage = 'Confirmed & Fee Paid', reminder_sent = 0 WHERE id = ?")
+      .prepare("UPDATE demo_clinic_appointments SET fee_status = 'PAID', status = 'CONFIRMED', reminder_stage = 'Fee Approved • Slot Confirmed' WHERE id = ?")
       .bind(id)
       .run();
 
-    const confirmMsg = `Payment approved & slot confirmed! ✅ Thank you *${p.patient_name}* ji.\n\n• Treatment: *${tx}*\n• Amount Confirmed: *₹${feeInr.toLocaleString("en-IN")}*\n• Doctor & Slot: *${doc}* • ${p.slot_time} (${nextDate})\n\nWe look forward to seeing you at SmileCraft Dental! 🦷`;
-    const ownerNotification = `💰 *Clinic Payment Approved*\nPatient: *${p.patient_name}* (${p.phone})\nAmount: *₹${feeInr.toLocaleString("en-IN")}* (${tx})\nSheet updated -> PAID & Confirmed.`;
+    const botReply = `Payment Verified & Slot Confirmed! ✅ Thank you *${p.patient_name}* ji.\n\n• *Treatment:* ${tx}\n• *Paid Amount:* ₹${feeInr.toLocaleString("en-IN")}\n• *Doctor & Slot:* ${doc} • *${p.slot_time}*\n\nWe look forward to seeing you at SmileCraft Dental! 🦷`;
+    const ownerNotification = `💰 *Fee Approved by Doctor/Desk*\nPatient: *${p.patient_name}* (${p.phone})\nConfirmed *₹${feeInr.toLocaleString("en-IN")}* for *${p.slot_time}*.`;
 
-    return j({ status: "ok", bot_reply: confirmMsg, owner_notification: ownerNotification });
+    return j({ status: "ok", bot_reply: botReply, owner_notification: ownerNotification });
   }
 
-  if (pathname === "/api/demo/clinic/toggle-optin" && method === "POST") {
+  // After Doctor Visit -> Send Care Message + Prescription + Next Visit Date to Patient WhatsApp
+  if (pathname === "/api/demo/clinic/complete-visit" && method === "POST") {
     const body = (await request.json()) as Record<string, unknown>;
     const id = Number(body.id || 0);
     const p = await db.prepare("SELECT * FROM demo_clinic_appointments WHERE id = ?").bind(id).first<Record<string, unknown>>();
-    if (!p) return j({ error: true, detail: "Patient not found" }, 404);
-    const nextVal = Number(p.whatsapp_opt_in) === 1 ? 0 : 1;
-    await db.prepare("UPDATE demo_clinic_appointments SET whatsapp_opt_in = ? WHERE id = ?").bind(nextVal, id).run();
-    return j({
-      status: "ok",
-      whatsapp_opt_in: nextVal,
-      owner_notification: `⚙️ *Patient Consent Updated in Sheet*\n${p.patient_name} -> ${nextVal ? "Opted In (YES)" : "Opted Out (NO)"}`,
-    });
+    if (!p) return j({ error: true, detail: "Patient appointment not found" }, 404);
+
+    const rx = String(body.prescription || "Warm salt-water rinse twice daily, avoid hard/sticky food for 24 hrs, take prescribed tabs after meals.").trim();
+    const nextVisit = String(body.next_visit_date || istDateOffsetYmd(7)).trim() || istDateOffsetYmd(7);
+    const doc = String(p.doctor_name || "Dr. Ananya Rao");
+    const nextFeeStatus = String(p.fee_status) === "PAID" ? "PAID" : "PAID";
+
+    await db
+      .prepare("UPDATE demo_clinic_appointments SET status = 'COMPLETED', fee_status = ?, next_visit_date = ?, reminder_stage = ? WHERE id = ?")
+      .bind(nextFeeStatus, nextVisit, `Care Rx Sent • Next Visit ${nextVisit}`, id)
+      .run();
+
+    const careMessage = `🩺 *Post-Visit Care & Prescription — SmileCraft Dental*\n\nThank you for visiting *${doc}* today, *${p.patient_name}* ji! 🙏\n\n💊 *Prescription & Aftercare:*\n${rx}\n\n📅 *Recommended Next Follow-Up:* *${nextVisit}*\n\nIf you feel any discomfort, just reply right here on WhatsApp — we're one message away! 😊`;
+    const ownerNotification = `🩺 *Visit Completed & Care Rx Sent*\nPatient: *${p.patient_name}* (${p.treatment})\nNext Follow-Up: *${nextVisit}*\nPrescription + Care message delivered to WhatsApp.`;
+
+    return j({ status: "ok", care_message: careMessage, owner_notification: ownerNotification });
   }
 
+  // Intelligent Clinic AI Receptionist (handles enquiries, pain, fees, location, open slots, "I paid")
   if (pathname === "/api/demo/clinic/chat" && method === "POST") {
+    await ensureClinicSeeds(db);
+    const { results: allAppts } = await db.prepare("SELECT * FROM demo_clinic_appointments ORDER BY id DESC").all<Record<string, unknown>>();
+    const availableSlots = getAvailableClinicSlots(allAppts);
+
     const body = (await request.json()) as Record<string, unknown>;
     const msg = String(body.message || "").trim();
     const history = Array.isArray(body.history) ? (body.history as Array<{ sender?: string; text?: string }>) : [];
     const patientId = Number(body.patient_id || 0);
+    const nameOverride = String(body.patient_name_override || "").trim();
+
     const p = patientId
       ? await db.prepare("SELECT * FROM demo_clinic_appointments WHERE id = ?").bind(patientId).first<Record<string, unknown>>()
-      : await db.prepare("SELECT * FROM demo_clinic_appointments ORDER BY id DESC LIMIT 1").first<Record<string, unknown>>();
-    const name = p ? String(p.patient_name) : "Friend";
+      : null;
+
+    const name = p ? String(p.patient_name) : nameOverride || "Guest";
     const phone = p ? String(p.phone) : "";
-    const tx = p ? String(p.treatment) : "Dental Consultation (₹500)";
-    const doc = p ? String(p.doctor_name || "Dr. Ananya Rao") : "Dr. Ananya Rao";
-    const feeInr = p ? Number(p.fee_inr || 1500) : 1500;
-    const visitDate = p ? String(p.next_visit_date || istDateOffsetYmd(1)) : istDateOffsetYmd(1);
-    const slotTime = p ? String(p.slot_time || "Tomorrow 11:00 AM") : "Tomorrow 11:00 AM";
+    const inferredSvc = resolveClinicService(msg);
+    const tx = p ? String(p.treatment) : inferredSvc.label;
+    const doc = p ? String(p.doctor_name || inferredSvc.doctor) : inferredSvc.doctor;
+    const feeInr = p ? Number(p.fee_inr || inferredSvc.fee) : inferredSvc.fee;
+    const slotTime = p ? String(p.slot_time || availableSlots[0]) : availableSlots[0];
     const payLink = p ? String(p.payment_link || "https://rzp.io/i/smilecraft") : "https://rzp.io/i/smilecraft";
     const upiId = "smilecraftdental@okaxis";
     const low = msg.toLowerCase();
@@ -431,92 +420,100 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     let updatedSheet = false;
     let showQrPayCard = false;
     let showLocationCard = false;
+    let showSlots: string[] = [];
     let ownerNotification = "";
     let ownerApprovalPatient: Record<string, unknown> | null = null;
     const replyParts: string[] = [];
 
-    if (p && /(stop|opt[\s-]?out|unsubscribe|nahi chahiye|band kar|don't message)/i.test(low)) {
-      await db.prepare("UPDATE demo_clinic_appointments SET whatsapp_opt_in = 0, reminder_stage = 'Opted Out via WA' WHERE id = ?").bind(p.id).run();
-      replyParts.push(`Understood ${name} ji 🙏 We've marked your WhatsApp reminder preference as *Opted Out*. You won't receive automated reminder pings.`);
-      ownerNotification = `🛑 *Patient Opted Out on WhatsApp*\n${name} (${phone}) replied "${msg}". Automated pings stopped.`;
-      updatedSheet = true;
-    } else if (p && /(paid|screenshot|utr|done|bhej diya|payment complete|kar diya|transfer|gpay|pay kar)/i.test(low)) {
+    if (p && /(paid|screenshot|utr|done|bhej diya|payment complete|kar diya|transfer|gpay|pay kar)/i.test(low)) {
       await db
-        .prepare("UPDATE demo_clinic_appointments SET fee_status = 'VERIFICATION_PENDING', status = 'PENDING_APPROVAL', reminder_stage = 'Awaiting Desk Verification' WHERE id = ?")
+        .prepare("UPDATE demo_clinic_appointments SET fee_status = 'VERIFICATION_PENDING', status = 'PENDING_APPROVAL', reminder_stage = 'Awaiting Doctor Approval' WHERE id = ?")
         .bind(p.id)
         .run();
-      replyParts.push(`Thank you *${name}* ji! 🙏 We've received your payment update (*${msg}*) and forwarded it to our Clinic Desk / Doctor for quick verification.\n\nAs soon as the desk checks & approves it, your official *Payment & Slot Confirmation* will arrive right here on WhatsApp! ✅`);
-      ownerNotification = `⚠️ *Clinic Payment Verification Needed*\nPatient: *${name}* (${phone})\nTreatment: ${tx} (*₹${feeInr.toLocaleString("en-IN")}*)\nMessage: "${msg}"\nPlease check UPI/bank & tap Approve below.`;
+      replyParts.push(`Thank you *${name}* ji! 🙏 We've forwarded your payment update (*${msg}*) to our Doctor / Clinic Desk for quick verification.\n\nAs soon as the desk approves it, your official *Confirmed Slot Message* will arrive right here on WhatsApp! ✅`);
+      ownerNotification = `⚠️ *Payment Verification Needed*\nPatient: *${name}* (${phone})\nService: ${tx} (*₹${feeInr.toLocaleString("en-IN")}*)\nMessage: "${msg}"\nCheck UPI/bank & click Approve in Doctor Alerts.`;
       ownerApprovalPatient = { id: Number(p.id), patient_name: name, fee_inr: feeInr, treatment: tx };
       updatedSheet = true;
     } else {
       const asksLocation = /(location|address|map|where|kahan|kidhar|direction|landmark|sector|metro|parking)/i.test(low);
-      const asksTimings = /(time|timing|open|close|hours|sunday|holiday|morning|evening|slot|kab khulta)/i.test(low);
+      const asksTimings = /(time|timing|open|close|hours|sunday|holiday|morning|evening|kab khulta)/i.test(low);
       const asksFees = /(fee|fees|price|pricing|cost|charges|kitna|emi|discount|rct|root canal|implant|aligner|brace|scaling|clean|whitening|crown)/i.test(low);
-      const asksConsult = /(pain|toothache|swelling|bleeding|cavity|dard|book|appointment|checkup|visit|doctor|dentist|painless|emergency)/i.test(low);
-      const asksStatus = /(status|confirm|pending|due|when|kab hai|mera slot|appointment date)/i.test(low);
-      const asksQr = /(qr|upi|link|pay|scanner|gpay|phonepe|paytm|bhejo)/i.test(low);
+      const asksSlotsOrBook = /(pain|toothache|swelling|bleeding|cavity|dard|book|slot|appointment|available|checkup|visit|doctor|dentist|painless|emergency)/i.test(low);
+      const asksPayAtClinic = /(pay at clinic|clinic pe|cash|reception pe|visit pe)/i.test(low);
+      const asksQr = /(qr|upi|link|pay|scanner|gpay|phonepe|paytm|bhejo)/i.test(low) && !asksPayAtClinic;
+      const asksStatus = /(status|confirm|pending|next visit|prescription|care|mera slot)/i.test(low);
 
       if (asksLocation) {
-        replyParts.push(`📍 *SmileCraft Dental & Ortho Studio Address:*\n1st Floor, Windsor Arcade, Sector 18 Market, Noida (100m from Sector 18 Metro Gate 1, lift & parking available).\nI've attached our Google Maps pin right below 👇`);
+        replyParts.push(`📍 *SmileCraft Dental & Ortho Studio Address:*\n1st Floor, Windsor Arcade, Sector 18 Market, Noida (100m from Sector 18 Metro Gate 1, lift & parking available).\n\nGoogle Maps pin attached below 👇`);
         showLocationCard = true;
       }
 
       if (asksTimings) {
-        replyParts.push(`⏰ *Clinic Timings:*\n• *Mon–Sat:* 10:00 AM – 8:00 PM (OPD break: 1:30–3:30 PM)\n• *Sunday:* 10:00 AM – 2:00 PM\n• *Emergency toothache priority slots* reserved daily!`);
+        replyParts.push(`⏰ *Clinic Timings:*\n• *Mon–Sat:* 10:00 AM – 8:00 PM (Break: 1:30–3:30 PM)\n• *Sunday:* 10:00 AM – 2:00 PM\n• *Same-day pain relief slots* kept open daily!`);
       }
 
       if (asksFees) {
-        replyParts.push(`🦷 *Transparent Dental Treatment Guide:*\n• *Consultation & Digital Checkup:* ₹500 (adjusted if treatment starts same day)\n• *Ultrasonic Scaling & Polishing:* ₹1,500\n• *Painless Root Canal (Single-Sitting):* ₹4,500 (Crowns from ₹4,000)\n• *Clear Aligners:* Custom scans ₹3,500 (0% EMI plans from ₹4,999/mo)\n• *Implants:* Assessment ₹8,500 / Complete Swiss/Korean implant packages.`);
+        replyParts.push(`🦷 *Transparent Dental Fee Guide:*\n• *Consultation & Checkup:* ₹500 (adjusted if treatment starts same day)\n• *Ultrasonic Scaling & Polishing:* ₹1,500\n• *Painless Root Canal (Single-Sitting):* ₹4,500\n• *Clear Aligners / Braces Scan:* ₹3,500 (0% EMI available)\n• *Dental Implant Assessment:* ₹8,500`);
       }
 
-      if (asksConsult) {
-        const pickedSlot = /(morning|10|11|12|am|subah)/i.test(low)
-          ? "Tomorrow 11:00 AM"
-          : /(evening|4|5|6|7|pm|shaam)/i.test(low)
-            ? "Tomorrow 05:30 PM"
-            : "";
-        if (pickedSlot || (/yes|haa|confirm|book/i.test(low) && /slot|appointment|doctor/.test(lastBot))) {
-          const finalSlot = pickedSlot || "Tomorrow 11:00 AM";
-          replyParts.push(`Done *${name}* ji! We've requested *${finalSlot}* with *${doc}* (gentle & painless protocol). Our front desk has received your slot request!`);
-          ownerNotification = `🦷 *Priority Consultation / Pain Slot Request*\nPatient: *${name}* (${phone})\nRequested: *${finalSlot}* ("${msg.slice(0, 75)}")`;
-        } else {
-          replyParts.push(`Don't worry *${name}* ji — *${doc}* uses painless digital anesthesia so procedures stay completely comfortable.\nWe have openings *Tomorrow 11:00 AM* and *05:30 PM*. Should I pencil one in for you?`);
-          if (!ownerNotification) {
-            ownerNotification = `🦷 *New Dental Enquiry (AI Assisted)*\n${name} (${phone}) asked: "${msg.slice(0, 85)}"\nAI suggested open slots with ${doc}.`;
-          }
+      if (asksSlotsOrBook) {
+        showSlots = availableSlots;
+        const painIntro = /(pain|toothache|swelling|dard|emergency|cavity)/i.test(low)
+          ? `Don't worry *${name}* ji — *${doc}* uses painless digital anesthesia so procedures stay gentle & comfortable.`
+          : `Happy to help book your visit with *${doc}*, *${name}* ji!`;
+        replyParts.push(`${painIntro}\n\n📅 *Available Appointment Slots right now:*\nTap any open slot button below to reserve it immediately 👇`);
+        if (!ownerNotification) {
+          ownerNotification = `💬 *Patient Enquiry (AI Receptionist)*\n${name} asked: "${msg.slice(0, 85)}"\nAI shared ${availableSlots.length} open appointment slots.`;
         }
+      }
+
+      if (asksPayAtClinic && p) {
+        await db
+          .prepare("UPDATE demo_clinic_appointments SET fee_status = 'PAY_AT_CLINIC', status = 'CONFIRMED', reminder_stage = 'Pay at Clinic • Slot Confirmed' WHERE id = ?")
+          .bind(p.id)
+          .run();
+        updatedSheet = true;
+        replyParts.push(`Of course *${name}* ji! ✅ Marked your slot (*${slotTime}*) as *Pay at Clinic (₹${feeInr.toLocaleString("en-IN")})*. You can pay via Cash, UPI, or Card at reception!`);
+        ownerNotification = `🏥 *Pay at Clinic Selected*\nPatient: *${name}* (${slotTime}) will pay ₹${feeInr.toLocaleString("en-IN")} at clinic.`;
       }
 
       if (asksStatus && p) {
         const fBadge = p.fee_status === "PAID"
-          ? "PAID & Confirmed ✅"
-          : p.fee_status === "VERIFICATION_PENDING"
-            ? "Verification Pending with Desk ⏳"
-            : `Pending (₹${feeInr.toLocaleString("en-IN")})`;
-        replyParts.push(`📋 *Your Appointment Details (${name}):*\n• Treatment: *${tx}*\n• Doctor: *${doc}*\n• Slot: *${visitDate}* (${slotTime})\n• Fee Status: *${fBadge}*`);
-        if (String(p.fee_status) === "PENDING") showQrPayCard = true;
+          ? "Paid & Confirmed ✅"
+          : p.fee_status === "PAY_AT_CLINIC"
+            ? "Confirmed (Pay at Clinic) 🏥"
+            : p.fee_status === "VERIFICATION_PENDING"
+              ? "Waiting for Doctor Approval ⏳"
+              : `Pending Payment (₹${feeInr.toLocaleString("en-IN")})`;
+        const nextLine = p.next_visit_date ? `\n• *Next Follow-Up Date:* ${p.next_visit_date}` : "";
+        replyParts.push(`📋 *Your Appointment Summary (${name}):*\n• *Treatment:* ${tx}\n• *Doctor:* ${doc}\n• *Slot:* ${slotTime}\n• *Status:* ${fBadge}${nextLine}`);
+        if (String(p.fee_status) === "PENDING" || String(p.fee_status) === "CHOOSE_PAYMENT") {
+          showQrPayCard = true;
+        }
       }
 
       if (asksQr) {
         if (p && String(p.fee_status) === "PAID") {
-          replyParts.push(`Good news *${name}* ji — your fee of *₹${feeInr.toLocaleString("en-IN")}* is already marked *PAID* ✅ See you on ${visitDate}!`);
+          replyParts.push(`Good news *${name}* ji — your fee of *₹${feeInr.toLocaleString("en-IN")}* is already *Paid & Confirmed* ✅`);
         } else if (p && String(p.fee_status) === "VERIFICATION_PENDING") {
-          replyParts.push(`Your payment update is already with our Desk / Doctor for verification ⏳ Confirmation will arrive here shortly!`);
+          replyParts.push(`Your payment update is already with our Doctor / Desk for verification ⏳`);
         } else {
-          replyParts.push(`Here are your official clinic payment details (*₹${feeInr.toLocaleString("en-IN")}* for ${tx}):\nScan the UPI QR or tap the link below, then reply *"I paid"* once done — our desk will verify & confirm!`);
+          replyParts.push(`Here are our clinic UPI QR & payment link details (*₹${feeInr.toLocaleString("en-IN")}* for ${tx}):\nTap/scan below and reply *"I paid"* once done — or choose *Pay at Clinic*!`);
           showQrPayCard = true;
         }
       }
 
       if (!replyParts.length) {
         if (/^(hi|hello|hey|namaste|hii|helo)\b/i.test(low)) {
-          replyParts.push(`Namaste *${name}* ji! 👋 Welcome to *SmileCraft Dental & Ortho Studio*.\nHow can I assist today — treatment charges, booking a painless dental slot, clinic directions, or checking your appointment (${slotTime})?`);
-        } else if (/^(thanks|thank you|thx|ok|okay|thik|great)\b/i.test(low)) {
-          replyParts.push(`You're most welcome *${name}* ji! 😊 Ping me anytime if you need clinic directions, timings, or assistance with your visit.`);
+          showSlots = availableSlots;
+          replyParts.push(`Namaste *${name}* ji! 👋 Welcome to *SmileCraft Dental & Ortho Studio*.\nHow can I help today — tooth pain consultation, treatment fees, clinic location, or booking one of our open slots below?`);
+        } else if (/^(yes|haa|sure|ok|book)\b/i.test(low) && /slot|appointment|open/.test(lastBot)) {
+          showSlots = availableSlots;
+          replyParts.push(`Please tap your preferred slot below to book immediately 👇`);
         } else {
-          replyParts.push(`Thank you *${name}* ji! Noted your message: *"${msg.slice(0, 70)}"*.\n\nI can help with:\n• *Treatment Costs* (Consultation ₹500, Scaling ₹1,500, RCT ₹4,500, Aligners)\n• *Booking Priority Painless Slots* with Dr. Ananya & Dr. Siddharth\n• *Google Maps Directions (Sector 18 Noida)* & UPI QR details\n\nI've also alerted our front desk so someone can reply personally if needed!`);
-          ownerNotification = `💬 *Patient Enquiry Flagged for Desk*\n${name} (${phone}) asked: "${msg.slice(0, 120)}"`;
+          showSlots = availableSlots.slice(0, 3);
+          replyParts.push(`Thank you *${name}* ji! Noted your message: *"${msg.slice(0, 70)}"*.\n\nI can share *treatment fees*, *Google Maps directions*, or book an *open appointment slot* below — and I've also alerted our front desk!`);
+          ownerNotification = `💬 *Patient Message for Doctor/Desk*\n${name}: "${msg.slice(0, 120)}"`;
         }
       }
     }
@@ -527,6 +524,8 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
       updated_sheet: updatedSheet,
       show_qr_pay_card: showQrPayCard,
       show_location_card: showLocationCard,
+      show_slots: showSlots,
+      inferred_treatment: inferredSvc.key,
       fee_inr: feeInr,
       payment_link: payLink,
       upi_id: upiId,
