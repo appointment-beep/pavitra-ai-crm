@@ -502,6 +502,7 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     const eligibleDailyCount = members.filter(
       (m) => Number(m.days_left) <= 3 && m.fee_status !== "PAID" && Number(m.whatsapp_opt_in) === 1
     ).length;
+    const waitingApprovalCount = members.filter((m) => m.fee_status === "VERIFICATION_PENDING").length;
 
     return j({
       gym_name: "IronCore Fitness Club",
@@ -514,6 +515,7 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
         pending_fees_inr: pendingFeesInr,
         payments_received_inr: paymentsReceivedInr,
         eligible_daily_count: eligibleDailyCount,
+        waiting_approval_count: waitingApprovalCount,
       },
     });
   }
@@ -712,6 +714,7 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
   if (pathname === "/api/demo/gym/chat" && method === "POST") {
     const body = (await request.json()) as Record<string, unknown>;
     const msg = String(body.message || "").trim();
+    const history = Array.isArray(body.history) ? (body.history as Array<{ sender?: string; text?: string }>) : [];
     const memberId = Number(body.member_id || 0);
     const m = memberId
       ? await db.prepare("SELECT * FROM demo_gym_members WHERE id = ?").bind(memberId).first<Record<string, unknown>>()
@@ -724,65 +727,143 @@ export async function handleDemoRequest(request: Request, db: D1Database, pathna
     const payLink = m ? String(m.payment_link || "https://rzp.io/i/ironcore") : "https://rzp.io/i/ironcore";
     const upiId = "ironcorefitness@okicici";
     const low = msg.toLowerCase();
+    const lastBot = [...history].reverse().find((h) => h.sender === "bot")?.text?.toLowerCase() || "";
 
-    let botReply = "";
     let updatedSheet = false;
     let showQrPayCard = false;
-    let actionPayMemberId: number | null = null;
+    let showLocationCard = false;
     let ownerNotification = "";
+    let ownerApprovalMember: Record<string, unknown> | null = null;
+    const replyParts: string[] = [];
 
-    if (m && /(stop|opt[\s-]?out|unsubscribe|nahi chahiye|band kar)/i.test(low)) {
+    // Priority 1: Customer Opt-Out
+    if (m && /(stop|opt[\s-]?out|unsubscribe|nahi chahiye|band kar|don't message)/i.test(low)) {
       await db.prepare("UPDATE demo_gym_members SET whatsapp_opt_in = 0, last_bot_message = 'Member opted OUT via WhatsApp.' WHERE id = ?").bind(m.id).run();
-      botReply = `Understood ${name} 🙏 We've marked your WhatsApp reminder preference as *Opted Out* in our system. You won't get automatic renewal pings anymore.`;
-      ownerNotification = `🛑 *Member Opted Out on WhatsApp*\n${name} (${phone}) replied "${msg}". Automation stopped cleanly.`;
+      replyParts.push(`Understood ${name} 🙏 We've marked your reminder preference as *Opted Out* in our Sheet. You will not receive automated renewal pings.`);
+      ownerNotification = `🛑 *Member Opted Out on WhatsApp*\n${name} (${phone}) replied "${msg}". Automated reminders stopped cleanly.`;
       updatedSheet = true;
-    } else if (m && /(paid|screenshot|utr|done|bhej diya|payment complete)/i.test(low)) {
-      const planInfo = resolveGymPlan(plan);
-      const newExpiry = istDateOffsetYmd(planInfo.days);
+    }
+    // Priority 2: Customer claims they made payment -> DO NOT auto-confirm! Send to Owner for approval.
+    else if (m && /(paid|screenshot|utr|done|bhej diya|payment complete|kar diya|transfer|sent money|gpay kiya|pay kar)/i.test(low)) {
       await db
-        .prepare("UPDATE demo_gym_members SET fee_status = 'PAID', status = 'ACTIVE', start_date = ?, expiry_date = ?, days_metric = ?, reminder_sent = 0, last_bot_message = 'Paid via WhatsApp reply!' WHERE id = ?")
-        .bind(istDateOffsetYmd(0), newExpiry, planInfo.days, m.id)
+        .prepare("UPDATE demo_gym_members SET fee_status = 'VERIFICATION_PENDING', status = 'PENDING_APPROVAL', last_bot_message = ? WHERE id = ?")
+        .bind(`Customer submitted payment note: "${msg.slice(0, 60)}" — awaiting Owner verification.`, m.id)
         .run();
-      botReply = `Payment verified! ✅ Thank you *${name}* — your *${planInfo.label}* is renewed and active until *${newExpiry}*. Have an awesome workout! 💪`;
-      ownerNotification = `💰 *Payment Verified via WhatsApp*\n${name} confirmed payment of *₹${feeInr.toLocaleString("en-IN")}* (${planInfo.label}). Valid till ${newExpiry}.`;
+      replyParts.push(`Thank you *${name}*! 🙏 We've received your payment update (*${msg}*) and sent it to the Gym Owner for verification.\n\nAs soon as the Owner checks and approves it, your official *Payment Confirmation* & updated validity date will arrive right here on WhatsApp! ✅`);
+      ownerNotification = `⚠️ *Payment Verification Needed*\nMember: *${name}* (${phone})\nPlan: ${plan} (*₹${feeInr.toLocaleString("en-IN")}*)\nCustomer message: "${msg}"\nPlease check UPI/bank statement & tap Approve below.`;
+      ownerApprovalMember = { id: Number(m.id), member_name: name, fee_inr: feeInr, plan };
       updatedSheet = true;
-    } else if (/(link|qr|upi|pay|renew|bhejo|scanner)/i.test(low)) {
-      botReply = `Sure ${name}! 😊 Here are your payment details for *${plan}* (*₹${feeInr.toLocaleString("en-IN")}*, expires ${expiry}):\n• UPI ID: *${upiId}*\n• Payment Link / QR below 👇`;
-      showQrPayCard = true;
-      if (m && String(m.fee_status) !== "PAID") actionPayMemberId = Number(m.id);
-    } else if (/(trial|demo pass|free pass|visit|join karna|new admission|enquiry|inquiry|weight loss|fat loss|muscle)/i.test(low)) {
-      botReply = `Hey ${name}! 💪 We'd love to welcome you to *IronCore Fitness Club*!\n\nWe offer a *Complimentary 1-Day Trial Pass* + fitness assessment with Coach Vikram or Coach Rhea.\n• Morning Slots: 6:30 AM – 10:30 AM\n• Evening Slots: 5:00 PM – 9:00 PM\n\nJust reply with your preferred time or scan the QR at reception to lock your trial!`;
-      ownerNotification = `🔥 *Hot Gym Enquiry (AI Assisted)*\n${name} (${phone}) asked: "${msg.slice(0, 90)}"\nAI Agent shared Free Trial Pass & batch slots.`;
-    } else if (/(pt|personal train|coach|trainer|diet)/i.test(low)) {
-      botReply = `Great question ${name}! 🏋️ Our certified coaches handle strength, fat-loss transformations & PCOS/posture programs:\n• *General Coaching:* Included in all plans\n• *1-on-1 Personal Training:* Starting ₹6,000/mo (custom workout + nutrition chart)\n\nWant me to book a free 15-min goal session with Coach Vikram tomorrow?`;
-      ownerNotification = `🏋️ *PT Coaching Enquiry*\n${name} (${phone}) enquired about Personal Training — AI Agent responded & offered coach intro.`;
-    } else if (/(time|timing|open|sunday|holiday|ladies|morning|evening|address|location|kahan|parking)/i.test(low)) {
-      botReply = `Here are our club details ${name} ⏰\n• *Mon–Sat:* 5:30 AM – 10:00 PM\n• *Sunday:* 7:00 AM – 1:00 PM\n• Dedicated Ladies Toning Hour: 11:00 AM – 12:30 PM\n• Free basement two-wheeler/car parking included!\n\nAnything else you'd like to check?`;
-    } else if (/(freeze|pause|hold|travel|chutti)/i.test(low)) {
-      botReply = `Yes ${name}! Quarterly, Half-Yearly & Annual members can freeze their plan once for up to 14 days if travelling. Just drop your travel dates here on WhatsApp and our desk updates the Sheet!`;
-    } else if (/(expiry|kab|date|status|due|pending)/i.test(low)) {
-      const st = m && String(m.fee_status) === "PAID" ? "PAID & Active ✅" : `Pending Renewal (₹${feeInr.toLocaleString("en-IN")})`;
-      botReply = `Hi ${name}, checking your Sheet record:\n• Plan: *${plan}*\n• Expiry Date: *${expiry}*\n• Fee Status: *${st}*\n\nReply *QR* or *LINK* anytime if you want to renew now!`;
-      if (m && String(m.fee_status) !== "PAID") {
-        showQrPayCard = true;
-        actionPayMemberId = Number(m.id);
-      }
-    } else if (/(fee|fees|price|plan|charges|kitna|cost|discount)/i.test(low)) {
-      botReply = `Here are IronCore's current membership plans ${name} 💪\n• *Monthly:* ₹2,000 (30 days)\n• *Quarterly:* ₹4,500 (Save ₹1,500 — Best Seller!)\n• *Half-Yearly:* ₹8,000 (6 months)\n• *Annual:* ₹12,000 (₹1,000/mo effective)\n\nZero hidden registration fees this week. Want the UPI QR/link for any plan?`;
     } else {
-      botReply = `Hi ${name}! I'm IronCore's AI Assistant 🤖 I can help you with:\n1️⃣ Membership plans, fees & PT coaching\n2️⃣ Booking a Free 1-Day Trial Pass\n3️⃣ Checking your expiry (${expiry}) or sending your UPI QR / payment link\n\nHow can I assist you today?`;
+      // Multi-topic intelligent matching so compound questions are answered thoroughly
+      const asksLocation = /(location|address|map|where|kahan|kidhar|direction|landmark|sector|branch|parking|metro)/i.test(low);
+      const asksTimings = /(time|timing|open|close|hours|sunday|holiday|morning|evening|ladies|women|batch|crowd|rush)/i.test(low);
+      const asksPlans = /(fee|fees|price|pricing|plan|plans|monthly|quarterly|annual|half|cost|charges|kitna|kitne|discount|couple|student|offer)/i.test(low);
+      const asksTrial = /(trial|demo|visit|tour|join|admission|start|beginner|fat loss|weight|muscle|gain|diet|body)/i.test(low);
+      const asksPt = /(pt|personal|coach|trainer|Vikram|Rhea)/i.test(low);
+      const asksFacilities = /(ac|locker|shower|washroom|machine|equipment|cardio|crossfit|dumbell|steam|water|clean|hygiene)/i.test(low);
+      const asksFreeze = /(freeze|hold|pause|travel|vacation|chutti|extend)/i.test(low);
+      const asksExpiry = /(expiry|expire|kab|valid|validity|status|due|pending)/i.test(low);
+      const asksQr = /(qr|upi|link|pay|scanner|gpay|phonepe|paytm|renew|bhejo)/i.test(low);
+
+      if (asksLocation) {
+        replyParts.push(`📍 *IronCore Fitness Club Location:*\n2nd Floor, Lotus Square Mall, Sector 50 Main Road, Noida (200m from Sector 50 Metro Gate 2).\n• Free covered basement car & bike parking!\nI've attached our Google Maps pin right below 👇`);
+        showLocationCard = true;
+      }
+
+      if (asksTimings) {
+        replyParts.push(`⏰ *Club Timings & Batches:*\n• *Mon–Sat:* 5:30 AM – 10:00 PM\n• *Sunday:* 7:00 AM – 1:00 PM\n• *Dedicated Ladies Batch:* 11:00 AM – 12:30 PM (Female Coach Rhea)\n• *Calmest hours:* 10:30 AM – 4:00 PM`);
+      }
+
+      if (asksPlans) {
+        if (/quarterly|3 month|3m/i.test(low)) {
+          replyParts.push(`Great pick *${name}*! The *Quarterly Plan (₹4,500)* gives you full 90-day access (saves ₹1,500 vs monthly), free InBody scan + general coach support, plus 14-day travel freeze.`);
+          showQrPayCard = m ? String(m.fee_status) !== "PAID" : true;
+        } else if (/annual|yearly|12 month/i.test(low)) {
+          replyParts.push(`Our *Annual Plan (₹12,000)* is the best value — just ₹1,000/month effective! Includes 365 days access, priority coach check-ins & 30-day travel freeze.`);
+          showQrPayCard = m ? String(m.fee_status) !== "PAID" : true;
+        } else if (/monthly|1 month/i.test(low)) {
+          replyParts.push(`Our *Monthly Plan is ₹2,000* for 30 days with full floor, cardio & locker access — zero admission/registration fee this week!`);
+        } else {
+          replyParts.push(`💪 *IronCore Membership Plans (No Registration Fee):*\n• *Monthly:* ₹2,000 (30 days)\n• *Quarterly:* ₹4,500 (90 days — *Best Seller, saves ₹1,500*)\n• *Half-Yearly:* ₹8,000 (180 days)\n• *Annual:* ₹12,000 (₹1,000/mo effective)\nStudents & couples get an extra 10% off Quarterly/Annual!`);
+        }
+      }
+
+      if (asksTrial) {
+        const pickedSlot = /(morning|6|7|8|9|10|am|subah)/i.test(low)
+          ? "Morning 7:30 AM"
+          : /(evening|5|6|7|8|9|pm|shaam)/i.test(low)
+            ? "Evening 6:30 PM"
+            : "";
+        if (pickedSlot || /book|yes|haa|confirm/i.test(low) && /trial|coach/.test(lastBot)) {
+          const slotLabel = pickedSlot || "Tomorrow 7:30 AM";
+          replyParts.push(`Awesome *${name}*! Your *Free 1-Day Trial Pass & Fitness Assessment* is noted for *${slotLabel}* with Coach Vikram.\nJust bring clean gym shoes & a water bottle!`);
+          ownerNotification = `🔥 *Trial Visit Scheduled (AI Chat)*\n${name} (${phone}) booked a Free Trial for *${slotLabel}*.`;
+        } else {
+          replyParts.push(`🏋️ *Free Trial & Onboarding:*\nYou're welcome to drop in for a *Free 1-Day Trial Pass* + 15-min body-composition & goal check with Coach Vikram!\nWhich slot suits you better — Morning (7–10 AM) or Evening (5–8:30 PM)?`);
+          ownerNotification = `🔥 *New Gym Enquiry (AI Assisted)*\n${name} asked: "${msg.slice(0, 85)}"\nAI shared Trial Pass options.`;
+        }
+      }
+
+      if (asksPt) {
+        replyParts.push(`👨‍🏫 *Trainers & Personal Training:*\n• *General Coaching:* Included free on floor (Coach Vikram for Strength & Coach Rhea for Toning/PCOS)\n• *1-on-1 Personal Training:* ₹6,000/mo (dedicated 1-hr coach, form correction + Indian home-food diet plan).`);
+        if (!ownerNotification) {
+          ownerNotification = `🏋️ *PT Coaching Enquiry*\n${name} (${phone}) asked about Personal Training ("${msg.slice(0, 60)}").`;
+        }
+      }
+
+      if (asksFacilities) {
+        replyParts.push(`✨ *Facilities & Equipment:*\nImported LifeFitness cardio zone, 2 Olympic squat racks, heavy dumbbells up to 50 kg, chilled central AC, filtered RO water, clean showers, digital lockers & free InBody scan every month.`);
+      }
+
+      if (asksFreeze) {
+        replyParts.push(`❄️ *Plan Freeze / Hold:*\nQuarterly plans & above include up to *14 days free freeze* if you're travelling. Just message your travel dates right here and our desk updates the Sheet.`);
+      }
+
+      if (asksExpiry && m) {
+        const feeBadge = m.fee_status === "PAID"
+          ? "PAID & Active ✅"
+          : m.fee_status === "VERIFICATION_PENDING"
+            ? "Verification Pending with Owner ⏳"
+            : `Pending Renewal (₹${feeInr.toLocaleString("en-IN")})`;
+        replyParts.push(`📋 *Your Membership Status (${name}):*\n• Plan: *${plan}*\n• Expiry Date: *${expiry}*\n• Fee Status: *${feeBadge}*`);
+        if (String(m.fee_status) === "PENDING") showQrPayCard = true;
+      }
+
+      if (asksQr && !asksPlans) {
+        if (m && String(m.fee_status) === "PAID") {
+          replyParts.push(`Good news *${name}* — your *${plan}* is already marked *PAID* until *${expiry}*! No pending fee right now ✅`);
+        } else if (m && String(m.fee_status) === "VERIFICATION_PENDING") {
+          replyParts.push(`Your payment note is already with the Owner for verification ⏳ You'll get your confirmation message as soon as it's approved!`);
+        } else {
+          replyParts.push(`Here are your official payment details for *${plan}* (*₹${feeInr.toLocaleString("en-IN")}*, expires ${expiry}):\nPay via UPI QR or link below and reply *"I paid"* once done — our Owner will verify & confirm right away!`);
+          showQrPayCard = true;
+        }
+      }
+
+      // Context-aware fallback for greetings / short conversational replies / unique questions
+      if (!replyParts.length) {
+        if (/^(hi|hello|hey|namaste|hii|helo)\b/i.test(low)) {
+          replyParts.push(`Namaste *${name}*! 👋 Welcome to *IronCore Fitness Club*.\nHow can I help today — looking for membership plans, a Free Trial Pass, gym location, or checking your plan (${plan})?`);
+        } else if (/^(thanks|thank you|thx|ok|okay|thik|great|nice)\b/i.test(low)) {
+          replyParts.push(`Most welcome *${name}*! 😊 Ping me anytime if you need our Google Maps location, timings, or payment QR.`);
+        } else {
+          replyParts.push(`Got it *${name}*! Thanks for reaching out about *"${msg.slice(0, 70)}"*.\n\nI can instantly share:\n• *Membership Fees & Discounts* (starting ₹2,000/mo)\n• *Free 1-Day Trial Pass* & PT coaching details\n• *Exact Location (Sector 50 Noida)* & timings\n• *Your Plan Status (${plan}, exp ${expiry})* or UPI QR\n\nI've also notified our club manager so they can step in personally if needed!`);
+          ownerNotification = `💬 *Custom Member Question Needs Attention*\nMember: *${name}* (${phone})\nAsked: "${msg.slice(0, 120)}"`;
+        }
+      }
     }
 
     return j({
       status: "ok",
-      bot_reply: botReply,
+      bot_reply: replyParts.join("\n\n"),
       updated_sheet: updatedSheet,
       show_qr_pay_card: showQrPayCard,
-      action_pay_member_id: actionPayMemberId,
+      show_location_card: showLocationCard,
       member_fee_inr: feeInr,
       payment_link: payLink,
       upi_id: upiId,
       owner_notification: ownerNotification,
+      owner_approval_member: ownerApprovalMember,
     });
   }
 

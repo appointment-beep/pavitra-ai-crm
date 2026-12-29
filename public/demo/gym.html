@@ -134,7 +134,7 @@
             <span class="truncate text-sm font-extrabold text-white sm:text-base">Gym Renewal Flow Demo</span>
             <span class="hidden rounded-full bg-[#a7f3d0]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#a7f3d0] sm:inline-block">STEPS 1–5 + LIVE WHATSAPP AI</span>
           </div>
-          <p class="truncate text-[11px] text-purple-200/70">1. Form QR &rarr; 2. Sheet DB &rarr; 3. Daily Check &rarr; 4. WA QR/Link Reminder &rarr; 5. Owner Dashboard</p>
+          <p class="truncate text-[11px] text-purple-200/70">1. Form QR &rarr; 2. Sheet DB &rarr; 3. Daily Check &rarr; 4. WA QR/Link &rarr; 5. Owner Approval &amp; Dashboard</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
@@ -312,7 +312,7 @@
 
           <div id="waFeed" class="grid gap-3 md:grid-cols-2 text-xs">
             <div class="md:col-span-2 rounded-2xl border border-emerald-400/20 bg-black/35 p-4 text-purple-100/80">
-              Click <strong class="text-[#a7f3d0]">▶ Run Daily Check &amp; Send Reminders</strong> above to dispatch reminders with UPI QR &amp; Payment Link to opted-in members.
+              Click <strong class="text-[#a7f3d0]">▶ Run Daily Check &amp; Send Reminders</strong> above to dispatch reminders with UPI QR &amp; Payment Link to opted-in members (payment confirms only after Owner approves).
             </div>
           </div>
         </section>
@@ -323,8 +323,8 @@
         <section id="sec-step5" class="glass rounded-3xl p-5 sm:p-6 space-y-4 scroll-mt-28">
           <div class="border-b border-purple-200/15 pb-3.5">
             <span class="rounded-full bg-white/15 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Step 5 · Owner Dashboard</span>
-            <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Live Numbers Built From the Same Google Sheet</h2>
-            <p class="text-xs text-purple-200/75">Active members, expiring soon, pending fees &amp; payments received update live as members join or pay.</p>
+            <h2 class="mt-1.5 text-base font-extrabold text-white sm:text-lg">Live Numbers &amp; Payment Approval From the Same Google Sheet</h2>
+            <p class="text-xs text-purple-200/75">Payment confirmation only goes to Customer WhatsApp after the Owner checks and approves pending payments below (or inside 🔔 Owner Alerts).</p>
           </div>
 
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -384,15 +384,15 @@
           <div id="waPanel-customer" class="flex flex-col">
             <div id="waChatThread" class="wa-wallpaper h-[380px] overflow-y-auto p-3.5 space-y-2.5 text-xs"></div>
 
-            <!-- Live Enquiry & Member Quick Prompts -->
+            <!-- Live Enquiry & Member Quick Prompts (No Paid button for Customer; Location added) -->
             <div class="border-t border-white/10 bg-[#111b21] px-3 pt-2 pb-1.5 space-y-1">
-              <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300/80">Try Customer Enquiries or Member Replies:</div>
+              <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300/80">Ask Any Gym Enquiry or Member Question:</div>
               <div class="flex flex-wrap gap-1.5 text-[10px]">
                 <button type="button" onclick="sendQuickChat('What are gym membership plans & fees?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">💬 Fees &amp; Plans</button>
-                <button type="button" onclick="sendQuickChat('Do you offer a Free Trial or PT coaching?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">🏋️ Trial / PT Enquiry</button>
+                <button type="button" onclick="sendQuickChat('Do you offer a Free Trial or PT coaching?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">🏋️ Trial / PT</button>
+                <button type="button" onclick="sendQuickChat('Where is the gym located? Send Google Maps location')" class="rounded-full bg-[#202c33] border border-[#bae6fd]/40 px-2.5 py-1 font-semibold text-[#bae6fd] hover:bg-[#bae6fd]/10">📍 Location</button>
                 <button type="button" onclick="sendQuickChat('Morning & evening gym timings?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">⏰ Timings</button>
-                <button type="button" onclick="sendQuickChat('Send UPI QR & payment link')" class="rounded-full bg-[#202c33] border border-emerald-400/35 px-2.5 py-1 font-semibold text-[#a7f3d0]">📲 Send QR &amp; Link</button>
-                <button type="button" onclick="sendQuickChat('Paid! Here is my payment confirmation')" class="rounded-full bg-[#a7f3d0]/20 border border-[#a7f3d0]/40 px-2.5 py-1 font-bold text-[#a7f3d0]">✓ Paid</button>
+                <button type="button" onclick="sendQuickChat('Send UPI QR & payment link')" class="rounded-full bg-[#202c33] border border-emerald-400/35 px-2.5 py-1 font-semibold text-[#a7f3d0]">📲 UPI QR &amp; Link</button>
                 <button type="button" onclick="sendQuickChat('STOP reminders')" class="rounded-full bg-rose-500/15 border border-rose-400/30 px-2.5 py-1 font-semibold text-rose-200">🛑 Opt Out</button>
               </div>
             </div>
@@ -417,6 +417,7 @@
     let activeMemberId = null;
     let currentWaTab = "customer";
     let ownerUnreadCount = 0;
+    let chatHistory = [];
 
     const FLOW_STEPS = [
       { id: 1, sec: "sec-step1", tag: "1. Form QR" },
@@ -514,46 +515,76 @@
         </svg>`;
     }
 
-    function buildQrPayCardHtml({ id, fee, link, upi }) {
+    function buildQrPayCardHtml({ id, fee, link, upi, isOwnerView = false }) {
+      const approveBtn = isOwnerView && id
+        ? `<button type="button" onclick="approveOwnerPayment(${id})" class="mt-1 rounded-lg bg-[#25d366] px-2.5 py-1 text-[10px] font-extrabold text-[#075e54] hover:opacity-90">✅ Owner: Approve Payment (${inr(fee)})</button>`
+        : "";
       return `
         <div class="mt-2.5 rounded-xl border border-emerald-400/35 bg-[#111b21] p-2.5 flex items-center gap-2.5">
           ${buildMiniQrSvg()}
           <div class="min-w-0 flex-1 space-y-1">
-            <div class="text-[10px] font-extrabold text-[#25d366]">SCAN UPI QR OR PAY ONLINE</div>
+            <div class="text-[10px] font-extrabold text-[#25d366]">UPI QR &amp; PAYMENT DETAILS (${inr(fee)})</div>
             <div class="truncate text-[10px] text-slate-300">UPI: <strong class="text-white">${esc(upi || "ironcorefitness@okicici")}</strong></div>
             <div class="truncate text-[10px] text-[#53bdeb] underline">${esc(link || "https://rzp.io/i/ironcore")}</div>
-            ${id ? `<button type="button" onclick="markPaid(${id})" class="mt-0.5 rounded-lg bg-[#25d366] px-2.5 py-1 text-[10px] font-extrabold text-[#075e54] hover:opacity-90">💳 Complete Payment (${inr(fee)})</button>` : ""}
+            ${approveBtn}
           </div>
         </div>`;
     }
 
-    function addCustomerBubble({ sender = "bot", label = "", text = "", qrPay = null }) {
+    function buildLocationCardHtml() {
+      return `
+        <div class="mt-2.5 rounded-xl border border-[#bae6fd]/35 bg-[#111b21] p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold text-[#53bdeb]">📍 GOOGLE MAPS LOCATION PIN</span>
+            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-slate-200">Sec 50, Noida</span>
+          </div>
+          <div class="text-[11px] font-bold text-white">IronCore Fitness Club</div>
+          <div class="text-[10px] text-slate-300">2nd Floor, Lotus Square Mall, Sector 50 Main Rd, Noida 201301</div>
+          <a href="https://maps.google.com/?q=Sector+50+Noida+201301" target="_blank" class="inline-block rounded-lg bg-[#53bdeb]/20 border border-[#53bdeb]/40 px-2.5 py-1 text-[10px] font-bold text-[#53bdeb] hover:bg-[#53bdeb]/30">
+            🗺️ Open Google Maps Directions &nearr;
+          </a>
+        </div>`;
+    }
+
+    function addCustomerBubble({ sender = "bot", label = "", text = "", qrPay = null, locationCard = false }) {
       const box = document.getElementById("waChatThread");
       if (!box) return;
+      chatHistory.push({ sender, text });
+      if (chatHistory.length > 12) chatHistory.shift();
       const isBot = sender === "bot";
       const timeStr = istClockNow();
-      const qrHtml = qrPay ? buildQrPayCardHtml(qrPay) : "";
+      const qrHtml = qrPay ? buildQrPayCardHtml({ ...qrPay, isOwnerView: false }) : "";
+      const locHtml = locationCard ? buildLocationCardHtml() : "";
       box.insertAdjacentHTML("beforeend", `
         <div class="flex ${isBot ? "justify-start" : "justify-end"}">
           <div class="max-w-[90%] rounded-2xl px-3 py-2 leading-relaxed shadow ${isBot ? "wa-bot-bubble rounded-tl-none border border-white/10" : "wa-user-bubble rounded-tr-none"}">
             ${label ? `<div class="text-[9px] font-extrabold uppercase tracking-wider mb-1 ${isBot ? "wa-text-mint" : "wa-text-pista"}">${esc(label)}</div>` : ""}
             <div class="text-[11.5px]">${formatWaText(text)}</div>
             ${qrHtml}
+            ${locHtml}
             <div class="mt-1 text-right text-[9px] opacity-65">${timeStr} ${isBot ? "" : "✓✓"}</div>
           </div>
         </div>`);
       box.scrollTop = box.scrollHeight;
     }
 
-    function addOwnerAlert(text) {
+    function addOwnerAlert(text, approveMember = null) {
       const box = document.getElementById("ownerChatThread");
       if (!box || !text) return;
       const timeStr = istClockNow();
+      const approveHtml = approveMember
+        ? `<div class="mt-2 pt-2 border-t border-white/10">
+             <button type="button" onclick="approveOwnerPayment(${approveMember.id})" class="w-full rounded-lg bg-[#25d366] px-3 py-1.5 text-[11px] font-extrabold text-[#075e54] hover:opacity-90">
+               ✅ Verify &amp; Approve Payment (${inr(approveMember.fee_inr)})
+             </button>
+           </div>`
+        : "";
       box.insertAdjacentHTML("beforeend", `
         <div class="flex justify-start">
           <div class="max-w-[92%] wa-owner-bubble rounded-2xl rounded-tl-none border border-[#bae6fd]/25 px-3 py-2.5 shadow">
             <div class="text-[9px] font-extrabold uppercase tracking-wider text-[#53bdeb] mb-1">IronCore Owner Bot • Instant Alert</div>
             <div class="text-[11.5px] leading-relaxed">${formatWaText(text)}</div>
+            ${approveHtml}
             <div class="mt-1 text-right text-[9px] opacity-65">${timeStr}</div>
           </div>
         </div>`);
@@ -657,10 +688,13 @@
               ${optIn ? "✓ Opted In (YES)" : "✕ Opted Out (NO)"}
             </button>
           </td>
-          <td class="px-3 py-3 align-top">
-            <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${isPaid ? "bg-[#a7f3d0]/20 text-[#a7f3d0]" : "bg-amber-400/20 text-amber-200"}">
-              ${isPaid ? `PAID (${inr(m.plan_fee_inr)})` : `PENDING (${inr(m.plan_fee_inr)})`}
-            </span>
+          <td class="px-3 py-3 align-top" onclick="event.stopPropagation()">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${isPaid ? "bg-[#a7f3d0]/20 text-[#a7f3d0]" : m.fee_status === "VERIFICATION_PENDING" ? "bg-[#bae6fd]/20 text-[#bae6fd]" : "bg-amber-400/20 text-amber-200"}">
+                ${isPaid ? `PAID (${inr(m.plan_fee_inr)})` : m.fee_status === "VERIFICATION_PENDING" ? `VERIFYING (${inr(m.plan_fee_inr)})` : `PENDING (${inr(m.plan_fee_inr)})`}
+              </span>
+              ${!isPaid ? `<button onclick="approveOwnerPayment(${m.id})" title="Owner checks & approves payment" class="rounded-lg bg-[#a7f3d0] px-2 py-0.5 text-[10px] font-extrabold text-[#160409] hover:opacity-90">✅ Approve</button>` : ""}
+            </div>
           </td>
         </tr>`;
       }).join("");
@@ -737,7 +771,7 @@
             <div class="rounded-xl bg-[#202c33] p-3 text-[11px] leading-relaxed text-slate-100">
               ${formatWaText(msg.template_text)}
             </div>
-            ${buildQrPayCardHtml({ id: msg.id, fee: msg.fee_inr, link: msg.payment_link, upi: msg.upi_id })}
+            ${buildQrPayCardHtml({ id: msg.id, fee: msg.fee_inr, link: msg.payment_link, upi: msg.upi_id, isOwnerView: true })}
           </div>`;
         }).join("");
 
@@ -761,11 +795,7 @@
       }
     }
 
-    async function markPaid(id) {
-      const m = (stateData.members || []).find((x) => x.id === id);
-      if (m) {
-        addCustomerBubble({ sender: "member", label: m.member_name, text: `Paid ${inr(m.plan_fee_inr)} via UPI QR / link! ✓` });
-      }
+    async function approveOwnerPayment(id) {
       const res = await fetch("/api/demo/gym/mark-paid", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -775,11 +805,11 @@
       renderFlowBar([2, 4, 5, 6]);
       addCustomerBubble({
         sender: "bot",
-        label: "IronCore Fee Confirmation",
-        text: data.bot_reply || "Payment confirmed!",
+        label: "Official Payment Confirmation (Owner Approved ✅)",
+        text: data.bot_reply || "Payment approved & membership renewed!",
       });
       addOwnerAlert(data.owner_notification);
-      showToast("Step 5 Updated: Payment confirmed in Customer WhatsApp, Owner Alert sent, & Dashboard updated!");
+      showToast("Owner Verified & Approved Payment! Customer confirmation sent to WhatsApp & Dashboard updated.");
       await loadState();
     }
 
@@ -815,16 +845,17 @@
       const res = await fetch("/api/demo/gym/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: msg, member_id: activeMemberId }),
+        body: JSON.stringify({ message: msg, member_id: activeMemberId, history: chatHistory }),
       });
       const data = await res.json();
       addCustomerBubble({
         sender: "bot",
         label: "IronCore AI Assistant",
         text: data.bot_reply,
-        qrPay: data.show_qr_pay_card ? { id: data.action_pay_member_id, fee: data.member_fee_inr, link: data.payment_link, upi: data.upi_id } : null,
+        qrPay: data.show_qr_pay_card ? { fee: data.member_fee_inr, link: data.payment_link, upi: data.upi_id } : null,
+        locationCard: Boolean(data.show_location_card),
       });
-      if (data.owner_notification) addOwnerAlert(data.owner_notification);
+      if (data.owner_notification) addOwnerAlert(data.owner_notification, data.owner_approval_member || null);
       if (data.updated_sheet) {
         renderFlowBar([2, 5, 6]);
         await loadState();
@@ -835,6 +866,7 @@
       await fetch("/api/demo/gym/reset", { method: "POST" });
       renderFlowBar([1, 2, 3, 4, 5, 6]);
       ownerUnreadCount = 0;
+      chatHistory = [];
       document.getElementById("ownerUnreadBadge").classList.add("hidden");
       document.getElementById("waChatThread").innerHTML = "";
       document.getElementById("ownerChatThread").innerHTML = "";
