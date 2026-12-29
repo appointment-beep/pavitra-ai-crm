@@ -57,6 +57,10 @@
     html[data-theme="light"] .text-\[\#a7f3d0\] { color: #047857 !important; }
     html[data-theme="light"] .text-\[\#bae6fd\] { color: #0369a1 !important; }
     html[data-theme="light"] .text-\[\#c4b5fd\] { color: #6d28d9 !important; }
+    html[data-theme="light"] .text-amber-200,
+    html[data-theme="light"] .text-amber-100 { color: #b45309 !important; }
+    html[data-theme="light"] .text-emerald-200 { color: #047857 !important; }
+    html[data-theme="light"] .text-rose-200 { color: #be123c !important; }
     html[data-theme="light"] [class*="bg-black/"],
     html[data-theme="light"] [class*="bg-\[\#120307\]"] {
       background-color: rgba(245, 237, 250, 0.72) !important;
@@ -68,16 +72,139 @@
       color: #240914 !important;
       border-color: rgba(136, 19, 55, 0.22) !important;
     }
+    /* Realistic WhatsApp Chat Frame — Dark Theme (default) + Authentic WhatsApp Light Mode */
+    .wa-shell .wa-header { background-color: #075e54; }
     .wa-shell .wa-header-title { color: #ffffff !important; }
+    .wa-shell .wa-header-check { color: #a7f3d0 !important; }
+    .wa-shell .wa-header-sub { color: rgba(209, 250, 229, 0.9) !important; }
+    .wa-shell .wa-tabs-bar { background-color: rgba(0, 0, 0, 0.25) !important; }
+    .wa-shell .wa-tab { color: rgba(255, 255, 255, 0.88) !important; }
+    .wa-shell .wa-tab-active { background-color: #25d366 !important; color: #075e54 !important; font-weight: 800; }
     .wa-shell .wa-bot-bubble { background-color: #202c33 !important; color: #e9edef !important; }
     .wa-shell .wa-user-bubble { background-color: #005c4b !important; color: #ffffff !important; }
     .wa-shell .wa-owner-bubble { background-color: #1d2733 !important; color: #e9edef !important; }
     .wa-shell .wa-text-pista { color: #53bdeb !important; }
     .wa-shell .wa-text-mint { color: #25d366 !important; }
+    .wa-shell .wa-owner-title { color: #53bdeb !important; }
+    .wa-shell .wa-card { background-color: #111b21 !important; }
+    .wa-shell .wa-card-strong { color: #ffffff !important; }
+    .wa-shell .wa-card-muted { color: #cbd5e1 !important; }
+    .wa-shell .wa-card-badge { background-color: rgba(255, 255, 255, 0.1) !important; color: #e2e8f0 !important; }
+    .wa-shell .wa-slot-btn { background-color: #111b21 !important; border-color: rgba(37, 211, 102, 0.5) !important; color: #25d366 !important; }
+    .wa-shell .wa-pay-now-btn { background-color: #25d366 !important; color: #075e54 !important; }
+    .wa-shell .wa-pay-clinic-btn { background-color: #111b21 !important; border-color: rgba(83, 189, 235, 0.5) !important; color: #53bdeb !important; }
+    .wa-shell .wa-tray,
+    .wa-shell .wa-composer { background-color: #111b21 !important; }
+    .wa-shell .wa-tray-caption { color: rgba(110, 231, 183, 0.85) !important; }
+    .wa-shell .wa-chip { background-color: #202c33 !important; border-color: rgba(255, 255, 255, 0.15) !important; color: #e2e8f0 !important; }
+    .wa-shell .wa-chip-mint { background-color: #202c33 !important; border-color: rgba(52, 211, 153, 0.35) !important; color: #a7f3d0 !important; }
+    .wa-shell .wa-chip-sky { background-color: #202c33 !important; border-color: rgba(186, 230, 253, 0.4) !important; color: #bae6fd !important; }
+    .wa-shell .wa-send-btn,
+    .wa-shell .wa-approve-btn { background-color: #25d366 !important; color: #075e54 !important; }
     .wa-wallpaper {
       background-color: #0b141a;
       background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
       background-size: 18px 18px;
+    }
+
+    html[data-theme="light"] .wa-shell {
+      background: #ffffff !important;
+      border-color: rgba(0, 128, 105, 0.25) !important;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.1) !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-header { background-color: #008069 !important; border-color: rgba(0, 0, 0, 0.08) !important; }
+    html[data-theme="light"] .wa-shell .wa-header-title { color: #ffffff !important; }
+    html[data-theme="light"] .wa-shell .wa-header-check { color: #d1fae5 !important; }
+    html[data-theme="light"] .wa-shell .wa-header-sub { color: #e6fffa !important; }
+    html[data-theme="light"] .wa-shell .wa-tabs-bar { background-color: rgba(0, 0, 0, 0.16) !important; }
+    html[data-theme="light"] .wa-shell .wa-tab { color: rgba(255, 255, 255, 0.94) !important; background-color: transparent !important; }
+    html[data-theme="light"] .wa-shell .wa-tab:hover { background-color: rgba(255, 255, 255, 0.14) !important; }
+    html[data-theme="light"] .wa-shell .wa-tab-active { background-color: #ffffff !important; color: #008069 !important; }
+    html[data-theme="light"] .wa-shell .wa-wallpaper {
+      background-color: #efeae2 !important;
+      background-image: radial-gradient(rgba(17, 27, 33, 0.055) 1px, transparent 0) !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-bot-bubble {
+      background-color: #ffffff !important;
+      color: #111b21 !important;
+      border-color: rgba(17, 27, 33, 0.08) !important;
+      box-shadow: 0 1px 2px rgba(17, 27, 33, 0.08) !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-user-bubble {
+      background-color: #d9fdd3 !important;
+      color: #111b21 !important;
+      border-color: rgba(0, 128, 105, 0.14) !important;
+      box-shadow: 0 1px 2px rgba(0, 128, 105, 0.08) !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-owner-bubble {
+      background-color: #ffffff !important;
+      color: #111b21 !important;
+      border-color: rgba(2, 132, 199, 0.25) !important;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07) !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-text-mint { color: #008069 !important; }
+    html[data-theme="light"] .wa-shell .wa-text-pista,
+    html[data-theme="light"] .wa-shell .wa-owner-title { color: #0369a1 !important; }
+    html[data-theme="light"] .wa-shell .wa-card {
+      background-color: #f8fafc !important;
+      border-color: rgba(0, 128, 105, 0.24) !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-card-strong { color: #0f172a !important; }
+    html[data-theme="light"] .wa-shell .wa-card-muted { color: #475569 !important; }
+    html[data-theme="light"] .wa-shell .wa-card-badge { background-color: #e2e8f0 !important; color: #334155 !important; }
+    html[data-theme="light"] .wa-shell .wa-card-link { color: #0369a1 !important; }
+    html[data-theme="light"] .wa-shell .wa-card-mapbtn {
+      background-color: #e0f2fe !important;
+      border-color: #7dd3fc !important;
+      color: #0369a1 !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-slot-btn {
+      background-color: #ecfdf5 !important;
+      border-color: #6ee7b7 !important;
+      color: #065f46 !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-pay-now-btn {
+      background-color: #008069 !important;
+      color: #ffffff !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-pay-clinic-btn {
+      background-color: #eff6ff !important;
+      border-color: #93c5fd !important;
+      color: #0369a1 !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-tray,
+    html[data-theme="light"] .wa-shell .wa-composer {
+      background-color: #f0f2f5 !important;
+      border-color: rgba(15, 23, 42, 0.1) !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-tray-caption { color: #008069 !important; }
+    html[data-theme="light"] .wa-shell .wa-chip {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-chip-mint {
+      background-color: #ecfdf5 !important;
+      border-color: #6ee7b7 !important;
+      color: #065f46 !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-chip-sky {
+      background-color: #eff6ff !important;
+      border-color: #93c5fd !important;
+      color: #0369a1 !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-composer input {
+      background-color: #ffffff !important;
+      color: #111b21 !important;
+      border-color: #cbd5e1 !important;
+    }
+    html[data-theme="light"] .wa-shell .wa-send-btn,
+    html[data-theme="light"] .wa-shell .wa-approve-btn {
+      background-color: #008069 !important;
+      color: #ffffff !important;
+    }
+    html[data-theme="light"] .wa-shell .border-white\/10 {
+      border-color: rgba(15, 23, 42, 0.1) !important;
     }
 
     @media (max-width: 767px) {
@@ -157,23 +284,23 @@
       <section class="lg:col-span-6">
         <div class="wa-shell glass rounded-3xl overflow-hidden flex flex-col border border-emerald-400/30 shadow-2xl">
           <!-- WhatsApp Header + Tab Switcher -->
-          <div class="bg-[#075e54] px-4 py-3 border-b border-emerald-400/20 space-y-2.5">
+          <div class="wa-header bg-[#075e54] px-4 py-3 border-b border-emerald-400/20 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#25d366] font-black text-[#075e54]">S</div>
                 <div class="min-w-0">
-                  <div class="wa-header-title truncate text-xs font-extrabold">SmileCraft Dental <span class="text-[#a7f3d0]">✓</span></div>
-                  <div class="truncate text-[10px] text-emerald-100/90">AI Receptionist • Books Open Slots &amp; Sends Care Rx</div>
+                  <div class="wa-header-title truncate text-xs font-extrabold">SmileCraft Dental <span class="wa-header-check text-[#a7f3d0]">✓</span></div>
+                  <div class="wa-header-sub truncate text-[10px] text-emerald-100/90">AI Receptionist • Books Open Slots &amp; Sends Care Rx</div>
                 </div>
               </div>
               <input id="chatPatientName" value="Riya Patel" placeholder="Patient Name" title="Patient chatting right now" class="max-w-[120px] rounded-lg border border-white/25 bg-black/30 px-2 py-1 text-[11px] font-bold text-white" />
             </div>
 
-            <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-black/25 p-1 text-[11px]">
-              <button type="button" id="waTab-customer" onclick="switchWaTab('customer')" class="rounded-lg bg-[#25d366] px-2.5 py-1.5 font-extrabold text-[#075e54]">
+            <div class="wa-tabs-bar grid grid-cols-2 gap-1.5 rounded-xl bg-black/25 p-1 text-[11px]">
+              <button type="button" id="waTab-customer" onclick="switchWaTab('customer')" class="wa-tab wa-tab-active rounded-lg px-2.5 py-1.5 font-extrabold">
                 💬 Patient WhatsApp
               </button>
-              <button type="button" id="waTab-owner" onclick="switchWaTab('owner')" class="flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold text-white/85 hover:bg-white/10">
+              <button type="button" id="waTab-owner" onclick="switchWaTab('owner')" class="wa-tab flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold">
                 <span>🔔 Doctor Alerts</span>
                 <span id="ownerUnreadBadge" class="hidden rounded-full bg-rose-500 px-1.5 py-0.2 text-[9px] font-black text-white">0</span>
               </button>
@@ -185,20 +312,20 @@
             <div id="waChatThread" class="wa-wallpaper h-[400px] overflow-y-auto p-3.5 space-y-2.5 text-xs"></div>
 
             <!-- Simple Realistic Enquiry Chips -->
-            <div class="border-t border-white/10 bg-[#111b21] px-3 pt-2 pb-1.5 space-y-1">
-              <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-300/80">Try Asking Any Patient Enquiry:</div>
+            <div class="wa-tray border-t border-white/10 bg-[#111b21] px-3 pt-2 pb-1.5 space-y-1">
+              <div class="wa-tray-caption text-[9px] font-bold uppercase tracking-wider text-emerald-300/80">Try Asking Any Patient Enquiry:</div>
               <div class="flex flex-wrap gap-1.5 text-[10px]">
-                <button type="button" onclick="sendQuickChat('I have tooth pain — want to book an available slot')" class="rounded-full bg-[#202c33] border border-emerald-400/35 px-2.5 py-1 font-bold text-[#a7f3d0] hover:bg-emerald-400/15">🦷 Tooth Pain / Book Slot</button>
-                <button type="button" onclick="sendQuickChat('Show available slots for dental checkup')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">📅 Open Slots</button>
-                <button type="button" onclick="sendQuickChat('What are fees for scaling, RCT & aligners?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">💬 Fees</button>
-                <button type="button" onclick="sendQuickChat('Where is the clinic located? Send Google Maps pin')" class="rounded-full bg-[#202c33] border border-[#bae6fd]/40 px-2.5 py-1 font-semibold text-[#bae6fd] hover:bg-[#bae6fd]/10">📍 Location</button>
-                <button type="button" onclick="sendQuickChat('Clinic timings & Sunday hours?')" class="rounded-full bg-[#202c33] border border-white/15 px-2.5 py-1 font-semibold text-slate-200 hover:bg-white/10">⏰ Timings</button>
+                <button type="button" onclick="sendQuickChat('I have tooth pain — want to book an available slot')" class="wa-chip-mint rounded-full border px-2.5 py-1 font-bold">🦷 Tooth Pain / Book Slot</button>
+                <button type="button" onclick="sendQuickChat('Show available slots for dental checkup')" class="wa-chip rounded-full border px-2.5 py-1 font-semibold">📅 Open Slots</button>
+                <button type="button" onclick="sendQuickChat('What are fees for scaling, RCT & aligners?')" class="wa-chip rounded-full border px-2.5 py-1 font-semibold">💬 Fees</button>
+                <button type="button" onclick="sendQuickChat('Where is the clinic located? Send Google Maps pin')" class="wa-chip-sky rounded-full border px-2.5 py-1 font-semibold">📍 Location</button>
+                <button type="button" onclick="sendQuickChat('Clinic timings & Sunday hours?')" class="wa-chip rounded-full border px-2.5 py-1 font-semibold">⏰ Timings</button>
               </div>
             </div>
 
-            <form onsubmit="sendCustomChat(event)" class="flex gap-2 bg-[#111b21] p-2.5">
+            <form onsubmit="sendCustomChat(event)" class="wa-composer flex gap-2 bg-[#111b21] p-2.5">
               <input id="waChatInput" placeholder="Chat as patient (e.g. 'RCT cost?', 'I have toothache', 'I paid')" class="flex-1 rounded-xl border border-white/15 bg-[#202c33] px-3 py-2 text-xs text-white placeholder:text-slate-400" />
-              <button type="submit" class="rounded-xl bg-[#25d366] px-4 py-2 text-xs font-extrabold text-[#075e54] hover:opacity-95">Send</button>
+              <button type="submit" class="wa-send-btn rounded-xl bg-[#25d366] px-4 py-2 text-xs font-extrabold text-[#075e54] hover:opacity-95">Send</button>
             </form>
           </div>
 
@@ -316,11 +443,11 @@
       document.getElementById("waPanel-customer").classList.toggle("hidden", tab !== "customer");
       document.getElementById("waPanel-owner").classList.toggle("hidden", tab !== "owner");
       document.getElementById("waTab-customer").className = tab === "customer"
-        ? "rounded-lg bg-[#25d366] px-2.5 py-1.5 font-extrabold text-[#075e54]"
-        : "rounded-lg px-2.5 py-1.5 font-bold text-white/85 hover:bg-white/10";
+        ? "wa-tab wa-tab-active rounded-lg px-2.5 py-1.5 font-extrabold"
+        : "wa-tab rounded-lg px-2.5 py-1.5 font-bold";
       document.getElementById("waTab-owner").className = tab === "owner"
-        ? "flex items-center justify-center gap-1.5 rounded-lg bg-[#25d366] px-2.5 py-1.5 font-extrabold text-[#075e54]"
-        : "flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold text-white/85 hover:bg-white/10";
+        ? "wa-tab wa-tab-active flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-extrabold"
+        : "wa-tab flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold";
       if (tab === "owner") {
         ownerUnreadCount = 0;
         document.getElementById("ownerUnreadBadge").classList.add("hidden");
@@ -347,26 +474,26 @@
 
     function buildQrPayCardHtml({ fee, link, upi }) {
       return `
-        <div class="mt-2.5 rounded-xl border border-emerald-400/35 bg-[#111b21] p-2.5 flex items-center gap-2.5">
+        <div class="wa-card mt-2.5 rounded-xl border border-emerald-400/35 p-2.5 flex items-center gap-2.5">
           ${buildMiniQrSvg()}
           <div class="min-w-0 flex-1 space-y-1">
-            <div class="text-[10px] font-extrabold text-[#25d366]">CLINIC UPI QR &amp; LINK (${inr(fee)})</div>
-            <div class="truncate text-[10px] text-slate-300">UPI: <strong class="text-white">${esc(upi || "smilecraftdental@okaxis")}</strong></div>
-            <div class="truncate text-[10px] text-[#53bdeb] underline">${esc(link || "https://rzp.io/i/smilecraft")}</div>
+            <div class="wa-text-mint text-[10px] font-extrabold">CLINIC UPI QR &amp; LINK (${inr(fee)})</div>
+            <div class="wa-card-muted truncate text-[10px]">UPI: <strong class="wa-card-strong">${esc(upi || "smilecraftdental@okaxis")}</strong></div>
+            <div class="wa-card-link truncate text-[10px] text-[#53bdeb] underline">${esc(link || "https://rzp.io/i/smilecraft")}</div>
           </div>
         </div>`;
     }
 
     function buildLocationCardHtml() {
       return `
-        <div class="mt-2.5 rounded-xl border border-[#bae6fd]/35 bg-[#111b21] p-2.5 space-y-1.5">
+        <div class="wa-card mt-2.5 rounded-xl border border-[#bae6fd]/35 p-2.5 space-y-1.5">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold text-[#53bdeb]">📍 CLINIC GOOGLE MAPS PIN</span>
-            <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-slate-200">Sec 18, Noida</span>
+            <span class="wa-text-pista text-[10px] font-extrabold">📍 CLINIC GOOGLE MAPS PIN</span>
+            <span class="wa-card-badge rounded px-1.5 py-0.5 text-[9px]">Sec 18, Noida</span>
           </div>
-          <div class="text-[11px] font-bold text-white">SmileCraft Dental &amp; Ortho Studio</div>
-          <div class="text-[10px] text-slate-300">1st Floor, Windsor Arcade, Sector 18 Market, Noida 201301</div>
-          <a href="https://maps.google.com/?q=Sector+18+Noida+201301" target="_blank" class="inline-block rounded-lg bg-[#53bdeb]/20 border border-[#53bdeb]/40 px-2.5 py-1 text-[10px] font-bold text-[#53bdeb] hover:bg-[#53bdeb]/30">
+          <div class="wa-card-strong text-[11px] font-bold">SmileCraft Dental &amp; Ortho Studio</div>
+          <div class="wa-card-muted text-[10px]">1st Floor, Windsor Arcade, Sector 18 Market, Noida 201301</div>
+          <a href="https://maps.google.com/?q=Sector+18+Noida+201301" target="_blank" class="wa-card-mapbtn inline-block rounded-lg bg-[#53bdeb]/20 border border-[#53bdeb]/40 px-2.5 py-1 text-[10px] font-bold text-[#53bdeb] hover:bg-[#53bdeb]/30">
             🗺️ Open Google Maps Directions &nearr;
           </a>
         </div>`;
@@ -382,14 +509,14 @@
 
       const slotsHtml = slots && slots.length
         ? `<div class="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap gap-1.5">
-             ${slots.map((s) => `<button type="button" onclick="pickAvailableSlot('${esc(s)}', '${esc(slotTreatment)}')" class="rounded-lg border border-[#25d366]/50 bg-[#111b21] px-2.5 py-1 text-[10.5px] font-bold text-[#25d366] hover:bg-[#25d366]/15">📅 ${esc(s)}</button>`).join("")}
+             ${slots.map((s) => `<button type="button" onclick="pickAvailableSlot('${esc(s)}', '${esc(slotTreatment)}')" class="wa-slot-btn rounded-lg border px-2.5 py-1 text-[10.5px] font-bold hover:opacity-90">📅 ${esc(s)}</button>`).join("")}
            </div>`
         : "";
 
       const payChoiceHtml = payChoiceBookingId
         ? `<div class="mt-2.5 pt-2 border-t border-white/10 grid grid-cols-2 gap-1.5">
-             <button type="button" onclick="selectPaymentMode(${payChoiceBookingId}, 'pay_now')" class="rounded-lg bg-[#25d366] px-2.5 py-1.5 text-[10.5px] font-extrabold text-[#075e54] hover:opacity-90">💳 Pay Now (QR/Link)</button>
-             <button type="button" onclick="selectPaymentMode(${payChoiceBookingId}, 'pay_at_clinic')" class="rounded-lg border border-[#53bdeb]/50 bg-[#111b21] px-2.5 py-1.5 text-[10.5px] font-bold text-[#53bdeb] hover:bg-[#53bdeb]/15">🏥 Pay at Clinic</button>
+             <button type="button" onclick="selectPaymentMode(${payChoiceBookingId}, 'pay_now')" class="wa-pay-now-btn rounded-lg px-2.5 py-1.5 text-[10.5px] font-extrabold hover:opacity-90">💳 Pay Now (QR/Link)</button>
+             <button type="button" onclick="selectPaymentMode(${payChoiceBookingId}, 'pay_at_clinic')" class="wa-pay-clinic-btn rounded-lg border px-2.5 py-1.5 text-[10.5px] font-bold hover:opacity-90">🏥 Pay at Clinic</button>
            </div>`
         : "";
 
@@ -417,7 +544,7 @@
       const timeStr = istClockNow();
       const approveHtml = approvePatient
         ? `<div class="mt-2 pt-2 border-t border-white/10">
-             <button type="button" onclick="approveDoctorPayment(${approvePatient.id})" class="w-full rounded-lg bg-[#25d366] px-3 py-1.5 text-[11px] font-extrabold text-[#075e54] hover:opacity-90">
+             <button type="button" onclick="approveDoctorPayment(${approvePatient.id})" class="wa-approve-btn w-full rounded-lg px-3 py-1.5 text-[11px] font-extrabold hover:opacity-90">
                ✅ Verify &amp; Approve Payment (${inr(approvePatient.fee_inr)})
              </button>
            </div>`
@@ -425,7 +552,7 @@
       box.insertAdjacentHTML("beforeend", `
         <div class="flex justify-start">
           <div class="max-w-[92%] wa-owner-bubble rounded-2xl rounded-tl-none border border-[#bae6fd]/25 px-3 py-2.5 shadow">
-            <div class="text-[9px] font-extrabold uppercase tracking-wider text-[#53bdeb] mb-1">SmileCraft Doctor Alert • Instant</div>
+            <div class="wa-owner-title text-[9px] font-extrabold uppercase tracking-wider mb-1">SmileCraft Doctor Alert • Instant</div>
             <div class="text-[11.5px] leading-relaxed">${formatWaText(text)}</div>
             ${approveHtml}
             <div class="mt-1 text-right text-[9px] opacity-65">${timeStr}</div>
