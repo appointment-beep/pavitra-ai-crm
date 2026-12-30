@@ -525,6 +525,11 @@
         border-color: rgba(136, 19, 55, 0.18);
         color: #4a1d35;
       }
+      html[data-theme="light"] .mobile-nav-chip.audit-chip {
+        background: #ecfdf5 !important;
+        border-color: #059669 !important;
+        color: #065f46 !important;
+      }
     }
   </style>
 </head>
@@ -596,7 +601,7 @@
       <a href="#services" onclick="scrollToSection('services', event)" class="mobile-nav-chip">Automations</a>
       <a href="#industries" onclick="scrollToSection('industries', event)" class="mobile-nav-chip">Playbooks</a>
       <a href="#calculator" onclick="scrollToSection('calculator', event)" class="mobile-nav-chip">ROI Calc</a>
-      <button type="button" onclick="openAuditModal()" class="mobile-nav-chip !border-[#a7f3d0]/45 !text-[#a7f3d0]">Free Audit</button>
+      <button type="button" onclick="openAuditModal()" class="mobile-nav-chip audit-chip border-[#a7f3d0]/45 text-[#a7f3d0]">Free Audit</button>
     </nav>
     <div class="scroll-progress-track" aria-hidden="true">
       <div id="scrollProgressBar" class="scroll-progress-beam"></div>
