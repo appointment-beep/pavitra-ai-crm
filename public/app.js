@@ -412,8 +412,12 @@ function openAuditFor(key) {
 
 function setCompareMode(mode) {
   compareMode = mode;
-  document.getElementById("cmpBeforeBtn").className = mode === "before" ? "rounded-lg bg-rose-400/25 px-4 py-1.5 font-extrabold text-rose-200" : "rounded-lg px-4 py-1.5 font-bold text-rose-200/70";
-  document.getElementById("cmpAfterBtn").className = mode === "after" ? "rounded-lg bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-4 py-1.5 font-extrabold text-[#18040a]" : "rounded-lg px-4 py-1.5 font-bold text-purple-100/70";
+  document.getElementById("cmpBeforeBtn").className = mode === "before"
+    ? "cmp-btn-before-active rounded-lg bg-rose-400/25 px-4 py-1.5 font-extrabold text-rose-200"
+    : "cmp-btn-before-idle rounded-lg px-4 py-1.5 font-bold text-rose-200";
+  document.getElementById("cmpAfterBtn").className = mode === "after"
+    ? "rounded-lg bg-gradient-to-r from-[#a7f3d0] to-[#bae6fd] px-4 py-1.5 font-extrabold text-[#18040a]"
+    : "rounded-lg px-4 py-1.5 font-bold text-purple-100";
   document.getElementById("compareGrid").innerHTML = COMPARE_CARDS[mode]
     .map((c) => `<div class="space-y-1.5 pr-4"><p class="text-xs text-purple-200/70">${c.label}</p><p class="font-display text-2xl font-black ${c.cls}">${c.val}</p><p class="text-xs leading-relaxed text-slate-300">${c.note}</p></div>`)
     .join("");
@@ -483,7 +487,7 @@ async function checkAuthSession() {
     const data = await res.json();
     if (data.authenticated) {
       isAdminLoggedIn = true;
-      document.getElementById("adminLoginNavBtn").textContent = "Open CRM Dashboard →";
+      document.getElementById("adminLoginNavBtn").textContent = "CRM Dashboard →";
       return;
     }
   } catch {}

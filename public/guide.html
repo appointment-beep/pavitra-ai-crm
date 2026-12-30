@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PavitraAI — Complete System & Use-Case Presentation</title>
+  <title>PavitraAI — Complete System &amp; Use-Case Presentation</title>
+  <script>
+    (function(){
+      var t = localStorage.getItem("pavitra_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
@@ -100,13 +106,22 @@
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: transform 0.18s ease, background-color 0.18s ease;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .btn:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-1px); }
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none !important;
+      pointer-events: none;
+    }
     .btn.primary {
       background: linear-gradient(135deg, var(--pista), var(--glacier));
       color: #14080e;
@@ -404,6 +419,110 @@
       .arrow { transform: rotate(90deg); }
       .slide { padding: 20px; inset: 10px; }
     }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 10px 12px; gap: 8px; }
+      .brand { font-size: 14px; gap: 8px; }
+      .brand-badge { width: 28px; height: 28px; font-size: 13px; }
+      .tag-pill { display: none; }
+      .controls { width: 100%; justify-content: space-between; gap: 6px; }
+      .controls .btn { padding: 6px 9px; font-size: 11.5px; gap: 4px; }
+      #btnFullscreen { display: none; }
+      .stage { padding: 10px; }
+      .slide { padding: 16px; inset: 8px; border-radius: 18px; }
+      .footer {
+        padding: 8px 12px;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .footer-nav { width: 100%; justify-content: space-between !important; }
+      .footer .btn { padding: 6px 11px; font-size: 12px; }
+      .dots { gap: 5px; justify-content: center; flex-wrap: nowrap; }
+      .dot { width: 7px; height: 7px; }
+      .dot.active { width: 20px; }
+    }
+
+    /* Full Light Mode Palette for Blueprint Deck */
+    html[data-theme="light"] {
+      --cola-dark: #fdf7fa;
+      --cola-mid: #f5effb;
+      --cola-bright: #9f1239;
+      --lavender: #6d28d9;
+      --pista: #047857;
+      --glacier: #0369a1;
+      --glass-bg: rgba(255, 255, 255, 0.92);
+      --glass-card: rgba(250, 245, 255, 0.9);
+      --border: rgba(136, 19, 55, 0.16);
+      --text: #240914;
+      --muted: #5b2c44;
+    }
+    html[data-theme="light"] body {
+      background:
+        radial-gradient(circle at 14% 12%, rgba(196, 181, 253, 0.34), transparent 42%),
+        radial-gradient(circle at 86% 14%, rgba(186, 230, 253, 0.36), transparent 40%),
+        radial-gradient(circle at 60% 86%, rgba(167, 243, 208, 0.3), transparent 45%),
+        linear-gradient(145deg, #fff9fc 0%, #f5effb 55%, #eff8f6 100%);
+    }
+    html[data-theme="light"] .topbar,
+    html[data-theme="light"] .footer {
+      background: rgba(255, 250, 253, 0.9);
+      border-color: rgba(136, 19, 55, 0.14);
+    }
+    html[data-theme="light"] .slide {
+      box-shadow: 0 20px 54px rgba(88, 28, 55, 0.1);
+    }
+    html[data-theme="light"] .slide-title {
+      background: linear-gradient(90deg, #240914 0%, #6d28d9 52%, #047857 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    html[data-theme="light"] .tag-pill {
+      background: rgba(109, 40, 217, 0.1);
+      border-color: rgba(109, 40, 217, 0.25);
+    }
+    html[data-theme="light"] .card.pista { background: rgba(236, 253, 245, 0.9); border-color: rgba(4, 120, 87, 0.28); }
+    html[data-theme="light"] .card.lavender { background: rgba(245, 243, 255, 0.9); border-color: rgba(109, 40, 217, 0.28); }
+    html[data-theme="light"] .card.glacier { background: rgba(240, 249, 255, 0.9); border-color: rgba(3, 105, 161, 0.28); }
+    html[data-theme="light"] .card.cola { background: rgba(255, 241, 242, 0.92); border-color: rgba(159, 18, 57, 0.25); }
+    html[data-theme="light"] .b-pista { background: rgba(16, 185, 129, 0.16); color: #065f46; }
+    html[data-theme="light"] .b-lavender { background: rgba(139, 92, 246, 0.16); color: #5b21b6; }
+    html[data-theme="light"] .b-glacier { background: rgba(14, 165, 233, 0.16); color: #075985; }
+    html[data-theme="light"] .b-cola { background: rgba(244, 63, 94, 0.15); color: #9f1239; }
+    html[data-theme="light"] .btn { background: rgba(255, 255, 255, 0.9); }
+    html[data-theme="light"] .btn:hover { background: #ffffff; }
+    html[data-theme="light"] .btn.primary {
+      background: linear-gradient(135deg, #059669, #0284c7);
+      color: #ffffff;
+    }
+    html[data-theme="light"] .arch-node { background: rgba(255, 255, 255, 0.85); }
+    html[data-theme="light"] .arch-node strong { color: #240914; }
+    html[data-theme="light"] .arch-node.selected { background: rgba(224, 242, 254, 0.92); }
+    html[data-theme="light"] .inspector-box {
+      background: rgba(255, 255, 255, 0.94);
+      border-color: rgba(3, 105, 161, 0.28);
+    }
+    html[data-theme="light"] .step-box { background: rgba(255, 255, 255, 0.88); }
+    html[data-theme="light"] .step-num {
+      background: linear-gradient(135deg, #6d28d9, #0369a1);
+      color: #ffffff;
+    }
+    html[data-theme="light"] .takeaway {
+      background: linear-gradient(90deg, rgba(209, 250, 229, 0.72), rgba(237, 233, 254, 0.78));
+      border-color: rgba(4, 120, 87, 0.3);
+      color: #240914;
+    }
+    html[data-theme="light"] .kpi-mini { background: rgba(255, 255, 255, 0.9); }
+    html[data-theme="light"] .pill-tab { background: rgba(255, 255, 255, 0.85); }
+    html[data-theme="light"] .pill-tab.active {
+      background: linear-gradient(135deg, #059669, #0284c7);
+      color: #ffffff;
+    }
+    html[data-theme="light"] .notes-bar { background: rgba(255, 250, 253, 0.96); }
+    html[data-theme="light"] .overview-modal { background: rgba(253, 247, 250, 0.96); }
+    html[data-theme="light"] .ov-card { background: rgba(255, 255, 255, 0.92); }
+    html[data-theme="light"] .ov-card.current { background: rgba(224, 242, 254, 0.92); }
+    html[data-theme="light"] .dot { background: rgba(88, 28, 55, 0.22); }
+    html[data-theme="light"] code { background: rgba(109, 40, 217, 0.1); }
   </style>
 </head>
 <body>
@@ -416,6 +535,7 @@
       <span class="tag-pill">Founder Walkthrough</span>
     </div>
     <div class="controls">
+      <button class="btn" id="btnGuideTheme" title="Toggle Light / Dark Mode">☀️ Light</button>
       <button class="btn" id="btnOverview" title="All Slides (G)">⊞ Overview</button>
       <button class="btn" id="btnNotes" title="Toggle Plain-English Notes (N)">📝 Notes</button>
       <button class="btn" id="btnFullscreen" title="Fullscreen (F)">⛶ Fullscreen</button>
@@ -872,9 +992,9 @@
 
   <!-- FOOTER NAVIGATION -->
   <footer class="footer">
-    <div style="display:flex;align-items:center;gap:10px;">
+    <div class="footer-nav" style="display:flex;align-items:center;gap:10px;">
       <button class="btn" id="btnPrev">← Prev</button>
-      <span id="counter" style="font-size:13px;font-weight:700;color:var(--lavender);">Slide 1 / 10</span>
+      <span id="counter" style="font-size:13px;font-weight:700;color:var(--lavender);white-space:nowrap;">Slide 1 / 10</span>
       <button class="btn primary" id="btnNext">Next →</button>
     </div>
     <div class="dots" id="dots"></div>
@@ -920,14 +1040,29 @@
     });
     counterEl.textContent = `Slide ${idx + 1} / ${slides.length}`;
     notesText.textContent = slides[idx].dataset.notes || '';
+    const prevBtn = document.getElementById('btnPrev');
+    const nextBtn = document.getElementById('btnNext');
+    if (prevBtn) prevBtn.disabled = idx === 0;
+    if (nextBtn) nextBtn.disabled = idx === slides.length - 1;
+  }
+
+  function applyGuideTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem('pavitra_theme', t);
+    const btn = document.getElementById('btnGuideTheme');
+    if (btn) btn.textContent = t === 'light' ? '🌙 Dark' : '☀️ Light';
   }
 
   function goTo(n) {
-    idx = (n + slides.length) % slides.length;
+    idx = Math.max(0, Math.min(slides.length - 1, n));
     slides.forEach((s, i) => s.classList.toggle('active', i === idx));
     renderControls();
   }
 
+  document.getElementById('btnGuideTheme').onclick = () => {
+    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyGuideTheme(cur === 'dark' ? 'light' : 'dark');
+  };
   document.getElementById('btnPrev').onclick = () => goTo(idx - 1);
   document.getElementById('btnNext').onclick = () => goTo(idx + 1);
   document.getElementById('btnNotes').onclick = () => {
@@ -976,6 +1111,7 @@
     document.getElementById('clinicOff').style.display = on ? 'none' : 'grid';
   };
 
+  applyGuideTheme(localStorage.getItem('pavitra_theme') || 'dark');
   renderControls();
 </script>
 </body>

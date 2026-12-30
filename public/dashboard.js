@@ -305,7 +305,7 @@ async function loadOverview() {
   // Clickable 7-stage playbook pipeline cards
   document.getElementById("stageGrid").innerHTML = crmData.stages
     .map((st) => `
-      <button onclick="jumpToStage('${st}')" class="rounded-2xl border border-purple-200/15 bg-black/30 p-3 text-center transition hover:border-[#a7f3d0]/60">
+      <button onclick="jumpToStage('${st}')" class="pipeline-stage-btn rounded-2xl border p-3 text-center">
         <div class="text-lg font-black text-white">${sc[st] || 0}</div>
         <div class="text-[10px] font-bold tracking-wide text-purple-200/80">${esc(stageLabel(st))}</div>
       </button>`)

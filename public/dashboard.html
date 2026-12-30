@@ -91,15 +91,33 @@
     html[data-theme="light"] .text-\[\#a7f3d0\] { color: #047857 !important; }
     html[data-theme="light"] .text-\[\#bae6fd\] { color: #0369a1 !important; }
     html[data-theme="light"] .text-\[\#c4b5fd\] { color: #6d28d9 !important; }
-    html[data-theme="light"] .text-emerald-200 { color: #047857 !important; }
+    html[data-theme="light"] .text-emerald-200,
+    html[data-theme="light"] [class*="text-emerald-"] { color: #047857 !important; }
     html[data-theme="light"] .text-rose-200,
-    html[data-theme="light"] .text-rose-300 { color: #be123c !important; }
-    html[data-theme="light"] .text-amber-200 { color: #b45309 !important; }
+    html[data-theme="light"] .text-rose-300,
+    html[data-theme="light"] [class*="text-rose-"] { color: #9f1239 !important; }
+    html[data-theme="light"] .text-amber-200,
+    html[data-theme="light"] [class*="text-amber-"] { color: #b45309 !important; }
     html[data-theme="light"] [class*="bg-black/"],
     html[data-theme="light"] [class*="bg-\[\#120307\]"],
     html[data-theme="light"] .bg-white\/10,
     html[data-theme="light"] .bg-white\/5 {
-      background-color: rgba(245, 237, 250, 0.72) !important;
+      background-color: rgba(245, 237, 250, 0.78) !important;
+    }
+    html[data-theme="light"] button.bg-white {
+      background-color: #240914 !important;
+      color: #ffffff !important;
+    }
+    .pipeline-stage-btn {
+      background-color: rgba(0, 0, 0, 0.32);
+      border-color: rgba(196, 181, 253, 0.16);
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .pipeline-stage-btn:hover { border-color: rgba(167, 243, 208, 0.6); }
+    html[data-theme="light"] .pipeline-stage-btn {
+      background-color: rgba(255, 255, 255, 0.92) !important;
+      border-color: rgba(136, 19, 55, 0.16) !important;
+      box-shadow: 0 4px 12px rgba(88, 28, 55, 0.05);
     }
     html[data-theme="light"] input,
     html[data-theme="light"] select,
@@ -107,6 +125,11 @@
       background-color: #ffffff !important;
       color: #240914 !important;
       border-color: rgba(136, 19, 55, 0.22) !important;
+    }
+    html[data-theme="light"] input::placeholder,
+    html[data-theme="light"] textarea::placeholder {
+      color: rgba(91, 44, 68, 0.58) !important;
+      opacity: 1 !important;
     }
     html[data-theme="light"] .nav-btn.is-active {
       background-color: rgba(167, 243, 208, 0.32) !important;
@@ -250,7 +273,7 @@
           </div>
         </header>
 
-        <main class="flex-1 p-3 sm:p-6 space-y-5 sm:space-y-6">
+        <main class="flex-1 min-w-0 p-3 sm:p-6 space-y-5 sm:space-y-6">
           <div id="toast" class="hidden rounded-2xl border border-[#a7f3d0]/40 bg-[#a7f3d0]/10 px-4 py-3 text-xs sm:text-sm text-[#a7f3d0]"></div>
 
           <!-- VIEW: OVERVIEW -->

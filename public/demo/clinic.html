@@ -58,9 +58,12 @@
     html[data-theme="light"] .text-\[\#bae6fd\] { color: #0369a1 !important; }
     html[data-theme="light"] .text-\[\#c4b5fd\] { color: #6d28d9 !important; }
     html[data-theme="light"] .text-amber-200,
-    html[data-theme="light"] .text-amber-100 { color: #b45309 !important; }
-    html[data-theme="light"] .text-emerald-200 { color: #047857 !important; }
-    html[data-theme="light"] .text-rose-200 { color: #be123c !important; }
+    html[data-theme="light"] .text-amber-100,
+    html[data-theme="light"] [class*="text-amber-"] { color: #b45309 !important; }
+    html[data-theme="light"] .text-emerald-200,
+    html[data-theme="light"] [class*="text-emerald-"] { color: #047857 !important; }
+    html[data-theme="light"] .text-rose-200,
+    html[data-theme="light"] [class*="text-rose-"] { color: #9f1239 !important; }
     html[data-theme="light"] [class*="bg-black/"],
     html[data-theme="light"] [class*="bg-\[\#120307\]"] {
       background-color: rgba(245, 237, 250, 0.72) !important;
@@ -282,35 +285,35 @@
 
     <div class="grid gap-6 lg:grid-cols-12 lg:items-start">
       <!-- LEFT: LIVE WHATSAPP CHAT (PATIENT ENQUIRY + SLOT BOOKING + PAY CHOICE | DOCTOR ALERTS) -->
-      <section class="lg:col-span-6">
-        <div class="wa-shell glass rounded-3xl overflow-hidden flex flex-col border border-emerald-400/30 shadow-2xl">
+      <section class="lg:col-span-6 min-w-0 w-full">
+        <div class="wa-shell glass w-full max-w-full min-w-0 rounded-3xl overflow-hidden flex flex-col border border-emerald-400/30 shadow-2xl">
           <!-- WhatsApp Header + Tab Switcher -->
-          <div class="wa-header bg-[#075e54] px-4 py-3 border-b border-emerald-400/20 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
+          <div class="wa-header bg-[#075e54] px-3.5 py-3 border-b border-emerald-400/20 space-y-2.5 sm:px-4">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#25d366] font-black text-[#075e54]">S</div>
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1">
                   <div class="wa-header-title truncate text-xs font-extrabold">SmileCraft Dental <span class="wa-header-check text-[#a7f3d0]">✓</span></div>
-                  <div class="wa-header-sub truncate text-[10px] text-emerald-100/90">AI Receptionist • Books Open Slots &amp; Sends Care Rx</div>
+                  <div class="wa-header-sub truncate text-[10px] text-emerald-100/90">AI Receptionist • Books Open Slots &amp; Care Rx</div>
                 </div>
               </div>
-              <input id="chatPatientName" value="Riya Patel" placeholder="Patient Name" title="Patient chatting right now" class="max-w-[120px] rounded-lg border border-white/25 bg-black/30 px-2 py-1 text-[11px] font-bold text-white" />
+              <input id="chatPatientName" value="Riya Patel" placeholder="Patient Name" title="Patient chatting right now" class="w-24 sm:w-28 shrink-0 rounded-lg border border-white/25 bg-black/30 px-2 py-1 text-[11px] font-bold text-white" />
             </div>
 
             <div class="wa-tabs-bar grid grid-cols-2 gap-1.5 rounded-xl bg-black/25 p-1 text-[11px]">
-              <button type="button" id="waTab-customer" onclick="switchWaTab('customer')" class="wa-tab wa-tab-active rounded-lg px-2.5 py-1.5 font-extrabold">
+              <button type="button" id="waTab-customer" onclick="switchWaTab('customer')" class="wa-tab wa-tab-active min-w-0 truncate rounded-lg px-2 py-1.5 font-extrabold">
                 💬 Patient WhatsApp
               </button>
-              <button type="button" id="waTab-owner" onclick="switchWaTab('owner')" class="wa-tab flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold">
-                <span>🔔 Doctor Alerts</span>
-                <span id="ownerUnreadBadge" class="hidden rounded-full bg-rose-500 px-1.5 py-0.2 text-[9px] font-black text-white">0</span>
+              <button type="button" id="waTab-owner" onclick="switchWaTab('owner')" class="wa-tab min-w-0 flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 font-bold">
+                <span class="truncate">🔔 Doctor Alerts</span>
+                <span id="ownerUnreadBadge" class="hidden shrink-0 rounded-full bg-rose-500 px-1.5 py-0.2 text-[9px] font-black text-white">0</span>
               </button>
             </div>
           </div>
 
           <!-- PATIENT CHAT -->
-          <div id="waPanel-customer" class="flex flex-col">
-            <div id="waChatThread" class="wa-wallpaper h-[400px] overflow-y-auto p-3.5 space-y-2.5 text-xs"></div>
+          <div id="waPanel-customer" class="flex min-w-0 flex-col">
+            <div id="waChatThread" class="wa-wallpaper h-[380px] sm:h-[400px] overflow-y-auto p-3.5 space-y-2.5 text-xs"></div>
 
             <!-- Simple Realistic Enquiry Chips -->
             <div class="wa-tray border-t border-white/10 bg-[#111b21] px-3 pt-2 pb-1.5 space-y-1">
@@ -325,30 +328,30 @@
             </div>
 
             <form onsubmit="sendCustomChat(event)" class="wa-composer flex gap-2 bg-[#111b21] p-2.5">
-              <input id="waChatInput" placeholder="Chat as patient (e.g. 'RCT cost?', 'I have toothache', 'I paid')" class="flex-1 rounded-xl border border-white/15 bg-[#202c33] px-3 py-2 text-xs text-white placeholder:text-slate-400" />
-              <button type="submit" class="wa-send-btn rounded-xl bg-[#25d366] px-4 py-2 text-xs font-extrabold text-[#075e54] hover:opacity-95">Send</button>
+              <input id="waChatInput" placeholder="Chat as patient (e.g. 'RCT cost?', 'I paid')" class="min-w-0 flex-1 rounded-xl border border-white/15 bg-[#202c33] px-3 py-2 text-xs text-white placeholder:text-slate-400" />
+              <button type="submit" class="wa-send-btn shrink-0 rounded-xl bg-[#25d366] px-4 py-2 text-xs font-extrabold text-[#075e54] hover:opacity-95">Send</button>
             </form>
           </div>
 
           <!-- DOCTOR WHATSAPP ALERTS -->
-          <div id="waPanel-owner" class="hidden flex-col">
-            <div id="ownerChatThread" class="wa-wallpaper h-[490px] overflow-y-auto p-3.5 space-y-2.5 text-xs"></div>
+          <div id="waPanel-owner" class="hidden min-w-0 flex-col">
+            <div id="ownerChatThread" class="wa-wallpaper h-[470px] sm:h-[490px] overflow-y-auto p-3.5 space-y-2.5 text-xs"></div>
           </div>
         </div>
       </section>
 
       <!-- RIGHT: SIMPLE DOCTOR / CLINIC APPOINTMENTS + POST-VISIT CARE & PRESCRIPTION -->
-      <section class="lg:col-span-6 space-y-5">
-        <div class="glass rounded-3xl p-4 sm:p-5 space-y-4">
+      <section class="lg:col-span-6 min-w-0 w-full space-y-5">
+        <div class="glass w-full max-w-full min-w-0 rounded-3xl p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200/15 pb-3">
-            <div>
+            <div class="min-w-0">
               <h2 class="text-sm font-extrabold text-white sm:text-base">Clinic Appointments &amp; Doctor Desk</h2>
               <p class="text-[11px] text-purple-200/75">Approve online payments or click <strong>🩺 Complete Visit</strong> to send care instructions, prescription &amp; next visit on WhatsApp.</p>
             </div>
-            <span class="rounded-full bg-[#a7f3d0]/15 px-2.5 py-1 text-[10px] font-bold text-[#a7f3d0]"><span id="openSlotsCount">0</span> Open Slots</span>
+            <span class="shrink-0 rounded-full bg-[#a7f3d0]/15 px-2.5 py-1 text-[10px] font-bold text-[#a7f3d0]"><span id="openSlotsCount">0</span> Open Slots</span>
           </div>
 
-          <div class="md:overflow-x-auto">
+          <div class="w-full min-w-0 md:overflow-x-auto">
             <table class="sheet-table w-full text-left text-xs">
               <thead class="bg-black/35 text-[10px] uppercase text-purple-200/75">
                 <tr>
@@ -363,13 +366,13 @@
         </div>
 
         <!-- POST-VISIT CARE & PRESCRIPTION SENDER -->
-        <div id="careComposerCard" class="glass rounded-3xl p-4 sm:p-5 space-y-3 border border-[#c4b5fd]/30">
-          <div class="flex items-center justify-between gap-2">
-            <div>
+        <div id="careComposerCard" class="glass w-full max-w-full min-w-0 rounded-3xl p-4 sm:p-5 space-y-3 border border-[#c4b5fd]/30">
+          <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <div class="min-w-0">
               <span class="rounded-full bg-[#c4b5fd]/20 px-2.5 py-0.5 text-[10px] font-extrabold text-[#c4b5fd]">AFTER DOCTOR VISIT</span>
               <h3 class="mt-1 text-sm font-extrabold text-white">Send Care Message, Prescription &amp; Next Visit Date</h3>
             </div>
-            <span id="carePatientTag" class="rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-bold text-[#bae6fd]">Select patient above</span>
+            <span id="carePatientTag" class="max-w-full truncate rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-bold text-[#bae6fd]">Select patient above</span>
           </div>
 
           <form onsubmit="submitCompleteVisit(event)" class="space-y-3 text-xs">
@@ -444,11 +447,11 @@
       document.getElementById("waPanel-customer").classList.toggle("hidden", tab !== "customer");
       document.getElementById("waPanel-owner").classList.toggle("hidden", tab !== "owner");
       document.getElementById("waTab-customer").className = tab === "customer"
-        ? "wa-tab wa-tab-active rounded-lg px-2.5 py-1.5 font-extrabold"
-        : "wa-tab rounded-lg px-2.5 py-1.5 font-bold";
+        ? "wa-tab wa-tab-active min-w-0 truncate rounded-lg px-2 py-1.5 font-extrabold"
+        : "wa-tab min-w-0 truncate rounded-lg px-2 py-1.5 font-bold";
       document.getElementById("waTab-owner").className = tab === "owner"
-        ? "wa-tab wa-tab-active flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-extrabold"
-        : "wa-tab flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold";
+        ? "wa-tab wa-tab-active min-w-0 flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 font-extrabold"
+        : "wa-tab min-w-0 flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 font-bold";
       if (tab === "owner") {
         ownerUnreadCount = 0;
         document.getElementById("ownerUnreadBadge").classList.add("hidden");
